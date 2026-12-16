@@ -40,6 +40,11 @@ function headline(m: ReportModel): string {
   return parts.join(" · ");
 }
 
+/** Text for a Markdown table cell: backslashes and pipes escaped, on one line. */
+export function mdCell(s: string): string {
+  return s.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\s*[\r\n]+\s*/g, " ");
+}
+
 export function renderMarkdown(m: ReportModel): string {
   const lines: string[] = [];
   lines.push(`# 🐀 labrats report — ${m.run.id}`, "");
@@ -48,7 +53,7 @@ export function renderMarkdown(m: ReportModel): string {
   lines.push("", "| Rat | Outcome | Actions | Time | Last words |", "|---|---|---|---|---|");
   for (const r of m.rats) {
     const last = r.reason || r.quotes.at(-1) || "";
-    lines.push(`| ${r.meta.emoji} ${r.meta.personaName} | ${OUTCOME_LABEL[r.outcome]} | ${r.steps} | ${formatDuration(r.durationMs)} | ${last.replace(/\|/g, "\\|").slice(0, 140)} |`);
+    lines.push(`| ${r.meta.emoji} ${r.meta.personaName} | ${OUTCOME_LABEL[r.outcome]} | ${r.steps} | ${formatDuration(r.durationMs)} | ${mdCell(last.slice(0, 140))} |`);
   }
   if (m.consistency.length) {
     lines.push("", "## Consistency", "", "The same rat on the same task, run more than once:", "");

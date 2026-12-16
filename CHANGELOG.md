@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `report --open` on Windows no longer goes through `cmd`, which could read characters such as `&` in
+  the report's path as commands.
+- Markdown report: a backslash in a rat's words no longer breaks the table.
+- browser-mcp driver: selectors placed in page scripts escape every character that could end the code.
+
 ## [0.1.0] - 2026-12-16
 
 First release.

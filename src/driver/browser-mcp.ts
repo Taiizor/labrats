@@ -12,6 +12,14 @@ import { type ContrastIssue, type Driver, type DriverPage, type FocusInfo, isLoc
  * browser, two captures at once could grab each other's tab, so captures take turns.
  */
 let captureQueue: Promise<unknown> = Promise.resolve();
+/**
+ * A JavaScript string literal for code that runs in the page. JSON.stringify leaves <, >, / and the
+ * line separators U+2028/U+2029 as they are; escape them too, so the value can never end the code early.
+ */
+export function jsString(value: string): string {
+  return JSON.stringify(value).replace(/[<>/\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
+
 function serialCapture<T>(fn: () => Promise<T>): Promise<T> {
   const next = captureQueue.then(fn, fn);
   captureQueue = next.catch(() => undefined);
@@ -176,6 +184,11 @@ class BmcpPage implements DriverPage {
     if (data) writeFileSync(path, Buffer.from(data, "base64"));
   }
 
+  /** A selector as a string literal inside code that runs in the page. */
+  private selLiteral(ref: string): string {
+    return jsString(this.sel(ref));
+  }
+
   private sel(ref: string): string {
     return `[data-labrats-ref="${ref}"]`;
   }
@@ -198,7 +211,7 @@ class BmcpPage implements DriverPage {
 
   async dispatchClick(ref: string): Promise<void> {
     const ok = await this.js<boolean>(
-      `(() => { const el = document.querySelector(${JSON.stringify(this.sel(ref))}); if (!el) return false; el.click(); return true; })()`,
+      `(() => { const el = document.querySelector(${this.selLiteral(ref)}); if (!el) return false; el.click(); return true; })()`,
     );
     if (!ok) throw new Error(`Element ${ref} is gone.`);
   }
@@ -240,7 +253,7 @@ class BmcpPage implements DriverPage {
   async focus(ref: string): Promise<boolean> {
     await this.send("dom_focus", { selector: this.sel(ref) });
     return this.js<boolean>(
-      `(() => { const el = document.querySelector(${JSON.stringify(this.sel(ref))}); return !!el && (el === document.activeElement || el.contains(document.activeElement)); })()`,
+      `(() => { const el = document.querySelector(${this.selLiteral(ref)}); return !!el && (el === document.activeElement || el.contains(document.activeElement)); })()`,
     );
   }
 

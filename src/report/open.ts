@@ -6,7 +6,8 @@ export function openFile(path: string): void {
     process.platform === "darwin"
       ? ["open", [path]]
       : process.platform === "win32"
-        ? ["cmd", ["/c", "start", "", path]]
+        ? // Not `cmd /c start`: cmd would read characters such as & in the path as commands.
+          ["explorer.exe", [path]]
         : ["xdg-open", [path]];
   try {
     spawn(cmd, args, { stdio: "ignore", detached: true }).unref();
