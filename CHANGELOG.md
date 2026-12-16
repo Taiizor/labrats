@@ -15,6 +15,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `report --open` no longer crashes when there is nothing to open the report with (no `xdg-open` on a
+  server); it prints the path as before.
 - A request labrats blocks itself (a post to a host outside the allowlist) is no longer reported as a
   console error of the app; it stays in the trace as a note. Seen on Windows with antivirus web
   protection, whose injected script posts to its own servers.

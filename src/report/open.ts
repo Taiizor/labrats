@@ -10,7 +10,10 @@ export function openFile(path: string): void {
           ["explorer.exe", [path]]
         : ["xdg-open", [path]];
   try {
-    spawn(cmd, args, { stdio: "ignore", detached: true }).unref();
+    const child = spawn(cmd, args, { stdio: "ignore", detached: true });
+    // A missing opener (no xdg-open on a server) is reported as an event, not thrown.
+    child.on("error", () => undefined);
+    child.unref();
   } catch {
     // Headless machine: the path is printed anyway.
   }
