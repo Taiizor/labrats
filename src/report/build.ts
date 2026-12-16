@@ -4,6 +4,7 @@ import { runDir } from "../paths.ts";
 import { formatDuration } from "../util.ts";
 import { renderReplays } from "./frames.ts";
 import { buildModel, type Issue, type RatSummary, type ReportModel } from "./model.ts";
+import { LOGO_SVG } from "./logo.ts";
 
 export interface ReportResult {
   html: string;
@@ -163,6 +164,7 @@ export function renderHtml(m: ReportModel, runPath: string, reportDir: string, g
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>labrats · ${esc(m.run.id)}</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,${Buffer.from(LOGO_SVG).toString("base64")}">
 <style>
 :root{--bg:#f6f5f1;--card:#fff;--ink:#1c1c1a;--muted:#6b6a64;--line:#e6e3da;--ok:#1f8a4c;--bad:#c2410c;--high:#dc2626;--medium:#ea580c;--low:#ca8a04;--accent:#5b4bdb}
 @media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1e1e1c;--ink:#f0efe9;--muted:#a3a29b;--line:#33322e}}

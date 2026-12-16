@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A logo (a white lab rat whose tail ends in a mouse cursor) and a social preview image in
+  `docs/media/`; HTML reports use the logo as their tab icon.
+
 ### Fixed
 
 - `report --open` on Windows no longer goes through `cmd`, which could read characters such as `&` in

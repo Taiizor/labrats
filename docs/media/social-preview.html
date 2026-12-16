@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- Source of social-preview.png. Render at 1280x640: open this file in Chromium and take a screenshot. -->
+<html><head><meta charset="utf-8"><style>
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1280px; height: 640px; overflow: hidden; font-family: "Inter", sans-serif; color: #f5f3ff;
+    background: radial-gradient(900px 520px at 18% 30%, #3b2f9e 0%, rgba(59,47,158,0) 70%), radial-gradient(700px 500px at 100% 100%, #26205c 0%, rgba(38,32,92,0) 70%), #110f1d; }
+  .wrap { position: absolute; inset: 0; padding: 72px 84px; display: flex; gap: 64px; align-items: center; }
+  .logo { width: 300px; height: 300px; flex: none; filter: drop-shadow(0 24px 48px rgba(10,6,40,.55)); }
+  h1 { font-family: "Inter Display", "Inter", sans-serif; font-weight: 800; font-size: 112px; letter-spacing: -3px; margin: 0; line-height: 1; }
+  .tag { font-family: "Inter Display", "Inter", sans-serif; font-size: 42px; font-weight: 600; margin: 14px 0 26px; color: #d9d3ff; letter-spacing: -.5px; }
+  .tag b { color: #fff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 12px 10px; max-width: 740px; }
+  .chip { font-size: 21px; font-weight: 500; padding: 8px 15px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); color: #ece9ff; white-space: nowrap; }
+  .foot { position: absolute; left: 84px; right: 84px; bottom: 50px; display: flex; justify-content: space-between; align-items: center; font-size: 22px; color: #b8b1e3; }
+  .cmd { font-family: "JetBrains Mono", monospace; font-size: 22px; color: #fff; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); padding: 8px 16px; border-radius: 10px; }
+</style></head><body>
+<div class="wrap">
+  <img class="logo" src="logo.svg" alt="">
+  <div>
+    <h1>labrats</h1>
+    <div class="tag">Synthetic users with <b>real limits</b>.</div>
+    <div class="chips">
+      <span class="chip">🦯 screen reader only</span>
+      <span class="chip">⌨️ cannot click</span>
+      <span class="chip">📱 12 taps, then gone</span>
+      <span class="chip">👵 150% zoom, typos</span>
+      <span class="chip">🎨 deuteranopia</span>
+      <span class="chip">🐌 slow 3G</span>
+    </div>
+  </div>
+</div>
+<div class="foot"><span>Your coding agent sends them into your web app and shows you where they gave up.</span><span class="cmd">npx labrats</span></div>
+</body></html>

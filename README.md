@@ -1,9 +1,15 @@
-# 🐀 labrats
+<p align="center">
+  <img src="docs/media/logo.svg" width="128" height="128" alt="labrats logo: a white lab rat whose tail ends in a mouse cursor">
+</p>
 
-[![CI](https://github.com/Taiizor/labrats/actions/workflows/ci.yml/badge.svg)](https://github.com/Taiizor/labrats/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/Taiizor/labrats/actions/workflows/codeql.yml/badge.svg)](https://github.com/Taiizor/labrats/actions/workflows/codeql.yml)
-[![npm](https://img.shields.io/npm/v/labrats)](https://www.npmjs.com/package/labrats)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+<h1 align="center">labrats</h1>
+
+<p align="center">
+  <a href="https://github.com/Taiizor/labrats/actions/workflows/ci.yml"><img src="https://github.com/Taiizor/labrats/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Taiizor/labrats/actions/workflows/codeql.yml"><img src="https://github.com/Taiizor/labrats/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
+  <a href="https://www.npmjs.com/package/labrats"><img src="https://img.shields.io/npm/v/labrats" alt="npm"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
+</p>
 
 **Synthetic users with real limits.** Your coding agent sends a grandmother, a blind screen-reader user,
 an impatient teenager on a phone and someone on rural 3G into your web app. labrats makes sure each of
