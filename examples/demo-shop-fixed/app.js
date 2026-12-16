@@ -27,8 +27,11 @@ function closePromo() {
 window.closePromo = closePromo;
 promo.addEventListener("close", () => {
   sessionStorage.setItem("promoSeen", "1");
-  // Fixed: focus lands on the page's heading instead of nowhere.
-  if (document.activeElement === document.body) document.querySelector("#app h1")?.focus();
+  // Fixed: focus lands on the page's heading instead of nowhere. After the browser has restored focus
+  // (some versions do that after this event), so run it on the next task.
+  setTimeout(() => {
+    if (!document.activeElement || document.activeElement === document.body) document.querySelector("#app h1")?.focus();
+  }, 0);
 });
 
 function addToCart(id) {
