@@ -15,6 +15,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `doctor` says the runtime is Bun when labrats runs on it (`bunx labrats`), instead of the Node version
+  Bun reports.
 - `docs/github-action.md` used `Taiizor/labrats@v0`, a tag that does not exist; it now uses `@v0.1.0`.
 - `auth save` writes the saved session (it holds cookies) readable by its owner only.
 - `report --open` on Windows no longer goes through `cmd`, which could read characters such as `&` in

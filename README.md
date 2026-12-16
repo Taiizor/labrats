@@ -256,6 +256,9 @@ listens on 127.0.0.1 only, requires a per-run token, and exits when idle.
 - **Agents:** the skills were tried end to end with Claude Code subagents: the ten runs above (five rats
   before the fixes, five after). Codex, Cursor, Gemini CLI, OpenCode and Copilot read the same
   `.agents/skills` folder, but we have not run a test with them yet. Reports welcome.
+- **Bun without Node:** with only Bun on the `PATH` (Linux), `bunx labrats` ran a whole session: demo
+  shop, background daemon, a keyboard rat and the report. The test suite itself runs on Bun in CI on
+  Linux, macOS and Windows.
 - **Logins:** `auth save` was run in a virtual display (a visible Chromium) against a page that signs
   you in; a rat started with the saved file was signed in, one without it was not.
 - **browser-mcp driver:** tested in CI against the real browser-mcp server and extension (headless
@@ -285,7 +288,7 @@ Use labrats to catch the obvious before people hit it, and confirm what matters 
 
 ## Requirements
 
-- Node 20+ (22+ for the browser-mcp driver).
+- Node 20+ (22+ for the browser-mcp driver), or [Bun](https://bun.sh): `bunx labrats …` works without Node.
 - Chromium: `npx labrats install-browser`, an installed Chrome/Edge, or `LABRATS_CHROMIUM=/path/to/chrome`.
 - `ffmpeg` on the `PATH` for the replay GIFs (optional).
 

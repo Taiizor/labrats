@@ -35,12 +35,14 @@ export const BROWSER_MCP_ACTIONS = [
 
 export async function runDoctor(opts: { browserMcp: boolean }): Promise<Check[]> {
   const checks: Check[] = [];
+  const bun = (process.versions as { bun?: string }).bun;
   const major = Number(process.versions.node.split(".")[0]);
-  checks.push({
-    name: "Node",
-    ok: major >= 20,
-    detail: `${process.version}${major >= 20 ? "" : " (labrats needs Node 20 or newer)"}`,
-  });
+  checks.push(
+    bun
+      ? // Bun reports a Node version of its own; say what is really running (e.g. `bunx labrats` without Node).
+        { name: "Runtime", ok: true, detail: `Bun ${bun}` }
+      : { name: "Node", ok: major >= 20, detail: `${process.version}${major >= 20 ? "" : " (labrats needs Node 20 or newer)"}` },
+  );
 
   try {
     const browser = await launchBrowser(true);
