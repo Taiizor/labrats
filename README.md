@@ -27,8 +27,8 @@ Top issues:
   🔴 L01 "0" has no meaningful label (👵🦯📱⌨️🎨)
   🔴 L02 Text with too little contrast (👵📱⌨️🎨)
   🔴 L03 A checkbox has no meaningful label (👵🦯📱🎨)
-  🔴 L04 "×" is not a real button (🦯⌨️)
-  🔴 L05 "Add to cart" is not a real button (🦯⌨️)
+  🟠 L04 Rats struggled on /#/checkout (👵🦯📱🎨)
+  🔴 L05 "×" is not a real button (🦯⌨️)
 ```
 
 Nobody told them where the traps were. In their own words:
@@ -59,8 +59,11 @@ Before: 2/5 made it · After: 5/5 made it
 | ⌨️ Selin, 33 (keyboard only) | 🪤 got stuck | ✅ made it | ⬆️ |
 | 🎨 Can, 29 (deuteranopia)    | ✅ made it   | ✅ made it |    |
 
-Resolved (9) · New (0)
+Resolved (12) · Still there (1) · New (0)
 ```
+
+The one still there is real: on the fixed checkout, Ayşe noticed it never asks for an address, and Deniz
+asked why it wants a phone number.
 
 The fixed shop ships with labrats (`npx labrats demo --fixed`). To see what each fix took, diff
 [`examples/demo-shop`](examples/demo-shop) against [`examples/demo-shop-fixed`](examples/demo-shop-fixed).
@@ -161,8 +164,10 @@ There is a GitHub Action that runs it on pull requests and comments the summary:
 
 `.labrats/runs/<run>/report/`
 
-- **`index.html`**: funnel, the issues ranked by impact with marked screenshots, a wall of quotes, and every
-  rat's step-by-step replay. `--single-file` also writes one HTML file with every image inside, to send.
+- **`index.html`**: funnel, the issues ranked by impact with marked screenshots, **where rats struggled**
+  (pages where they scrolled a lot, hit things that did not work, sounded puzzled or made it unsure, also
+  when they made it), a wall of quotes, and every rat's step-by-step replay. `--single-file` also writes
+  one HTML file with every image inside, to send.
 - **`replays/*.gif`**: captioned replays (what the rat saw, or for the screen-reader rat what it heard;
   where it aimed; what it thought) and `all-rats.gif`, everyone side by side with a live scoreboard.
 - **`report.md`**: the summary, ready for a PR comment.

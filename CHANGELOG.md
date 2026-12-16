@@ -10,6 +10,10 @@ All notable changes to this project are documented here. The format follows
 
 - A logo (a white lab rat whose tail ends in a mouse cursor) and a social preview image in
   `docs/media/`; HTML reports use the logo as their tab icon.
+- Reports have a "Where rats struggled" section, and struggles are issues (in `findings.json` and
+  `compare` too): pages where rats scrolled a lot, hit things that did not work, sounded puzzled or made
+  it without being sure, including rats that made it. In-page anchors (`#explorer`) count as the page
+  they are on.
 - Rats are told when their browser downloads a file, as a person sees the download bar; the file is saved
   in the session folder so the rat can open it, and kept in the trace.
 - `scroll down|up <pixels>` for smaller scrolls. Rats are told when a page took a noticeable time to

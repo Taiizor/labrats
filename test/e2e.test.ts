@@ -220,6 +220,31 @@ describe("report extras", () => {
   }, 90_000);
 });
 
+describe("where rats struggled", () => {
+  test("scrolling, puzzled thoughts and an unsure success count, on the same page across anchors", async () => {
+    const { buildModel, pathOf } = await import("../src/report/model.ts");
+    expect(pathOf("http://x/shop/#/cart")).toBe("/shop/#/cart"); // a hash route is a page
+    expect(pathOf("http://x/kit/#explorer")).toBe("/kit/"); // an anchor is not
+    expect(pathOf("http://x/#/")).toBe("/"); // the home route is the home page
+    const run = createRun({ url, task: "Find the teapot", name: "e2e-struggle", state });
+    const { session } = await Session.start(driver, { run, persona: getPersona("power-user"), state });
+    await session.act("scroll", ["down"], "Where is it?");
+    await session.act("goto", [`${url}/#about`], "Maybe the about section.");
+    await session.act("scroll", ["down"], "Still nothing, I don't know where to look.");
+    await session.act("scroll", ["up"], "Back up.");
+    await session.end("success", "I think the teapot is the blue one, but I am not sure.");
+    const m = buildModel(run.id, state);
+    const st = m.struggles.find((x) => x.path === "/");
+    expect(st?.visitors).toBe(1); // "/#about" is the same page
+    expect(st?.unsure).toBe(1);
+    expect(st?.rats[0]?.signs).toContain("scrolled 3 times");
+    expect(st?.rats[0]?.signs).toContain("made it, but not sure it was right");
+    const issue = m.issues.find((i) => i.kind === "struggle");
+    expect(issue?.title).toBe("Rats struggled on /");
+    expect(issue?.detail).toContain("1 made it but were not sure it was right");
+  }, 60_000);
+});
+
 describe("logins", () => {
   test("--storage-state starts every rat logged in", async () => {
     const host = new URL(url).hostname;

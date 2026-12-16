@@ -63,6 +63,17 @@ export function renderMarkdown(m: ReportModel): string {
       lines.push(`- ${c.emoji} ${c.name}: ${c.success}/${c.runs} made it (${verdict}) — _${c.task}_`);
     }
   }
+  if (m.struggles.length) {
+    lines.push("", "## Where rats struggled", "", "Pages where rats scrolled a lot, hit things that did not work, sounded puzzled or made it unsure, including rats that made it.", "");
+    for (const st of m.struggles.slice(0, 5)) {
+      lines.push(`### ${st.path}`, "", "| Rat | Outcome | Actions | Scrolls | Did not work | Time here | Signs |", "|---|---|---|---|---|---|---|");
+      for (const r of st.rats) {
+        lines.push(`| ${r.emoji} ${r.name} | ${OUTCOME_LABEL[r.outcome]} | ${r.actions} | ${r.scrolls} | ${r.failed} | ${formatDuration(r.ms)} | ${mdCell(r.signs.join(", "))} |`);
+      }
+      for (const q of st.quotes.slice(0, 2)) lines.push("", `> ${q.emoji} “${q.text.replace(/\s+/g, " ")}”`);
+      lines.push("");
+    }
+  }
   lines.push("", "## Top issues", "");
   if (m.issues.length === 0) lines.push("No issues found. Either the app is great or the rats were not trying hard enough.");
   for (const i of m.issues.slice(0, 15)) {
@@ -148,6 +159,29 @@ function ratCard(r: RatSummary, runPath: string, reportDir: string, gif?: string
 </article>`;
 }
 
+/** Pages where rats struggled, with each rat's numbers: friction shows here even when they made it. */
+function struggleSection(m: ReportModel): string {
+  if (!m.struggles.length) return "";
+  const blocks = m.struggles
+    .slice(0, 5)
+    .map((st) => {
+      const rows = st.rats
+        .map(
+          (r) =>
+            `<tr><td>${r.emoji} ${esc(r.name)}</td><td>${esc(OUTCOME_LABEL[r.outcome])}</td><td>${r.actions}</td><td>${r.scrolls}</td><td>${r.failed}</td><td>${esc(formatDuration(r.ms))}</td><td>${esc(r.signs.join(", "))}</td></tr>`,
+        )
+        .join("");
+      const said = st.quotes
+        .slice(0, 2)
+        .map((q) => `<blockquote>${q.emoji} “${esc(q.text)}”</blockquote>`)
+        .join("");
+      return `<h3><code>${esc(st.path)}</code> <span class="muted">${st.rats.length} of ${st.visitors} rat${st.visitors === 1 ? "" : "s"}${st.unsure ? ` · ${st.unsure} made it unsure` : ""}</span></h3>
+<table class="struggle"><tr><th>Rat</th><th>Outcome</th><th>Actions</th><th>Scrolls</th><th>Did not work</th><th>Time here</th><th>Signs</th></tr>${rows}</table>${said}`;
+    })
+    .join("\n");
+  return `<h2>Where rats struggled</h2><p class="muted">Pages where rats scrolled a lot, hit things that did not work, sounded puzzled or made it without being sure. A rat that made it can still have had a hard time.</p>${blocks}`;
+}
+
 export function renderHtml(m: ReportModel, runPath: string, reportDir: string, gifs: { grid?: string; perRat: Map<string, string> }): string {
   const t = m.totals;
   const pct = (n: number, d: number) => (d ? ((n / d) * 100).toFixed(1) : "0");
@@ -193,6 +227,7 @@ h2{font-size:20px;margin:36px 0 12px}
 .cover{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;object-position:top;background:#111;color:#ddd}.cover.noshot{display:flex;align-items:center;justify-content:center;font-size:18px}
 .badge{display:inline-block;font-weight:600}.out-success .badge{color:var(--ok)}.out-gave_up .badge,.out-stuck .badge,.out-error .badge{color:var(--bad)}
 blockquote{margin:8px 0;padding-left:10px;border-left:3px solid var(--line)}
+table.struggle{width:100%;border-collapse:collapse;margin:8px 0 12px;font-size:14px}table.struggle th,table.struggle td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}table.struggle th{color:var(--muted);font-weight:600}
 .steps{list-style:none;padding:0;margin:10px 0 0}.step{display:grid;grid-template-columns:120px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .step .shot{width:120px}.noshot{width:120px;height:80px;background:#222;color:#bbb;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px}
 .step-n{font-size:13px}.res{font-size:11px;border-radius:6px;padding:1px 6px;margin-left:4px}.res.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}.res.bad{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
@@ -222,6 +257,7 @@ ${
 }
 <h2>Top issues</h2>
 ${m.issues.length ? m.issues.slice(0, 20).map((i) => issueCard(i, runPath, reportDir)).join("\n") : "<p>No issues found.</p>"}
+${struggleSection(m)}
 ${quotes ? `<h2>What they said</h2><div class="quotes">${quotes}</div>` : ""}
 <h2>The rats</h2>
 <div class="rats">${m.rats.map((r) => ratCard(r, runPath, reportDir, gifs.perRat.get(r.meta.id))).join("\n")}</div>
@@ -265,6 +301,7 @@ export async function buildReport(runId: string, state: string, opts: { gif?: bo
         run: model.run,
         totals: model.totals,
         tasks: model.tasks,
+        struggles: model.struggles,
         rats: model.rats.map((r) => ({
           session: r.meta.id,
           persona: r.meta.persona,

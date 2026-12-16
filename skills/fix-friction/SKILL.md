@@ -28,6 +28,7 @@ For each of the top issues, locate the code: search for the visible text in `tar
 | `small-target` | at least 24×24 px hit area (44×44 on touch) |
 | `slow-load` | remove render-blocking scripts, lazy-load heavy assets |
 | `gave-up-here` | read the rats' reasons: wording, hidden next step, vague errors, surprise costs |
+| `struggle` | rats got there slowly or unsure: move the next step up, plain labels, confirm the choice |
 
 ## 3. Propose, then fix
 

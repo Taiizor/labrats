@@ -41,7 +41,7 @@ export interface IssueExample {
 
 export interface Issue {
   id: string;
-  kind: FindingKind | "gave-up-here" | "failed-action";
+  kind: FindingKind | "gave-up-here" | "failed-action" | "struggle";
   severity: Severity;
   title: string;
   detail: string;
@@ -65,6 +65,33 @@ export interface Quote {
   bad: boolean;
 }
 
+/** One rat on one page where it showed signs of struggle, whether or not it made it in the end. */
+export interface StruggleRat {
+  id: string;
+  sessionId: string;
+  emoji: string;
+  name: string;
+  outcome: RatSummary["outcome"];
+  /** Actions on the page, not counting Tab presses and typing. */
+  actions: number;
+  scrolls: number;
+  failed: number;
+  /** Persona time spent on the page. */
+  ms: number;
+  signs: string[];
+}
+
+/** A page where rats struggled: many scrolls or actions, things that did not work, puzzlement, doubt. */
+export interface Struggle {
+  path: string;
+  /** Rats that acted on this page at all. */
+  visitors: number;
+  rats: StruggleRat[];
+  /** Rats that made it but were not sure they had done it right. */
+  unsure: number;
+  quotes: { emoji: string; name: string; text: string }[];
+}
+
 export interface ReportModel {
   run: RunMeta;
   rats: RatSummary[];
@@ -72,6 +99,8 @@ export interface ReportModel {
   quotes: Quote[];
   tasks: { task: string; total: number; success: number; gaveUp: number; stuck: number; other: number }[];
   totals: { rats: number; success: number; gaveUp: number; stuck: number; other: number };
+  /** Pages where rats struggled, the worst first. */
+  struggles: Struggle[];
   /** The same persona on the same task more than once: how often did it make it? */
   consistency: { persona: string; name: string; emoji: string; task: string; runs: number; success: number; outcomes: string[] }[];
 }
@@ -97,15 +126,34 @@ const SUGGESTIONS: Record<Issue["kind"], string> = {
   "dead-end": "Rats reached this page and could not continue.",
   "gave-up-here": "Rats abandoned the task on this page. Read their last thoughts: the cause is usually wording, a hidden next step, or a surprise (fee, error, popup).",
   "failed-action": "Repeated failed attempts on the same element: it does not do what it looks like it does, or it is too hard to hit.",
+  struggle:
+    "Rats got there slowly or unsure, or not at all: read their words. Usual fixes: put the next step where they look first, use plain labels, and confirm they picked the right thing.",
 };
+
+/** Doubt in a rat's words: it made it, or thinks it did, without being sure. */
+const HEDGE = /\b(I (think|guess|hope|suppose|assume|believe)|not sure|unsure|probably|maybe|hopefully|no way to (know|tell|check)|can't (tell|be sure))\b/i;
+/** Keys that scroll the page rather than move focus. */
+const SCROLL_KEYS = /^(PageDown|PageUp|ArrowDown|ArrowUp|Space|End|Home)$/;
+const STRUGGLE = { scrolls: 3, failed: 2, puzzled: 2, actions: 10, ms: 180_000 };
+
+function formatMs(ms: number): string {
+  const s = Math.round(ms / 1000);
+  return s >= 60 ? `${Math.floor(s / 60)}m${String(s % 60).padStart(2, "0")}s` : `${s}s`;
+}
 
 const FRUSTRATION =
   /\?|\b(can't|cannot|couldn't|confus\w*|where|hmm+|annoy\w*|give up|gave up|stuck|not sure|why|unclear|lost|frustrat\w*|weird|strange|no idea|nothing happen\w*|what is|what does|ugh|surprise\w*|sneaky|worried|scared|afraid)\b|don't (know|understand|see|get)/i;
 
-function pathOf(url: string): string {
+/**
+ * The page a URL is on. A hash route (`#/cart`, `#!/cart`) is a page of its own; an in-page anchor
+ * (`#explorer`) is the same page.
+ */
+export function pathOf(url: string): string {
   try {
     const u = new URL(url);
-    return `${u.pathname}${u.hash}` || "/";
+    // "#/" is the home route, the same page as "/".
+    const route = /^#!?\/./.test(u.hash) ? u.hash : "";
+    return `${u.pathname}${route}` || "/";
   } catch {
     return url;
   }
@@ -166,6 +214,7 @@ export function buildModel(runId: string, state: string): ReportModel {
   const rats: RatSummary[] = [];
   const issues = new Map<string, Issue>();
   const quotes: Quote[] = [];
+  const struggleByPath = new Map<string, Struggle & { examples: IssueExample[]; metas: SessionMeta[] }>();
 
   const add = (
     key: string,
@@ -269,6 +318,53 @@ export function buildModel(runId: string, state: string): ReportModel {
       );
     }
 
+    // Where did this rat struggle, page by page? Also when it made it in the end.
+    const pages = new Map<string, { actions: number; scrolls: number; failed: number; ms: number; puzzled: string[]; shot?: string }>();
+    let prevPt = 0;
+    for (const e of trace) {
+      if (e.type !== "act") continue;
+      const path = pathOf(e.urlBefore);
+      let pg = pages.get(path);
+      if (!pg) {
+        pg = { actions: 0, scrolls: 0, failed: 0, ms: 0, puzzled: [] };
+        // Every page counts as visited, even if all its actions were Tab and typing.
+        pages.set(path, pg);
+      }
+      // Moving focus and filling in fields is how a form gets done, not wandering: it does not count.
+      if (!(e.action === "type" || (e.action === "press" && /^(Shift\+)?Tab$/.test(e.args.join(" "))))) pg.actions++;
+      const pt = e.pt ?? prevPt;
+      pg.ms += Math.max(0, pt - prevPt);
+      prevPt = pt;
+      if (e.action === "scroll" || (e.action === "press" && SCROLL_KEYS.test(e.args.join(" ")))) pg.scrolls++;
+      if (e.result !== "ok") pg.failed++;
+      if (e.thought && (FRUSTRATION.test(e.thought) || HEDGE.test(e.thought))) pg.puzzled.push(e.thought);
+      if (e.shot) pg.shot = e.shot;
+    }
+    const unsure = rat.outcome === "success" && HEDGE.test(rat.reason);
+    const lastPath = pathOf(rat.lastUrl);
+    for (const [path, pg] of pages) {
+      const signs: string[] = [];
+      if (pg.scrolls >= STRUGGLE.scrolls) signs.push(`scrolled ${pg.scrolls} times`);
+      if (pg.failed >= STRUGGLE.failed) signs.push(`${pg.failed} actions did not work`);
+      if (pg.puzzled.length >= STRUGGLE.puzzled) signs.push(`${pg.puzzled.length} puzzled thoughts`);
+      if (pg.actions >= STRUGGLE.actions) signs.push(`${pg.actions} actions here`);
+      if (pg.ms >= STRUGGLE.ms) signs.push(`${formatMs(pg.ms)} here`);
+      if (unsure && path === lastPath) signs.push("made it, but not sure it was right");
+      let st = struggleByPath.get(path);
+      if (!st) {
+        st = { path, visitors: 0, rats: [], unsure: 0, quotes: [], examples: [], metas: [] };
+        struggleByPath.set(path, st);
+      }
+      st.visitors++;
+      if (!signs.length) continue;
+      st.rats.push({ id: meta.persona, sessionId: meta.id, emoji: meta.emoji, name: meta.personaName, outcome: rat.outcome, actions: pg.actions, scrolls: pg.scrolls, failed: pg.failed, ms: pg.ms, signs });
+      st.metas.push(meta);
+      if (unsure && path === lastPath) st.unsure++;
+      const said = unsure && path === lastPath ? [rat.reason, ...pg.puzzled] : pg.puzzled;
+      if (said[0] && st.quotes.length < 4) st.quotes.push({ emoji: meta.emoji, name: meta.personaName, text: said[said.length > 1 && !unsure ? said.length - 1 : 0]! });
+      if (st.examples.length < 4) st.examples.push({ sessionId: meta.id, persona: meta.personaName, emoji: meta.emoji, message: signs.join(", "), url: path, shot: pg.shot, viewport: meta.viewport });
+    }
+
     const seen = new Set<string>();
     const pick = (text: string, step: number, bad: boolean) => {
       const t = text.trim();
@@ -282,11 +378,38 @@ export function buildModel(runId: string, state: string): ReportModel {
     if (rat.reason && rat.outcome !== "in_progress") pick(rat.reason, rat.steps, rat.outcome !== "success");
   }
 
+  const struggles = [...struggleByPath.values()]
+    .filter((st) => st.rats.length > 0)
+    .sort((a, b) => b.rats.length - a.rats.length || b.rats.reduce((n, r) => n + r.signs.length, 0) - a.rats.reduce((n, r) => n + r.signs.length, 0));
+  for (const st of struggles) {
+    const scrolls = st.rats.map((r) => r.scrolls).filter((n) => n >= STRUGGLE.scrolls);
+    const failed = st.rats.reduce((n, r) => n + r.failed, 0);
+    const parts = [`${st.rats.length} of the ${st.visitors} rat${st.visitors === 1 ? "" : "s"} here had a hard time`];
+    if (scrolls.length) parts.push(`${scrolls.length} scrolled ${Math.min(...scrolls) === Math.max(...scrolls) ? Math.min(...scrolls) : `${Math.min(...scrolls)}–${Math.max(...scrolls)}`} times`);
+    if (failed >= STRUGGLE.failed) parts.push(`${failed} actions did not work`);
+    if (st.unsure) parts.push(`${st.unsure} made it but were not sure it was right`);
+    issues.set(`struggle|${st.path}`, {
+      id: "",
+      kind: "struggle",
+      severity: "medium",
+      title: `Rats struggled on ${st.path}`,
+      detail: `${parts.join("; ")}.`,
+      suggestion: SUGGESTIONS.struggle,
+      rats: st.metas.map((m) => ({ id: m.persona, emoji: m.emoji, name: m.personaName })).filter((r, i, a) => a.findIndex((x) => x.id === r.id) === i),
+      count: st.rats.length,
+      urls: [st.path],
+      targets: [],
+      examples: st.examples,
+      voices: st.quotes.map((q) => ({ emoji: q.emoji, persona: q.name, message: q.text })),
+      score: 0,
+    });
+  }
+
   const core = (m: string) => m.replace(/\s*\([^)]*\)\s*\.?$/, "").replace(/[.\s]+$/, "").toLowerCase();
   const issueList = [...issues.values()];
   for (const i of issueList) {
     const seenVoices = new Set([core(i.detail)]);
-    for (const e of i.examples) {
+    for (const e of i.kind === "struggle" ? [] : i.examples) {
       const k = core(e.message);
       if (seenVoices.has(k)) continue;
       seenVoices.add(k);
@@ -337,7 +460,16 @@ export function buildModel(runId: string, state: string): ReportModel {
   }
   const consistency = [...groups.values()].filter((g) => g.runs > 1);
 
-  return { run, rats, issues: issueList, quotes: wall, tasks: [...byTask.values()], totals, consistency };
+  return {
+    run,
+    rats,
+    issues: issueList,
+    quotes: wall,
+    tasks: [...byTask.values()],
+    totals,
+    struggles: struggles.map(({ examples: _e, metas: _m, ...st }) => st),
+    consistency,
+  };
 }
 
 function titleFor(kind: FindingKind, target: string, message: string): string {
