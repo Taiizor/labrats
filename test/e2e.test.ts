@@ -290,7 +290,7 @@ describe("the fixed demo shop (labrats demo --fixed)", () => {
   test("a screen-reader rat buys the teapot and labrats finds nothing", async () => {
     const run = createRun({ url: fixedUrl, task: "Buy the blue teapot", name: "e2e-fixed-sr", state });
     const { session, text } = await Session.start(driver, { run, persona: getPersona("screen-reader"), state });
-    let t = text;
+    let t = text.includes("- dialog") ? text : await session.act("wait", ["1000"], "Something is loading.");
     expect(t).toContain('link "Basket, 0 items"');
     t = await session.act("activate", [refOf(t, /button "No thanks"/)], "No thanks.");
     t = await session.act("activate", [refOf(t, /link "Blue Teapot"/)], "The teapot.");
@@ -313,7 +313,9 @@ describe("the fixed demo shop (labrats demo --fixed)", () => {
 
   test("a keyboard rat sees focus, closes the promo with Escape and reaches Add to basket", async () => {
     const run = createRun({ url: fixedUrl, task: "Buy the blue teapot", name: "e2e-fixed-kbd", state });
-    const { session } = await Session.start(driver, { run, persona: getPersona("keyboard-only"), state });
+    const { session, text } = await Session.start(driver, { run, persona: getPersona("keyboard-only"), state });
+    // The promo opens 400 ms after load; a fast machine can be quicker than that.
+    if (!text.includes("- dialog")) expect(await session.act("wait", ["1000"], "Something is loading.")).toContain("- dialog");
     let t = await session.act("press", ["Escape"], "Close the popup.");
     expect(t).toContain('keyboard focus: h1 "Steep something lovely"'); // not lost on <body>
     await session.act("press", ["Tab"], "Search box.");
