@@ -44,6 +44,12 @@ npx labrats run start --url <same url> --task "<same task>" --name <run>-after
 npx labrats session start --persona <persona> --seed "<seed from findings.json>"   # one per rat
 ```
 
-Play them again (same subagent prompt as the `user-test` skill), then `npx labrats report`. Tell the user
-before/after plainly ("Before: 1/5 made it. After: 4/5.") and list what still fails. Never claim a fix
-worked if the rat still failed.
+Play them again (same subagent prompt as the `user-test` skill), then:
+
+```sh
+npx labrats report
+npx labrats compare <run> <run>-after     # which rats now make it, which issues are resolved or new
+```
+
+Tell the user before/after plainly ("Before: 1/5 made it. After: 4/5.") and list what still fails.
+Never claim a fix worked if the rat still failed.

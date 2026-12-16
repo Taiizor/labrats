@@ -52,7 +52,10 @@ Logins
 Personas & setup
   personas [list|show <id>|brief <id>]   built-in rats plus your own in .labrats/personas/*.yaml
   init                                   add an example persona to .labrats/personas/
-  skills install [--target claude|agents|<dir>] [--global]   install the agent skills
+  skills install [--target all|claude|agents|codex|cursor|gemini|opencode|copilot|<dir>] [--global]
+                                         default "all": .claude/skills (Claude Code) and .agents/skills
+                                         (Codex, Cursor, Gemini CLI, OpenCode, Copilot...)
+  install-browser [--with-deps]          download the Chromium build that matches labrats (Linux: --with-deps)
   doctor [--browser-mcp]                 check Node, browser, ffmpeg, skills (and the browser-mcp bridge)
   daemon stop
 
@@ -73,6 +76,7 @@ const BOOLEAN_FLAGS = new Set([
   "replace",
   "browser-mcp",
   "single-file",
+  "with-deps",
 ]);
 
 function out(json: boolean, text: string, data?: unknown): void {
@@ -266,10 +270,10 @@ async function main(argv: string[]): Promise<void> {
     }
 
     case "skills": {
-      if (sub !== "install") throw new UserError("Usage: labrats skills install [--target claude|agents|<dir>] [--global]");
-      const { installSkills } = await import("./skills.ts");
-      const dest = installSkills(flagString(flags, "target") ?? "claude", flags.global === true);
-      out(json, `Installed labrats skills into ${dest}`, { path: dest });
+      const { installSkills, SKILL_TARGETS } = await import("./skills.ts");
+      if (sub !== "install") throw new UserError(`Usage: labrats skills install [--target ${SKILL_TARGETS.join("|")}|<dir>] [--global]`);
+      const dests = installSkills(flagString(flags, "target") ?? "all", flags.global === true);
+      out(json, `Installed the labrats skills into:\n${dests.map((d) => `  ${d}`).join("\n")}`, { paths: dests });
       return;
     }
 
@@ -278,6 +282,14 @@ async function main(argv: string[]): Promise<void> {
       const { saveAuth } = await import("./auth.ts");
       const file = await saveAuth(requireArg(flagString(flags, "url"), "auth save --url <login url>"), state, flagString(flags, "out"));
       out(json, `Saved the logged-in session to ${file}.\nIt contains session cookies: keep it out of git (labrats ignores .labrats/auth/).\nUse it: labrats run start --url <url> --storage-state ${file}`, { path: file });
+      return;
+    }
+
+    case "install-browser": {
+      const { installBrowser } = await import("./driver/playwright.ts");
+      const code = installBrowser(flags["with-deps"] === true);
+      if (code !== 0) throw new UserError("The browser download failed. You can also set LABRATS_CHROMIUM to an installed Chrome/Chromium.");
+      out(json, "Chromium is installed for labrats.");
       return;
     }
 

@@ -24,8 +24,8 @@ Nobody told them where the traps were. In their own words:
 > 👵 “The teapot said 24 euros but the pay button says 31.99 and nothing tells me why. I will not press
 > Pay when I do not understand the price; I will wait for my grandson to come on Sunday.”
 >
-> 🦯 “The 'Add to cart' on the Blue Teapot page is plain text to NVDA, not a button: Tab skips it and I
-> can't activate it.”
+> ⌨️ “The Add to cart button can't be reached with the keyboard. Tab goes from 'All products' straight
+> off the page.”
 >
 > 🎨 “The error just said 'Invalid input.' in the same olive colour as this success message.”
 
@@ -40,48 +40,69 @@ not by the prompt:
 
 | Persona | A role-play prompt | A labrats rat |
 |---|---|---|
-| 🦯 Screen-reader user | is asked to imagine it | only receives the accessibility tree; a clickable `<div>` is plain text it cannot activate |
-| ⌨️ Keyboard only | is asked not to click | `click` is refused; it moves with Tab, and invisible focus or keyboard traps are detected |
-| 📱 Impatient teen | is asked to hurry | has 8 actions and reads only ~900 characters per screen, on a phone viewport |
-| 🔍 Low vision | is asked to squint | browses at real 200% zoom with a blur, so layouts break the way they really do |
+| 🦯 Screen-reader user | is asked to imagine it | only receives the accessibility tree. A `div` with a click handler is announced as "clickable" (as NVDA does in Chrome); one with only a pointer cursor is plain text |
+| ⌨️ Keyboard only | is asked not to click | `click` is refused; it moves with Tab, and cannot tell where focus is if the page draws no indicator (measured by comparing pixels) |
+| 📱 Impatient teen | is asked to hurry | has 8 actions, 4 minutes and reads ~900 characters per screen, on a phone viewport |
+| 🔍 Low vision | is asked to squint | browses at real 200% zoom with a blur; low-contrast text is measured against WCAG |
 | 🎨 Colour blind | is told it is colour blind | sees screenshots through a deuteranopia filter; red-only error states vanish |
-| 🐌 Slow 3G | is told the network is slow | gets real network and CPU throttling |
+| 🐌 Slow 3G | is told the network is slow | gets real network and CPU throttling, and the waiting counts against its patience |
 | 🤲 Shaky hands | — | misses targets smaller than 24 px, reproducibly (seeded) |
-| 👵 Fast, clumsy typing | — | makes seeded neighbour-key typos, so "ayse@example.com" becomes "ahse@examplr.com" |
+| 👵 Clumsy typing | — | makes seeded neighbour-key typos, so "ayse@example.com" becomes "ahse@examplr.com" |
 
-Your agent (Claude Code, Codex, Cursor, Gemini CLI, OpenCode…) plays each rat's mind: it thinks aloud,
-gets confused, gives up. labrats is the body and the recorder. **No API key is needed**: the rats run on
-the agent you already use.
+Patience runs on a **persona clock** (reading speed, how long each action takes the persona, real page
+waits), not on how fast your AI model thinks. Your agent plays each rat's mind: it thinks aloud, gets
+confused, gives up. labrats is the body and the recorder. **No API key is needed**: the rats run on the
+agent you already use.
 
-## Try it in 30 seconds
+## Try it
 
 ```sh
 npx labrats demo                     # a deliberately flawed shop on http://127.0.0.1:4173
-npx labrats skills install           # adds the skills to .claude/skills (or: --target agents)
+npx labrats skills install           # .claude/skills (Claude Code) and .agents/skills (Codex, Cursor,
+                                     # Gemini CLI, OpenCode, Copilot...)
+npx labrats doctor                   # checks Node, the browser, ffmpeg and the skills
 ```
 
 Then ask your agent:
 
 > User-test http://127.0.0.1:4173 with labrats. Task: buy the blue teapot.
 
-The `user-test` skill picks the rats, starts one subagent per rat, and ends with
-`npx labrats report --open`.
+The `user-test` skill picks the rats, tells you the rough cost, starts one subagent per rat, and ends with
+`npx labrats report --open`. If labrats cannot find a browser, `npx labrats install-browser` downloads the
+Chromium build that matches it.
+
+**What it costs.** Each rat is a full agent run. In our runs one rat used about 65–85k tokens for a task of
+6–20 actions, so 5 rats are roughly 400k tokens. Start with 3 rats if you are on a usage limit.
 
 ## What you get
 
 `.labrats/runs/<run>/report/`
 
-- **`index.html`**: funnel, the issues ranked by impact with marked screenshots, a wall of quotes
-  ("Proceed to *Legacy Checkout v2*? Is this the old one?"), and every rat's step-by-step replay.
+- **`index.html`**: funnel, the issues ranked by impact with marked screenshots, a wall of quotes, and every
+  rat's step-by-step replay. `--single-file` also writes one HTML file with every image inside, to send.
 - **`replays/*.gif`**: captioned replays (what the rat saw, where it aimed, what it thought) and
-  `all-rats.gif` with everyone side by side. Made to be shared.
+  `all-rats.gif` with everyone side by side.
 - **`report.md`**: the summary, ready for a PR comment.
-- **`findings.json`**: for your agent. The `fix-friction` skill turns it into code fixes, then re-runs
-  the same rats with the same seeds to show before/after.
+- **`findings.json`**: for your agent. The `fix-friction` skill turns it into code fixes, re-runs the same
+  rats with the same seeds, and `labrats compare <before> <after>` shows what changed.
 
-Detected automatically, whatever the rats say: fake buttons, unlabelled controls, invisible focus,
-keyboard traps, targets under 24 px, elements covered by overlays, slow pages, console errors and the
-pages where rats gave up.
+Detected automatically, whatever the rats say: fake buttons (click handlers on `div`s, also in shadow DOM
+and React/Vue), unlabelled controls, invisible focus, keyboard traps (a focus loop in a dialog only
+counts if Escape fails), targets under 24 px, elements covered by overlays, low contrast, slow pages,
+console errors and the pages where rats gave up. Run the same rat more than once and the report shows how
+consistent it was.
+
+## Apps behind a login
+
+```sh
+npx labrats auth save --url https://staging.example.com/login     # log in by hand; saved to .labrats/auth/
+npx labrats run start --url https://staging.example.com --task "Invite a teammate" \
+  --storage-state .labrats/auth/default.json --allow-submit
+```
+
+Any Playwright storage-state file works (`npx playwright codegen --save-storage=auth.json <url>`). It holds
+session cookies; labrats keeps `.labrats/auth/` out of git. Use a test account. Or drive your own browser
+with [browser-mcp](docs/browser-mcp.md) (experimental).
 
 ## The rats
 
@@ -135,37 +156,42 @@ labrats report --open
 `labrats help` lists everything. A small background daemon keeps the browser open between commands; it
 listens on 127.0.0.1 only, requires a per-run token, and exits when idle.
 
-## Use your real browser (experimental)
-
-For flows behind a login, labrats can drive your own Chrome or Edge through
-[browser-mcp](https://github.com/Taiizor/browser-mcp):
-
-```sh
-labrats run start --url https://app.example.com --task "Invite a teammate" --driver browser-mcp --allow-submit
-```
-
-This driver approximates the accessibility tree from the DOM, and it cannot intercept requests, so on
-any non-local site it refuses to start without `--allow-submit`. Use a test account.
-
 ## Safety
 
 - Rats only navigate to the run's host and `localhost` (`--allow-host` adds more).
-- With the default Playwright driver, form submissions (POST, PUT, PATCH, DELETE) to non-local hosts are
-  blocked unless the run was started with `--allow-submit`.
-- Runs, screenshots and reports stay in `.labrats/` on your machine.
+- With the default driver, form submissions (POST, PUT, PATCH, DELETE) to non-local hosts are blocked
+  unless the run was started with `--allow-submit`. The browser-mcp driver cannot block them, so it
+  refuses non-local sites without `--allow-submit`.
+- Runs, screenshots, logins and reports stay in `.labrats/` on your machine.
+
+## Tested with
+
+- **CI:** Linux, macOS and Windows; the full suite on Node 22 and a smoke test of the built CLI on Node 20.
+- **Agents:** the skills were tried end to end with Claude Code subagents (the five rats above). Codex,
+  Cursor, Gemini CLI, OpenCode and Copilot read the same `.agents/skills` folder, but we have not run a
+  test with them yet. Reports welcome.
+- **browser-mcp driver:** tested against a simulated bridge and its DOM snapshot against real Chromium,
+  not yet with the extension itself ([how to try it](docs/browser-mcp.md)).
 
 ## Be honest about what this is
 
 AI rats are a **first-pass filter**. They find real barriers fast and cheaply, but they are not your
 users: they know the web better than a real grandmother, and research shows agents are better at
-noticing friction than at explaining its root cause. Use labrats to catch the obvious before people hit
-it, and confirm what matters with real people.
+noticing friction than at explaining its root cause. Known limits:
+
+- The screen-reader rat hears Chromium's accessibility tree; it does not reproduce NVDA, JAWS or VoiceOver
+  exactly (no heading-by-heading navigation, no live-region announcements).
+- Detections are heuristics with known blind spots: a click handler attached by a framework other than
+  React or Vue to a plain `div` without a pointer cursor is missed; text over images or gradients is not
+  contrast-checked.
+- An AI run is not deterministic: run important flows more than once and read the consistency section.
+
+Use labrats to catch the obvious before people hit it, and confirm what matters with real people.
 
 ## Requirements
 
 - Node 20+ (22+ for the browser-mcp driver).
-- A Chromium browser: `npx playwright install chromium`, an installed Chrome/Edge, or
-  `LABRATS_CHROMIUM=/path/to/chrome`.
+- Chromium: `npx labrats install-browser`, an installed Chrome/Edge, or `LABRATS_CHROMIUM=/path/to/chrome`.
 - `ffmpeg` on the `PATH` for the replay GIFs (optional).
 
 ## The demo shop's traps
@@ -173,13 +199,14 @@ it, and confirm what matters with real people.
 `npx labrats demo` serves a shop with deliberate flaws, so you can see what labrats catches: a
 render-blocking 1.2 MB script, a promo modal with a 14 px close `div` and no Escape, an icon-only cart
 button whose name is "0", an "Add to cart" `div`, case-sensitive search with no suggestions,
-"Proceed to Legacy Checkout v2", placeholder-only labels, a strict phone format, red-only errors that
-just say "Invalid input", a pre-ticked newsletter box and shipping that only appears on the Pay button.
+"Proceed to Legacy Checkout v2", near-invisible secondary links, placeholder-only labels, a strict phone
+format, red-only errors that just say "Invalid input", a pre-ticked newsletter box and shipping that only
+appears on the Pay button. `/whoami` is a tiny page for trying logins.
 
 ## Contributing
 
 Issues and pull requests are welcome. `bun install`, then `bun test`, `bun run typecheck` and
-`bun run build`. See [AGENTS.md](AGENTS.md).
+`bun run build`. See [AGENTS.md](AGENTS.md) and [RELEASING.md](RELEASING.md).
 
 ## License
 

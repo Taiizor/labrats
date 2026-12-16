@@ -23,6 +23,8 @@ records every step for the report. The report is only useful if you play the per
   When a screenshot path is given, look at the image on each new page: colours, contrast and layout are
   only visible there (colour-blind and low-vision personas see a filtered image).
 - Screen-reader personas hear the page in reading order. Plain `text:` lines cannot be activated.
+  `clickable "…" (no role…)` is what NVDA says for an element with a click handler and no role: you may
+  `activate` it, but you cannot know whether it is a button, a link or something else.
 - Keyboard personas see `keyboard focus:`; if it is unclear where focus is, say so.
 - Refs (`e12`, `c3`) are only valid from your latest look.
 

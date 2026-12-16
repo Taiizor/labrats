@@ -5,23 +5,40 @@ import { SKILLS_DIR } from "./paths.ts";
 import { UserError } from "./util.ts";
 
 /**
- * Where agents look for Agent Skills (SKILL.md folders).
- * `claude`: Claude Code. `agents`: the cross-agent `.agents/skills` folder.
- * Anything else is treated as a directory path.
+ * Where agents look for Agent Skills (folders with a SKILL.md). Project scope is the current directory,
+ * global scope the home directory. Claude Code reads `.claude/skills`; Codex, Cursor, Gemini CLI,
+ * OpenCode, GitHub Copilot and others read the shared `.agents/skills` in a project. Global folders
+ * differ per agent. Paths follow each agent's documentation as listed by the `skills` installer
+ * (github.com/vercel-labs/skills, docs/agents.md); Gemini CLI's own docs confirm `.agents/skills`.
  */
-export function skillsTarget(target: string, global: boolean): string {
+const TARGETS: Record<string, { project: string[]; global: string[] }> = {
+  claude: { project: [".claude/skills"], global: [".claude/skills"] },
+  agents: { project: [".agents/skills"], global: [".agents/skills"] },
+  codex: { project: [".agents/skills"], global: [".agents/skills"] },
+  cursor: { project: [".agents/skills"], global: [".cursor/skills"] },
+  gemini: { project: [".agents/skills"], global: [".gemini/skills"] },
+  opencode: { project: [".agents/skills"], global: [".config/opencode/skills"] },
+  copilot: { project: [".agents/skills"], global: [".copilot/skills"] },
+  all: { project: [".claude/skills", ".agents/skills"], global: [".claude/skills", ".agents/skills"] },
+};
+
+export const SKILL_TARGETS = Object.keys(TARGETS);
+
+export function skillsTargets(target: string, global: boolean): string[] {
   const base = global ? homedir() : process.cwd();
-  if (target === "claude") return join(base, ".claude", "skills");
-  if (target === "agents") return join(base, ".agents", "skills");
-  return isAbsolute(target) ? target : resolve(target);
+  const known = TARGETS[target];
+  if (known) return (global ? known.global : known.project).map((p) => join(base, p));
+  return [isAbsolute(target) ? target : resolve(target)];
 }
 
-export function installSkills(target: string, global: boolean): string {
+export function installSkills(target: string, global: boolean): string[] {
   if (!existsSync(SKILLS_DIR)) throw new UserError(`Skills folder not found at ${SKILLS_DIR}.`);
-  const dest = skillsTarget(target, global);
-  mkdirSync(dest, { recursive: true });
-  for (const name of readdirSync(SKILLS_DIR)) {
-    cpSync(join(SKILLS_DIR, name), join(dest, name), { recursive: true });
+  const dests = skillsTargets(target, global);
+  for (const dest of dests) {
+    mkdirSync(dest, { recursive: true });
+    for (const name of readdirSync(SKILLS_DIR)) {
+      cpSync(join(SKILLS_DIR, name), join(dest, name), { recursive: true });
+    }
   }
-  return dest;
+  return dests;
 }

@@ -1,3 +1,4 @@
+import pkg from "../package.json" with { type: "json" };
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -9,7 +10,7 @@ import { Session } from "./session.ts";
 import { OUTCOMES, type Outcome, readRun } from "./trace.ts";
 import { UserError } from "./util.ts";
 
-export const VERSION = "0.1.0";
+export const VERSION: string = pkg.version;
 
 export interface DaemonInfo {
   pid: number;

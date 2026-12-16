@@ -1,4 +1,6 @@
+import { spawnSync } from "node:child_process";
 import { renameSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
 import { type FakeControl, NETWORK_PRESETS, type SNode, visionInitScript } from "../constraints.ts";
@@ -37,8 +39,16 @@ export async function launchBrowser(headless = true): Promise<Browser> {
     }
   }
   throw new UserError(
-    `No browser found for labrats.\nInstall one with:  npx playwright install chromium\nor point LABRATS_CHROMIUM at a Chrome/Chromium binary.\n(${errors.join(" | ")})`,
+    `No browser found for labrats.\nInstall the matching Chromium with:  npx labrats install-browser\nor point LABRATS_CHROMIUM at a Chrome/Chromium binary.\n(${errors.join(" | ")})`,
   );
+}
+
+/** Run the bundled playwright-core's own installer, so the browser always matches the library version. */
+export function installBrowser(withDeps: boolean): number {
+  const require = createRequire(import.meta.url);
+  const cli = join(dirname(require.resolve("playwright-core/package.json")), "cli.js");
+  const args = [cli, "install", ...(withDeps ? ["--with-deps"] : []), "chromium"];
+  return spawnSync(process.execPath, args, { stdio: "inherit" }).status ?? 1;
 }
 
 export class PlaywrightDriver implements Driver {

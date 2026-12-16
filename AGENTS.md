@@ -11,6 +11,7 @@ bun test                 # unit + e2e (needs Chromium; set LABRATS_CHROMIUM if P
 bun run typecheck
 bun run build            # dist/cli.js, the published Node entry
 bun run src/cli.ts demo  # demo shop on :4173 for manual runs
+node scripts/smoke.mjs   # end-to-end check of dist/cli.js on plain Node (what npx users run)
 ```
 
 ## Layout
@@ -20,7 +21,10 @@ bun run src/cli.ts demo  # demo shop on :4173 for manual runs
 - `src/driver/` — `playwright.ts` (default), `browser-mcp.ts` + `bridge.ts` (user's real browser),
   `page-scripts.ts` (in-page scripts shared by both).
 - `src/daemon.ts` / `src/client.ts` — loopback, token-authenticated RPC that keeps browsers alive.
-- `src/report/` — `model.ts` (aggregation), `build.ts` (HTML/MD/JSON), `frames.ts` (captioned GIFs).
+- `src/report/` — `model.ts` (aggregation), `build.ts` (HTML/MD/JSON), `frames.ts` (captioned GIFs),
+  `compare.ts` (before/after).
+- `src/auth.ts` (storage-state login capture), `src/doctor.ts` (environment checks), `src/skills.ts`
+  (skill install targets per agent).
 - `personas/*.yaml` — built-in rats. `skills/*/SKILL.md` — agent skills. `examples/demo-shop/` — traps.
 
 ## Rules
@@ -28,6 +32,8 @@ bun run src/cli.ts demo  # demo shop on :4173 for manual runs
 - Persona limits are enforced in code, never only in prompts. A new limit needs a test in
   `test/constraints.test.ts` or `test/e2e.test.ts`.
 - Randomness (typos, missed clicks) must come from the session's seeded RNG.
+- Budgets use the persona clock (`actionCostMs`, `readingCostMs`), never the wall clock.
+- In-page scripts live in `src/driver/page-scripts.ts` so both drivers run the same code.
 - Runtime code must work on Node 20+: no `Bun.*` APIs outside tests.
 - Keep skills short; they are instructions for agents, not docs.
 - The demo shop's flaws are intentional. Do not fix them.

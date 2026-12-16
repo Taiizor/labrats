@@ -2,7 +2,17 @@
   "name": "labrats",
   "version": "0.1.0",
   "description": "Synthetic users with real limits. AI lab rats use your web app in a real browser and show you where people get stuck.",
-  "keywords": ["ai", "agent-skills", "claude-code", "codex", "usability-testing", "accessibility", "synthetic-users", "ux", "playwright"],
+  "keywords": [
+    "ai",
+    "agent-skills",
+    "claude-code",
+    "codex",
+    "usability-testing",
+    "accessibility",
+    "synthetic-users",
+    "ux",
+    "playwright"
+  ],
   "license": "MIT",
   "author": "Taiizor",
   "homepage": "https://github.com/Taiizor/labrats#readme",
@@ -17,7 +27,14 @@
   "bin": {
     "labrats": "dist/cli.js"
   },
-  "files": ["dist", "personas", "skills", "examples/demo-shop", "README.md", "LICENSE"],
+  "files": [
+    "dist",
+    "personas",
+    "skills",
+    "examples/demo-shop",
+    "README.md",
+    "LICENSE"
+  ],
   "engines": {
     "node": ">=20"
   },
@@ -26,7 +43,8 @@
     "dev": "bun run src/cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
-    "prepack": "bun run build"
+    "prepack": "bun run build",
+    "prepublishOnly": "bun run typecheck && bun test && bun run build && node scripts/smoke.mjs"
   },
   "dependencies": {
     "playwright-core": "^1.63.0"
@@ -37,5 +55,9 @@
     "typescript": "^7.0.2",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }
