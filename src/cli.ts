@@ -346,8 +346,9 @@ async function main(argv: string[]): Promise<void> {
 
     case "daemon": {
       if (sub !== "stop") throw new UserError("Usage: labrats daemon stop");
-      const res = await callIfRunning(state, "shutdown");
-      out(json, res ? "Daemon stopping; live sessions were marked abandoned." : "No daemon running.");
+      const { stopDaemon } = await import("./client.ts");
+      const stopped = await stopDaemon(state);
+      out(json, stopped ? "Daemon stopped; live sessions were marked abandoned." : "No daemon running.", { stopped });
       return;
     }
 

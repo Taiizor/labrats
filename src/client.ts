@@ -69,6 +69,23 @@ export async function call<T>(state: string, method: string, params: unknown = {
   return (await post(info, method, params, timeoutMs)) as T;
 }
 
+/** Ask a running daemon to stop and wait until its process is gone. Resolves to whether one was running. */
+export async function stopDaemon(state: string, timeoutMs = 15_000): Promise<boolean> {
+  const info = readInfo(state);
+  if (!info || !(await alive(info))) return false;
+  await post(info, "shutdown", {}, 5000).catch(() => undefined);
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      process.kill(info.pid, 0);
+    } catch {
+      return true; // the process has exited
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return true;
+}
+
 /** Talk to a daemon only if one is already running. */
 export async function callIfRunning<T>(state: string, method: string, params: unknown = {}): Promise<T | undefined> {
   const info = readInfo(state);

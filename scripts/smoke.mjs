@@ -64,7 +64,14 @@ try {
   ok = true;
 } finally {
   demo.kill();
-  if (ok) rmSync(home, { recursive: true, force: true });
+  // Best effort: on Windows a just-exited process can hold files for a moment.
+  if (ok) {
+    try {
+      rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    } catch (err) {
+      console.warn(`could not remove ${home}: ${err.message}`);
+    }
+  }
   else console.error(`state kept for debugging: ${home}`);
 }
 console.log("smoke ok");
