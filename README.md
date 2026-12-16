@@ -9,30 +9,55 @@
 an impatient teenager on a phone and someone on rural 3G into your web app. labrats makes sure each of
 them can only do what that person can do, and shows you where they gave up.
 
-![Five rats trying to buy a teapot in the demo shop](docs/media/all-rats.gif)
+![Five AI rats try to buy a teapot in the demo shop: two make it](docs/demo/before/replays/all-rats.gif)
 
 <sub>Five rats, each played by a Claude subagent with the `user-test` skill's prompt, on the bundled demo
-shop. [See the report](docs/media/report.png).</sub>
+shop. Open the full report: **[before the fixes](https://taiizor.github.io/labrats/demo/before/)** ·
+**[after](https://taiizor.github.io/labrats/demo/after/)**.</sub>
 
 ```text
-🐀 5 rats · 1 made it · 2 gave up · 2 got stuck
+🐀 5 rats · 2 made it · 2 gave up · 1 got stuck
 Top issues:
   🔴 L01 "0" has no meaningful label (👵🦯📱⌨️🎨)
-  🔴 L02 Rats gave up on /#/checkout (👵📱)
-  🔴 L03 "×" is not a real button (🦯⌨️)
-  🔴 L04 "Add to cart" is not a real button (🦯⌨️)
-  🔴 L05 Rats gave up on /#/product/blue-teapot (🦯⌨️)
+  🔴 L02 Text with too little contrast (👵📱⌨️🎨)
+  🔴 L03 A checkbox has no meaningful label (👵🦯📱🎨)
+  🔴 L04 "×" is not a real button (🦯⌨️)
+  🔴 L05 "Add to cart" is not a real button (🦯⌨️)
 ```
 
 Nobody told them where the traps were. In their own words:
 
-> 👵 “The teapot said 24 euros but the pay button says 31.99 and nothing tells me why. I will not press
-> Pay when I do not understand the price; I will wait for my grandson to come on Sunday.”
+> 👵 “The basket says the teapot is 24 euros, but the pay button wants 31 euros 99 and nowhere does it say
+> what the extra 8 euros is for. I am not giving my bank card to a shop that changes the price without
+> telling me, I will wait for my grandson to look at it on Sunday.”
 >
-> ⌨️ “The Add to cart button can't be reached with the keyboard. Tab goes from 'All products' straight
-> off the page.”
+> ⌨️ “I couldn't see focus anywhere on this site, […] and on the teapot page Tab goes logo, cart, back link
+> and then leaves the page. 'Add to cart' is never reachable by keyboard, so I simply can't buy it.”
 >
-> 🎨 “The error just said 'Invalid input.' in the same olive colour as this success message.”
+> 📱 “Just says 'Invalid input' and turns my phone number red without saying what's wrong with it, […]
+> and the teapot was €24 but now it wants €31.99 for no reason. I'm out, I'll get it somewhere else.”
+
+## Then fix it, and prove it
+
+The `fix-friction` skill turns the report into code changes, then sends the same rats, with the same
+seeds, through again. `labrats compare` shows what changed:
+
+```text
+Before: 2/5 made it · After: 5/5 made it
+
+| Rat                          | Before       | After      |    |
+|------------------------------|--------------|------------|----|
+| 👵 Ayşe, 72                  | 🏳️ gave up   | ✅ made it | ⬆️ |
+| 🦯 Mehmet, 38 (blind)        | ✅ made it   | ✅ made it |    |
+| 📱 Deniz, 16                 | 🏳️ gave up   | ✅ made it | ⬆️ |
+| ⌨️ Selin, 33 (keyboard only) | 🪤 got stuck | ✅ made it | ⬆️ |
+| 🎨 Can, 29 (deuteranopia)    | ✅ made it   | ✅ made it |    |
+
+Resolved (9) · New (0)
+```
+
+The fixed shop ships with labrats (`npx labrats demo --fixed`). To see what each fix took, diff
+[`examples/demo-shop`](examples/demo-shop) against [`examples/demo-shop-fixed`](examples/demo-shop-fixed).
 
 ## Why
 
@@ -52,12 +77,46 @@ not by the prompt:
 | 🎨 Colour blind | is told it is colour blind | sees screenshots through a deuteranopia filter; red-only error states vanish |
 | 🐌 Slow 3G | is told the network is slow | gets real network and CPU throttling, and the waiting counts against its patience |
 | 🤲 Shaky hands | — | misses targets smaller than 24 px, reproducibly (seeded) |
-| 👵 Clumsy typing | — | makes seeded neighbour-key typos, so "ayse@example.com" becomes "ahse@examplr.com" |
+| 👵 Clumsy typing | — | makes seeded neighbour-key slips: in the run above "ayse.yilmaz@example.com" came out as "ahse.yilmax@example.com" |
 
 Patience runs on a **persona clock** (reading speed, how long each action takes the persona, real page
 waits), not on how fast your AI model thinks. Your agent plays each rat's mind: it thinks aloud, gets
 confused, gives up. labrats is the body and the recorder. **No API key is needed**: the rats run on the
 agent you already use.
+
+### What a rat actually gets
+
+The same product page, two rats. The screen-reader rat gets no screenshot, only what NVDA would say:
+
+```text
+--- what your screen reader announces ---
+- main
+  - link "← All products" [e9]
+  - heading "Blue Teapot" (level 1)
+  - text: "€24"
+  - clickable "Add to cart" (no role: announced only as "clickable") [c1]
+```
+
+The keyboard rat can see the page, but not where it is, and its hands do what keyboard hands do:
+
+```text
+keyboard focus: somewhere on the page, but you can't see where: nothing is highlighted
+
+$ labrats act keyboard-only-3f2a click c1 --thought "There's the button."
+Not possible for you: You only use the keyboard. Move focus with `press Tab` / `press Shift+Tab`,
+then `press Enter` or `press Space`.
+```
+
+## How it works
+
+```mermaid
+flowchart LR
+  A["Your coding agent<br/>(Claude Code, Codex, Cursor…)"] -- "user-test skill:<br/>one subagent per rat" --> M["👵 🦯 📱 ⌨️ 🎨<br/>the rats' minds"]
+  M -- "labrats observe / act<br/>--thought" --> D["labrats daemon<br/>the rats' bodies:<br/>limits enforced here"]
+  D -- "Playwright" --> B[("A real browser<br/>per rat")]
+  D --> R["Report: HTML, GIFs,<br/>findings.json"]
+  R -- "fix-friction skill" --> A
+```
 
 ## Try it
 
@@ -76,8 +135,8 @@ The `user-test` skill picks the rats, tells you the rough cost, starts one subag
 `npx labrats report --open`. If labrats cannot find a browser, `npx labrats install-browser` downloads the
 Chromium build that matches it.
 
-**What it costs.** Each rat is a full agent run. In our runs one rat used about 65–85k tokens for a task of
-6–20 actions, so 5 rats are roughly 400k tokens. Start with 3 rats if you are on a usage limit.
+**What it costs.** Each rat is a full agent run. In the runs above one rat used about 65–95k tokens for a
+task of 10–30 actions, so 5 rats are roughly 400k tokens. Start with 3 rats if you are on a usage limit.
 
 ## Without an agent: CI and scheduled runs
 
@@ -98,8 +157,8 @@ There is a GitHub Action that runs it on pull requests and comments the summary:
 
 - **`index.html`**: funnel, the issues ranked by impact with marked screenshots, a wall of quotes, and every
   rat's step-by-step replay. `--single-file` also writes one HTML file with every image inside, to send.
-- **`replays/*.gif`**: captioned replays (what the rat saw, where it aimed, what it thought) and
-  `all-rats.gif` with everyone side by side.
+- **`replays/*.gif`**: captioned replays (what the rat saw, or for the screen-reader rat what it heard;
+  where it aimed; what it thought) and `all-rats.gif`, everyone side by side with a live scoreboard.
 - **`report.md`**: the summary, ready for a PR comment.
 - **`findings.json`**: for your agent. The `fix-friction` skill turns it into code fixes, re-runs the same
   rats with the same seeds, and `labrats compare <before> <after>` shows what changed.
@@ -153,14 +212,15 @@ style: impatient
 traits:
   - Refuses to create an account just to buy something.
   - Uses autofill; if it breaks, she leaves.
-motor: { input: touch, typing: fast, typo_rate: 0.03 }
+motor: { input: touch, typing: fast, typo_rate: 0.02 }
 device: { type: mobile, network: 4g }
 budget: { max_steps: 10, max_minutes: 5, reading_chars: 1200 }
 ```
 
 Every field and its limits: [`src/persona.ts`](src/persona.ts).
 
-## Driving it by hand
+<details>
+<summary><b>Driving it by hand</b></summary>
 
 ```sh
 labrats run start --url http://localhost:3000 --task "Change your password"
@@ -174,6 +234,8 @@ labrats report --open
 `labrats help` lists everything. A small background daemon keeps the browser open between commands; it
 listens on 127.0.0.1 only, requires a per-run token, and exits when idle.
 
+</details>
+
 ## Safety
 
 - Rats only navigate to the run's host and `localhost` (`--allow-host` adds more).
@@ -185,9 +247,9 @@ listens on 127.0.0.1 only, requires a per-run token, and exits when idle.
 ## Tested with
 
 - **CI:** Linux, macOS and Windows; the full suite on Node 22 and a smoke test of the built CLI on Node 20.
-- **Agents:** the skills were tried end to end with Claude Code subagents (the five rats above). Codex,
-  Cursor, Gemini CLI, OpenCode and Copilot read the same `.agents/skills` folder, but we have not run a
-  test with them yet. Reports welcome.
+- **Agents:** the skills were tried end to end with Claude Code subagents: the ten runs above (five rats
+  before the fixes, five after). Codex, Cursor, Gemini CLI, OpenCode and Copilot read the same
+  `.agents/skills` folder, but we have not run a test with them yet. Reports welcome.
 - **browser-mcp driver:** tested in CI against the real browser-mcp server and extension (headless
   Chromium, extension loaded unpacked): a full purchase, a screen-reader and a keyboard rat
   ([details](docs/browser-mcp.md)). Not yet in a desktop Chrome or Edge with a real profile.
@@ -202,7 +264,8 @@ users: they know the web better than a real grandmother, and research shows agen
 noticing friction than at explaining its root cause. Known limits:
 
 - The screen-reader rat hears Chromium's accessibility tree; it does not reproduce NVDA, JAWS or VoiceOver
-  exactly (no heading-by-heading navigation, no live-region announcements).
+  exactly (no heading-by-heading navigation, no live-region announcements, and field descriptions from
+  `aria-describedby` are not read out).
 - Detections are heuristics with known blind spots: a click handler attached by a framework other than
   React or Vue to a plain `div` without a pointer cursor is missed; text over images or gradients is not
   contrast-checked.
@@ -223,7 +286,8 @@ render-blocking 1.2 MB script, a promo modal with a 14 px close `div` and no Esc
 button whose name is "0", an "Add to cart" `div`, case-sensitive search with no suggestions,
 "Proceed to Legacy Checkout v2", near-invisible secondary links, placeholder-only labels, a strict phone
 format, red-only errors that just say "Invalid input", a pre-ticked newsletter box and shipping that only
-appears on the Pay button. `/whoami` is a tiny page for trying logins.
+appears on the Pay button. `npx labrats demo --fixed` serves the same shop with all of it fixed.
+`/whoami` is a tiny page for trying logins.
 
 ## Contributing
 

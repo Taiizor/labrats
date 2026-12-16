@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>labrats · teapot-before</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1c1c1a;--muted:#6b6a64;--line:#e6e3da;--ok:#1f8a4c;--bad:#c2410c;--high:#dc2626;--medium:#ea580c;--low:#ca8a04;--accent:#5b4bdb}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1e1e1c;--ink:#f0efe9;--muted:#a3a29b;--line:#33322e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:32px 20px 64px}
+header h1{font-size:30px;margin:0 0 4px;letter-spacing:-.02em}header p{margin:0;color:var(--muted)}
+.score{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0}
+.score div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}.score b{display:block;font-size:34px;line-height:1.1}
+.score .s-ok b{color:var(--ok)}.score .s-bad b{color:var(--bad)}
+h2{font-size:20px;margin:36px 0 12px}
+.funnel{margin:10px 0}.funnel-label{margin-bottom:6px}.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line)}
+.seg.success{background:var(--ok)}.seg.gave_up{background:var(--bad)}.seg.stuck{background:#9333ea}.seg.other{background:#9ca3af}
+.grid-gif{width:100%;border-radius:14px;border:1px solid var(--line);display:block}
+.issue{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--low);border-radius:12px;padding:16px;margin:12px 0}
+.issue.sev-high{border-left-color:var(--high)}.issue.sev-medium{border-left-color:var(--medium)}
+.issue-head{display:flex;gap:10px;align-items:center}.issue-head h3{margin:0;font-size:17px}.iid{color:var(--muted);font:12px ui-monospace,monospace}
+.issue-body{display:grid;grid-template-columns:1fr 340px;gap:16px;margin-top:8px}@media(max-width:800px){.issue-body{grid-template-columns:1fr}}
+.pill{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#fff;border-radius:999px;padding:2px 8px}.pill.high{background:var(--high)}.pill.medium{background:var(--medium)}.pill.low{background:var(--low)}
+.rats-line{font-size:20px;margin:0}.muted{color:var(--muted);font-size:13px}.also{margin:4px 0;color:var(--muted)}.fix{background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:8px;padding:8px 10px}
+.shot{position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--line);align-self:start}.shot img{display:block;width:100%}
+.mark{position:absolute;border:3px solid var(--bad);border-radius:6px;box-shadow:0 0 0 4px color-mix(in srgb,var(--bad) 25%,transparent)}.mark.ok{border-color:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 25%,transparent)}
+.quotes{columns:3 260px;column-gap:14px}.quote{break-inside:avoid;margin:0 0 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.quote blockquote{margin:0;font-size:16px}.quote.bad blockquote::before{content:"“";color:var(--bad);font-size:28px;line-height:0;vertical-align:-10px;margin-right:2px}.quote figcaption{color:var(--muted);font-size:13px;margin-top:6px}
+.rats{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.rat{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}.rat-body{padding:14px}.rat h3{margin:0 0 6px}
+.cover{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;object-position:top;background:#111;color:#ddd}.cover.noshot{display:flex;align-items:center;justify-content:center;font-size:18px}
+.badge{display:inline-block;font-weight:600}.out-success .badge{color:var(--ok)}.out-gave_up .badge,.out-stuck .badge,.out-error .badge{color:var(--bad)}
+blockquote{margin:8px 0;padding-left:10px;border-left:3px solid var(--line)}
+.steps{list-style:none;padding:0;margin:10px 0 0}.step{display:grid;grid-template-columns:120px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.step .shot{width:120px}.noshot{width:120px;height:80px;background:#222;color:#bbb;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px}
+.step-n{font-size:13px}.res{font-size:11px;border-radius:6px;padding:1px 6px;margin-left:4px}.res.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}.res.bad{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.msg{font-size:13px;color:var(--bad)}summary{cursor:pointer;color:var(--accent);margin-top:8px}
+footer{margin-top:48px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
+code{font:12px ui-monospace,monospace;background:color-mix(in srgb,var(--ink) 7%,transparent);padding:1px 4px;border-radius:4px}
+</style></head>
+<body><div class="wrap">
+<header><h1>🐀 5 rats · 2 made it · 2 gave up · 1 got stuck</h1><p>http://127.0.0.1:4173 · run <code>teapot-before</code> · 16/12/2026, 20:51:37</p></header>
+<section class="score">
+  <div><b>5</b>rats sent in</div>
+  <div class="s-ok"><b>2</b>made it</div>
+  <div class="s-bad"><b>3</b>gave up or got stuck</div>
+  <div><b>9</b>issues found</div>
+</section>
+<div class="funnel"><div class="funnel-label">Buy the blue teapot <span class="muted">2/5 made it</span></div>
+      <div class="bar"><span class="seg success" style="width:40.0%"></span><span class="seg gave_up" style="width:40.0%"></span><span class="seg stuck" style="width:20.0%"></span><span class="seg other" style="width:0.0%"></span></div></div>
+<h2>Watch them try</h2><img class="grid-gif" src="replays/all-rats.gif" alt="Replays of all rats side by side">
+
+<h2>Top issues</h2>
+<article class="issue sev-high">
+  <div class="issue-head"><span class="pill high">high</span><span class="iid">L01</span><h3>&quot;0&quot; has no meaningful label</h3></div>
+  <div class="issue-body">
+    <div>
+      <p class="rats-line"><span title="Ayşe, 72">👵</span><span title="Mehmet, 38 (blind)">🦯</span><span title="Deniz, 16">📱</span><span title="Selin, 33 (keyboard only)">⌨️</span><span title="Can, 29 (deuteranopia)">🎨</span> <span class="muted">5 rats · seen 9× · /, /#/product/blue-teapot</span></p>
+      <p>A button is only labelled &quot;0&quot;, which does not say what it does (the screen reader announces &quot;button, 0&quot;).</p>
+      
+      <p class="fix"><strong>Fix:</strong> Give the control a label that says what it does: visible text, or an aria-label such as aria-label=&quot;Cart, 2 items&quot;. Icons and counters alone are not labels.</p>
+    </div>
+    <div class="shot"><img loading="lazy" src="shots/grandma-acf6-0001.webp" alt=""><span class="mark bad" style="left:93.67%;top:2.25%;width:3.99%;height:6.94%"></span></div>
+  </div>
+</article>
+<article class="issue sev-high">
+  <div class="issue-head"><span class="pill high">high</span><span class="iid">L02</span><h3>Text with too little contrast</h3></div>
+  <div class="issue-body">
+    <div>
+      <p class="rats-line"><span title="Ayşe, 72">👵</span><span title="Deniz, 16">📱</span><span title="Selin, 33 (keyboard only)">⌨️</span><span title="Can, 29 (deuteranopia)">🎨</span> <span class="muted">4 rats · seen 11× · /, /#/cart</span></p>
+      <p>Text &quot;no thanks, I prefer paying full price&quot; has a contrast of 1.67:1 (#c8c8c8 on #ffffff); WCAG AA needs 4.5:1.</p>
+      
+      <p class="fix"><strong>Fix:</strong> Darken the text or lighten its background until it reaches 4.5:1 (3:1 for large text). Placeholders count too, and light grey on white rarely passes.</p>
+    </div>
+    <div class="shot"><img loading="lazy" src="shots/grandma-acf6-0001.webp" alt=""><span class="mark bad" style="left:46.78%;top:69.31%;width:23.16%;height:2.81%"></span></div>
+  </div>
+</article>
+<article class="issue sev-high">
+  <div class="issue-head"><span class="pill high">high</span><span class="iid">L03</span><h3>A checkbox has no meaningful label</h3></div>
+  <div class="issue-body">
+    <div>
+      <p class="rats-line"><span title="Ayşe, 72">👵</span><span title="Mehmet, 38 (blind)">🦯</span><span title="Deniz, 16">📱</span><span title="Can, 29 (deuteranopia)">🎨</span> <span class="muted">4 rats · seen 5× · /#/checkout</span></p>
+      <p>A checkbox has no text or accessible name (the screen reader only says &quot;checkbox&quot;).</p>
+      
+      <p class="fix"><strong>Fix:</strong> Give the control a label that says what it does: visible text, or an aria-label such as aria-label=&quot;Cart, 2 items&quot;. Icons and counters alone are not labels.</p>
+    </div>
+    <div class="shot"><img loading="lazy" src="shots/grandma-acf6-0010.webp" alt=""><span class="mark bad" style="left:2.81%;top:70.92%;width:1.52%;height:2.44%"></span></div>
+  </div>
+</article>
+<article class="issue sev-high">
+  <div class="issue-head"><span class="pill high">high</span><span class="iid">L04</span><h3>&quot;×&quot; is not a real button</h3></div>
+  <div class="issue-body">
+    <div>
+      <p class="rats-line"><span title="Mehmet, 38 (blind)">🦯</span><span title="Selin, 33 (keyboard only)">⌨️</span> <span class="muted">2 rats · seen 2× · /</span></p>
+      <p>&quot;×&quot; has a click handler but is not a button or link: it never gets keyboard focus, so keyboard users cannot use it, and a screen reader only says &quot;clickable&quot;.</p>
+      <p class="also">⌨️ <em>&quot;×&quot; has a click handler but is not a button or link: it never gets keyboard focus, so keyboard users cannot use it.</em></p>
+      <p class="fix"><strong>Fix:</strong> Use a real &lt;button&gt; (or &lt;a href&gt; for navigation) instead of a clickable &lt;div&gt;/&lt;span&gt;. Native elements are focusable and work with Enter/Space and screen readers for free.</p>
+    </div>
+    <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0001.webp" alt=""><span class="mark bad" style="left:65.31%;top:31.62%;width:1.50%;height:1.75%"></span></div>
+  </div>
+</article>
+<article class="issue sev-high">
+  <div class="issue-head"><span class="pill high">high</span><span class="iid">L05</span><h3>&quot;Add to cart&quot; is not a real button</h3></div>
+  <div class="issue-body">
+    <div>
+      <p class="rats-line"><span title="Mehmet, 38 (blind)">🦯</span><span title="Selin, 33 (keyboard only)">⌨️</span> <span class="muted">2 rats · seen 2× · /#/product/blue-teapot</span></p>
+      <p>&quot;Add to cart&quot; has a click handler but is not a button or link: it never gets keyboard focus, so keyboard users cannot use it, and a screen reader only says &quot;clickable&quot;.</p>
+      <p class="also">⌨️ <em>&quot;Add to cart&quot; has a click handler but is not a button or link: it never gets keyboard focus, so keyboard users cannot use it.</em></p>
+      <p class="fix"><strong>Fix:</strong> Use a real &lt;button&gt; (or &lt;a href&gt; for navigation) instead of a clickable &lt;div&gt;/&lt;span&gt;. Native elements are focusable and work with Enter/Space and screen readers for free.</p>
+    </div>
+    <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0023.webp" alt=""><span class="mark bad" style="left:14.06%;top:64.11%;width:8.76%;height:5.00%"></span></div>
+  </div>
+</article>
+<article class="issue sev-high">
+  <div class="issue-head"><span class="pill high">high</span><span class="iid">L06</span><h3>Rats gave up on /#/cart</h3></div>
+  <div class="issue-body">
+    <div>
+      <p class="rats-line"><span title="Ayşe, 72">👵</span> <span class="muted">1 rat · seen 1× · /#/cart</span></p>
+      <p>The basket says the teapot is 24 euros, but the pay button wants 31 euros 99 and nowhere does it say what the extra 8 euros is for. I am not giving my bank card to a shop that changes the price without telling me, I will wait for my grandson to look at it on Sunday.</p>
+      
+      <p class="fix"><strong>Fix:</strong> Rats abandoned the task on this page. Read their last thoughts: the cause is usually wording, a hidden next step, or a surprise (fee, error, popup).</p>
+    </div>
+    <div class="shot"><img loading="lazy" src="shots/grandma-acf6-0019.webp" alt=""></div>
+  </div>
+</article>
+<article class="issue sev-high">
+  <div class="issue-head"><span class="pill high">high</span><span class="iid">L07</span><h3>Rats gave up on /#/checkout</h3></div>
+  <div class="issue-body">
+    <div>
+      <p class="rats-line"><span title="Deniz, 16">📱</span> <span class="muted">1 rat · seen 1× · /#/checkout</span></p>
+      <p>Just says &#39;Invalid input&#39; and turns my phone number red without saying what&#39;s wrong with it, the card box is fiddly, and the teapot was €24 but now it wants €31.99 for no reason. I&#39;m out, I&#39;ll get it somewhere else.</p>
+      
+      <p class="fix"><strong>Fix:</strong> Rats abandoned the task on this page. Read their last thoughts: the cause is usually wording, a hidden next step, or a surprise (fee, error, popup).</p>
+    </div>
+    <div class="shot"><img loading="lazy" src="shots/impatient-teen-3342-0012.webp" alt=""></div>
+  </div>
+</article>
+<article class="issue sev-high">
+  <div class="issue-head"><span class="pill high">high</span><span class="iid">L08</span><h3>Rats gave up on /#/</h3></div>
+  <div class="issue-body">
+    <div>
+      <p class="rats-line"><span title="Selin, 33 (keyboard only)">⌨️</span> <span class="muted">1 rat · seen 1× · /#/</span></p>
+      <p>I couldn&#39;t see focus anywhere on this site, I only got past the discount popup by blindly pressing Enter, and on the teapot page Tab goes logo, cart, back link and then leaves the page. &#39;Add to cart&#39; is never reachable by keyboard, so I simply can&#39;t buy it.</p>
+      
+      <p class="fix"><strong>Fix:</strong> Rats abandoned the task on this page. Read their last thoughts: the cause is usually wording, a hidden next step, or a surprise (fee, error, popup).</p>
+    </div>
+    <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0031.webp" alt=""></div>
+  </div>
+</article>
+<article class="issue sev-medium">
+  <div class="issue-head"><span class="pill medium">medium</span><span class="iid">L09</span><h3>Keyboard focus is invisible</h3></div>
+  <div class="issue-body">
+    <div>
+      <p class="rats-line"><span title="Selin, 33 (keyboard only)">⌨️</span> <span class="muted">1 rat · seen 17× · /, /#/, /#/product/blue-teapot</span></p>
+      <p>Nothing on screen changes when a &quot;Teapot &amp; Co.&quot; gets keyboard focus.</p>
+      
+      <p class="fix"><strong>Fix:</strong> Do not remove focus outlines. Style :focus-visible with a clear indicator (for example outline: 3px solid; outline-offset: 2px).</p>
+    </div>
+    <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0002.webp" alt=""></div>
+  </div>
+</article>
+<h2>What they said</h2><div class="quotes"><figure class="quote bad"><blockquote>The basket says the teapot is 24 euros, but the pay button wants 31 euros 99 and nowhere does it say what the extra 8 euros is for. I am not giving my bank card to a shop that changes the price without telling me, I will wait for my grandson to look at it on Sunday.</blockquote><figcaption>👵 Ayşe, 72 · step 18</figcaption></figure><figure class="quote bad"><blockquote>Just says &#39;Invalid input&#39; and turns my phone number red without saying what&#39;s wrong with it, the card box is fiddly, and the teapot was €24 but now it wants €31.99 for no reason. I&#39;m out, I&#39;ll get it somewhere else.</blockquote><figcaption>📱 Deniz, 16 · step 11</figcaption></figure><figure class="quote bad"><blockquote>I couldn&#39;t see focus anywhere on this site, I only got past the discount popup by blindly pressing Enter, and on the teapot page Tab goes logo, cart, back link and then leaves the page. &#39;Add to cart&#39; is never reachable by keyboard, so I simply can&#39;t buy it.</blockquote><figcaption>⌨️ Selin, 33 (keyboard only) · step 30</figcaption></figure><figure class="quote "><blockquote>I don&#39;t want to give my email to strangers, my grandson told me not to. But why does it say I prefer paying full price, I don&#39;t, I just want the teapot.</blockquote><figcaption>👵 Ayşe, 72 · step 1</figcaption></figure><figure class="quote "><blockquote>It says Added, but added where? I need to pay for it now, maybe there is a button further down the page.</blockquote><figcaption>👵 Ayşe, 72 · step 4</figcaption></figure><figure class="quote "><blockquote>Only &#39;Full name&#39; has a real label; the rest are bare edits where I&#39;m lucky NVDA reads the placeholder. Also the pay button says €31.99 when my basket was €24, I&#39;m noting that.</blockquote><figcaption>🦯 Mehmet, 38 (blind) · step 5</figcaption></figure><figure class="quote "><blockquote>I got &#39;Thank you! Your order is confirmed&#39;, so the teapot is bought. But I had to force a roleless &#39;Add to cart&#39; div, guess that a button named &#39;1&#39; was the cart, fill fields known only by placeholders, untick a nameless pre-checked newsletter box, and pay €31.99 for a €24 teapot with no explanation, while focus never moved on any page change.</blockquote><figcaption>🦯 Mehmet, 38 (blind) · step 11</figcaption></figure><figure class="quote "><blockquote>Ugh, popup, nope. Closing that.</blockquote><figcaption>📱 Deniz, 16 · step 1</figcaption></figure><figure class="quote "><blockquote>Added, cool, but no checkout button? Guess I tap the cart thing up top.</blockquote><figcaption>📱 Deniz, 16 · step 4</figcaption></figure><figure class="quote "><blockquote>Escape didn&#39;t close it, annoying. I&#39;ll Tab and see where focus lands, hopefully inside the popup.</blockquote><figcaption>⌨️ Selin, 33 (keyboard only) · step 2</figcaption></figure><figure class="quote "><blockquote>I pressed Tab but nothing is highlighted, I have no idea where I am. I&#39;ll Tab once more and watch for any focus ring.</blockquote><figcaption>⌨️ Selin, 33 (keyboard only) · step 3</figcaption></figure><figure class="quote "><blockquote>Card number, but no expiry or CVC field at all? Odd, but fine.</blockquote><figcaption>🎨 Can, 29 (deuteranopia) · step 9</figcaption></figure></div>
+<h2>The rats</h2>
+<div class="rats"><article class="rat out-gave_up">
+  <img class="cover" src="replays/grandma-acf6.gif" alt="Replay of Ayşe, 72">
+  <div class="rat-body">
+    <h3>👵 Ayşe, 72</h3>
+    <div class="badge">🏳️ gave up</div>
+    <p class="muted">18 actions · 3m59s · mouse</p>
+    <blockquote>The basket says the teapot is 24 euros, but the pay button wants 31 euros 99 and nowhere does it say what the extra 8 euros is for. I am not giving my bank card to a shop that changes the price without telling me, I will wait for my grandson to look at it on Sunday.</blockquote>
+    <details><summary>Step by step (18)</summary><ol class="steps"><li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/grandma-acf6-0001.webp" alt=""><span class="mark ok" style="left:46.78%;top:69.23%;width:23.21%;height:2.81%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#1 · <code>click e41</code> → “no thanks, I prefer paying full price” <span class="res ok">ok</span></div>
+          <blockquote>I don&#39;t want to give my email to strangers, my grandson told me not to. But why does it say I prefer paying full price, I don&#39;t, I just want the teapot.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/grandma-acf6-0002.webp" alt=""><span class="mark ok" style="left:4.10%;top:84.80%;width:10.79%;height:3.75%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#2 · <code>click e49</code> → “Blue Teapot” <span class="res ok">ok</span></div>
+          <blockquote>Oh good, that box went away. There is the Blue Teapot, the underlined words look like I can click them.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/grandma-acf6-0003.webp" alt=""><span class="mark ok" style="left:2.34%;top:96.22%;width:13.14%;height:7.50%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#3 · <code>click c1</code> → “Add to cart” <span class="res ok">ok</span></div>
+          <blockquote>That is a lovely blue, and only 24 euros. The dark button at the bottom says Add to cart, so I will press it once, carefully.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/grandma-acf6-0004.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#4 · <code>scroll down</code> <span class="res ok">ok</span></div>
+          <blockquote>It says Added, but added where? I need to pay for it now, maybe there is a button further down the page.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/grandma-acf6-0005.webp" alt=""><span class="mark ok" style="left:93.67%;top:2.25%;width:3.99%;height:6.94%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#5 · <code>hover e74</code> → “1” <span class="res ok">ok</span></div>
+          <blockquote>There is no pay button anywhere. The little red number up in the corner turned from 0 to 1 when I clicked, maybe that little trolley picture is the cart, let me point at it to see what it says.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/grandma-acf6-0006.webp" alt=""><span class="mark ok" style="left:93.67%;top:2.25%;width:3.99%;height:6.94%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#6 · <code>click e74</code> → “1” <span class="res ok">ok</span></div>
+          <blockquote>Nothing came up when I pointed at it, no words at all. I hope clicking the little trolley does not break anything, but I don&#39;t see anything else to press.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/grandma-acf6-0007.webp" alt=""><span class="mark ok" style="left:32.71%;top:53.47%;width:7.74%;height:4.50%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#7 · <code>click e85</code> → “continue” <span class="res ok">ok</span></div>
+          <blockquote>Good, my blue teapot is in the basket for 24 euros. But Legacy Checkout v2, legacy is what you leave in your will, I don&#39;t understand that at all, so I will press the plain word continue instead.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/grandma-acf6-0008.webp" alt=""><span class="mark ok" style="left:93.67%;top:2.25%;width:3.99%;height:6.94%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#8 · <code>click e74</code> → “1” <span class="res ok">ok</span></div>
+          <blockquote>Oh dear, it took me back to the start, I did not want to continue shopping. The little red 1 is still there, so I hope the teapot is still in the basket and I did not lose it.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/grandma-acf6-0009.webp" alt=""><span class="mark ok" style="left:2.34%;top:52.35%;width:28.72%;height:6.94%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#9 · <code>click e119</code> → “Proceed to Legacy Checkout v2” <span class="res ok">ok</span></div>
+          <blockquote>Phew, the teapot is still there. Checkout is what they call the till at the supermarket, so I suppose this big button is the way to pay, even if I don&#39;t know what legacy and v2 mean.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/grandma-acf6-0010.webp" alt=""><span class="mark ok" style="left:2.34%;top:32.46%;width:95.31%;height:6.94%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#10 · <code>type e123 Ayse Yilmaz</code> → “Full name” <span class="res ok">ok</span></div>
+          <blockquote>Wait, the button says 31 euros 99 but the teapot was 24 euros, why is it more? I will write my name slowly first and then look for where the extra money comes from.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/grandma-acf6-0011.webp" alt=""><span class="mark ok" style="left:2.34%;top:41.65%;width:95.31%;height:6.94%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#11 · <code>type e125 ayse.yilmaz@example.com</code> <span class="res ok">ok</span></div>
+          <blockquote>Now my email, my grandson wrote it down for me on a little paper next to the laptop.</blockquote>
+          <div class="msg">Your fingers slipped: you typed &quot;ahse.yilmax@example.com&quot;. Fixing it costs actions, like for a real person.</div>
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/grandma-acf6-0012.webp" alt=""><span class="mark ok" style="left:2.34%;top:41.65%;width:95.31%;height:6.94%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#12 · <code>type e125 ayse.yilmaz@example.com</code> → “ahse.yilmax@example.com” <span class="res ok">ok</span></div>
+          <blockquote>Oh no, I wrote ahse and yilmax, these little keys are so close together. I must fix it or my letters will go to somebody else.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/grandma-acf6-0013.webp" alt=""><span class="mark ok" style="left:2.34%;top:50.84%;width:95.31%;height:6.94%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#13 · <code>type e127 +90 532 418 2769</code> <span class="res ok">ok</span></div>
+          <blockquote>This box has a telephone number in grey but it does not say whose, I think they want mine, so I will write my mobile number the same way.</blockquote>
+          <div class="msg">Your fingers slipped: you typed &quot;+90 532 518 2769&quot;. Fixing it costs actions, like for a real person.</div>
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/grandma-acf6-0014.webp" alt=""><span class="mark ok" style="left:2.34%;top:50.84%;width:95.31%;height:6.94%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#14 · <code>type e127 +90 532 418 2769</code> → “+90 532 518 2769” <span class="res ok">ok</span></div>
+          <blockquote>That says 518, my number is 418, I check everything twice. Let me write it again properly.</blockquote>
+          <div class="msg">Your fingers slipped: you typed &quot;+90 532 4`7 2769&quot;. Fixing it costs actions, like for a real person.</div>
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/grandma-acf6-0015.webp" alt=""><span class="mark ok" style="left:2.34%;top:50.84%;width:95.31%;height:6.94%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#15 · <code>type e127 +90 532 418 2769</code> → “+90 532 4`7 2769” <span class="res ok">ok</span></div>
+          <blockquote>Now there is a funny little mark instead of the 1 and 8, what is that? Once more, very slowly, one finger at a time.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/grandma-acf6-0016.webp" alt=""><span class="mark ok" style="left:2.81%;top:70.92%;width:1.52%;height:2.44%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#16 · <code>click e131</code> <span class="res ok">ok</span></div>
+          <blockquote>Tea news every day? I did not ask for that, my inbox is full enough already. I will take the tick out of that little box.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/grandma-acf6-0017.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#17 · <code>scroll down</code> <span class="res ok">ok</span></div>
+          <blockquote>Before I give them my bank card I want to know why it is 31 euros 99 and not 24. Maybe it is written further down, the postage or something.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/grandma-acf6-0018.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#18 · <code>back</code> <span class="res ok">ok</span></div>
+          <blockquote>Nothing written anywhere about the extra money. Let me go back one page and look at the basket again, maybe I read the price wrong.</blockquote>
+          
+        </div>
+      </li></ol></details>
+  </div>
+</article>
+<article class="rat out-success">
+  <img class="cover" src="replays/screen-reader-ad16.gif" alt="Replay of Mehmet, 38 (blind)">
+  <div class="rat-body">
+    <h3>🦯 Mehmet, 38 (blind)</h3>
+    <div class="badge">✅ made it</div>
+    <p class="muted">11 actions · 1m29s · keyboard · screen reader</p>
+    <blockquote>I got &#39;Thank you! Your order is confirmed&#39;, so the teapot is bought. But I had to force a roleless &#39;Add to cart&#39; div, guess that a button named &#39;1&#39; was the cart, fill fields known only by placeholders, untick a nameless pre-checked newsletter box, and pay €31.99 for a €24 teapot with no explanation, while focus never moved on any page change.</blockquote>
+    <details><summary>Step by step (11)</summary><ol class="steps"><li class="step ok">
+        <div class="noshot">🦯 no screen</div>
+        <div class="step-text">
+          <div class="step-n">#1 · <code>activate e16</code> → “Blue Teapot” <span class="res ok">ok</span></div>
+          <blockquote>Links list gives me Blue Teapot straight away, good. There&#39;s some email nag dialog tacked on at the end with an unlabelled &#39;clickable&#39; close, I&#39;ll ignore it.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="noshot">🦯 no screen</div>
+        <div class="step-text">
+          <div class="step-n">#2 · <code>activate c1</code> → “Add to cart” <span class="res ok">ok</span></div>
+          <blockquote>Page changed but focus didn&#39;t move, typical SPA sloppiness. &#39;Add to cart&#39; is just a clickable div, not a button, so I&#39;ll force it with Enter in browse mode and hope it does something.</blockquote>
+          <div class="msg">Your screen reader only said &quot;clickable&quot;; pressing Enter on it clicked it. Nothing told you what kind of control it was.</div>
+        </div>
+      </li>
+<li class="step ok">
+        <div class="noshot">🦯 no screen</div>
+        <div class="step-text">
+          <div class="step-n">#3 · <code>activate e49</code> → “1” <span class="res ok">ok</span></div>
+          <blockquote>Nothing was announced, I only found &#39;Added!&#39; by re-reading the page, and the banner button changed from &#39;0&#39; to &#39;1&#39;. A button just called &#39;1&#39; is useless, but I&#39;m guessing it&#39;s the cart, so let&#39;s try it.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="noshot">🦯 no screen</div>
+        <div class="step-text">
+          <div class="step-n">#4 · <code>activate e59</code> → “Proceed to Legacy Checkout v2” <span class="res ok">ok</span></div>
+          <blockquote>Basket has the Blue Teapot, €24. &#39;Proceed to Legacy Checkout v2&#39; sounds like internal jargon leaked into the UI, but it&#39;s the only real checkout button, so here goes.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="noshot">🦯 no screen</div>
+        <div class="step-text">
+          <div class="step-n">#5 · <code>type e63 Mehmet Yilmaz</code> → “Full name” <span class="res ok">ok</span></div>
+          <blockquote>Only &#39;Full name&#39; has a real label; the rest are bare edits where I&#39;m lucky NVDA reads the placeholder. Also the pay button says €31.99 when my basket was €24, I&#39;m noting that.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="noshot">🦯 no screen</div>
+        <div class="step-text">
+          <div class="step-n">#6 · <code>type e65 mehmet.test@example.com</code> <span class="res ok">ok</span></div>
+          <blockquote>Next edit has no label, NVDA just reads the placeholder &#39;Email&#39;, which vanishes once I type. Fine, I&#39;ll put my email in.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="noshot">🦯 no screen</div>
+        <div class="step-text">
+          <div class="step-n">#7 · <code>type e67 +90 555 987 6543</code> <span class="res ok">ok</span></div>
+          <blockquote>This one is announced only as &#39;+90 555 123 4567&#39; — I&#39;m inferring it wants a phone number, but nobody told me that or whether it&#39;s required.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="noshot">🦯 no screen</div>
+        <div class="step-text">
+          <div class="step-n">#8 · <code>type e69 4242 4242 4242 4242</code> <span class="res ok">ok</span></div>
+          <blockquote>Card number, again only a placeholder. Odd that there&#39;s no expiry or CVC field at all, but I&#39;ll go with the test card.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="noshot">🦯 no screen</div>
+        <div class="step-text">
+          <div class="step-n">#9 · <code>press e71 Space</code> <span class="res ok">ok</span></div>
+          <blockquote>NVDA just says &#39;checkbox, checked&#39; with no name; only the text after it suggests it&#39;s daily tea news. Pre-ticked spam, so I&#39;m unticking it.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="noshot">🦯 no screen</div>
+        <div class="step-text">
+          <div class="step-n">#10 · <code>activate e71</code> <span class="res ok">ok</span></div>
+          <blockquote>That didn&#39;t toggle anything, still checked, and focus stayed in the card field. I&#39;ll move to the checkbox in browse mode and activate it directly.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="noshot">🦯 no screen</div>
+        <div class="step-text">
+          <div class="step-n">#11 · <code>activate e72</code> → “Pay €31.99” <span class="res ok">ok</span></div>
+          <blockquote>Newsletter box now unchecked. The €7.99 jump from €24 to €31.99 is never explained anywhere I can hear, probably shipping, but I&#39;m paying with my eyebrows raised.</blockquote>
+          
+        </div>
+      </li></ol></details>
+  </div>
+</article>
+<article class="rat out-gave_up">
+  <img class="cover" src="replays/impatient-teen-3342.gif" alt="Replay of Deniz, 16">
+  <div class="rat-body">
+    <h3>📱 Deniz, 16</h3>
+    <div class="badge">🏳️ gave up</div>
+    <p class="muted">11 actions · 1m13s · touch</p>
+    <blockquote>Just says &#39;Invalid input&#39; and turns my phone number red without saying what&#39;s wrong with it, the card box is fiddly, and the teapot was €24 but now it wants €31.99 for no reason. I&#39;m out, I&#39;ll get it somewhere else.</blockquote>
+    <details><summary>Step by step (11)</summary><ol class="steps"><li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/impatient-teen-3342-0001.webp" alt=""><span class="mark ok" style="left:89.74%;top:27.61%;width:3.59%;height:1.66%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#1 · <code>tap e36</code> → “×” <span class="res ok">ok</span></div>
+          <blockquote>Ugh, popup, nope. Closing that.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/impatient-teen-3342-0002.webp" alt=""><span class="mark ok" style="left:8.97%;top:62.09%;width:23.59%;height:2.37%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#2 · <code>tap e16</code> → “Blue Teapot” <span class="res ok">ok</span></div>
+          <blockquote>Blue teapot right there, easy. Tapping it.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/impatient-teen-3342-0003.webp" alt=""><span class="mark ok" style="left:5.13%;top:60.77%;width:28.74%;height:4.74%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#3 · <code>tap c1</code> → “Add to cart” <span class="res ok">ok</span></div>
+          <blockquote>Add to cart, go go go.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/impatient-teen-3342-0004.webp" alt=""><span class="mark ok" style="left:86.15%;top:1.42%;width:8.72%;height:4.38%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#4 · <code>tap e49</code> → “1” <span class="res ok">ok</span></div>
+          <blockquote>Added, cool, but no checkout button? Guess I tap the cart thing up top.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/impatient-teen-3342-0005.webp" alt=""><span class="mark ok" style="left:5.13%;top:33.06%;width:62.82%;height:4.38%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#5 · <code>tap e59</code> → “Proceed to Legacy Checkout v2” <span class="res ok">ok</span></div>
+          <blockquote>&quot;Legacy Checkout v2&quot;?? Weird name but it&#39;s the big button, so whatever.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/impatient-teen-3342-0006.webp" alt=""><span class="mark ok" style="left:5.13%;top:20.50%;width:89.74%;height:4.38%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#6 · <code>type e63 Deniz Yilmaz</code> → “Full name” <span class="res ok">ok</span></div>
+          <blockquote>Wait, Pay €31.99? It was €24. Whatever, filling this in fast, then I&#39;ll see.</blockquote>
+          <div class="msg">Your fingers slipped: you typed &quot;Denkz Yilmaz&quot;. Fixing it costs actions, like for a real person.</div>
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/impatient-teen-3342-0007.webp" alt=""><span class="mark ok" style="left:5.13%;top:26.30%;width:89.74%;height:4.38%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#7 · <code>type e65 deniz.y@mail.com</code> <span class="res ok">ok</span></div>
+          <blockquote>Typo in my name, don&#39;t care, it&#39;s fine. Email next.</blockquote>
+          <div class="msg">Your fingers slipped: you typed &quot;deniz/y@mail.com&quot;. Fixing it costs actions, like for a real person.</div>
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/impatient-teen-3342-0008.webp" alt=""><span class="mark ok" style="left:5.13%;top:32.11%;width:89.74%;height:4.38%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#8 · <code>type e67 5551234567</code> <span class="res ok">ok</span></div>
+          <blockquote>Why do they even need my phone for a teapot. Fine.</blockquote>
+          <div class="msg">Your fingers slipped: you typed &quot;5552234567&quot;. Fixing it costs actions, like for a real person.</div>
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/impatient-teen-3342-0009.webp" alt=""><span class="mark ok" style="left:5.13%;top:37.91%;width:89.74%;height:4.38%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#9 · <code>type e69 4111111111111111</code> <span class="res ok">ok</span></div>
+          <blockquote>Card number, my mum&#39;s card, quick before I lose my stop.</blockquote>
+          <div class="msg">Your fingers slipped: you typed &quot;411211111111111`&quot;. Fixing it costs actions, like for a real person.</div>
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/impatient-teen-3342-0010.webp" alt=""><span class="mark ok" style="left:5.13%;top:37.91%;width:89.74%;height:4.38%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#10 · <code>type e69 4111111111111111</code> → “411211111111111`” <span class="res ok">ok</span></div>
+          <blockquote>Ugh, messed up the card, this keyboard is tiny. Again.</blockquote>
+          <div class="msg">Your fingers slipped: you typed &quot;4111111`111111`1&quot;. Fixing it costs actions, like for a real person.</div>
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/impatient-teen-3342-0011.webp" alt=""><span class="mark ok" style="left:5.13%;top:48.93%;width:27.69%;height:4.38%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#11 · <code>tap e72</code> → “Pay €31.99” <span class="res ok">ok</span></div>
+          <blockquote>Messed up again, I&#39;m just hitting pay and seeing what happens. And why is it €31.99 now??</blockquote>
+          
+        </div>
+      </li></ol></details>
+  </div>
+</article>
+<article class="rat out-stuck">
+  <img class="cover" src="replays/keyboard-only-5f03.gif" alt="Replay of Selin, 33 (keyboard only)">
+  <div class="rat-body">
+    <h3>⌨️ Selin, 33 (keyboard only)</h3>
+    <div class="badge">🪤 got stuck</div>
+    <p class="muted">30 actions · 1m37s · keyboard</p>
+    <blockquote>I couldn&#39;t see focus anywhere on this site, I only got past the discount popup by blindly pressing Enter, and on the teapot page Tab goes logo, cart, back link and then leaves the page. &#39;Add to cart&#39; is never reachable by keyboard, so I simply can&#39;t buy it.</blockquote>
+    <details><summary>Step by step (30)</summary><ol class="steps"><li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0001.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#1 · <code>press Escape</code> <span class="res ok">ok</span></div>
+          <blockquote>A discount popup is covering the shop before I&#39;ve done anything. Escape usually closes these, let me try that first.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0002.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#2 · <code>press Tab</code> <span class="res ok">ok</span></div>
+          <blockquote>Escape didn&#39;t close it, annoying. I&#39;ll Tab and see where focus lands, hopefully inside the popup.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0003.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#3 · <code>press Tab</code> <span class="res ok">ok</span></div>
+          <blockquote>I pressed Tab but nothing is highlighted, I have no idea where I am. I&#39;ll Tab once more and watch for any focus ring.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0004.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#4 · <code>press Tab</code> <span class="res ok">ok</span></div>
+          <blockquote>Still no visible focus. Maybe it&#39;s moving behind the grey overlay; I&#39;ll keep tabbing until I reach something in the popup, like the email box.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0005.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#5 · <code>press Tab</code> <span class="res ok">ok</span></div>
+          <blockquote>Three tabs and still nothing highlighted anywhere. This is frustrating, but I&#39;ll keep going methodically.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0006.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#6 · <code>press Tab</code> <span class="res ok">ok</span></div>
+          <blockquote>Four tabs, still blind. If I hit the email box I&#39;d hope to at least see a text cursor.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0007.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#7 · <code>press Tab</code> <span class="res ok">ok</span></div>
+          <blockquote>Five tabs now. I&#39;m basically guessing, which I hate doing on a shop page.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0008.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#8 · <code>press Tab</code> <span class="res ok">ok</span></div>
+          <blockquote>Six. There are about that many links behind the overlay, so the popup should be coming up soon.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0009.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#9 · <code>press Tab</code> <span class="res ok">ok</span></div>
+          <blockquote>Seven tabs. If this lands on the email field I really want to see a cursor blink.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0010.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#10 · <code>press Tab</code> <span class="res ok">ok</span></div>
+          <blockquote>Eight tabs and the screen looks exactly the same as when I started. I can&#39;t tell if I&#39;m in the popup or behind it.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0011.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#11 · <code>press a</code> <span class="res ok">ok</span></div>
+          <blockquote>Old trick: I&#39;ll type a letter and see if it shows up in a text field, so I at least learn where I am.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0012.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#12 · <code>press Tab</code> <span class="res ok">ok</span></div>
+          <blockquote>No letter appeared, so I&#39;m not in a text box. One more Tab, the email field might be next.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0013.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#13 · <code>press a</code> <span class="res ok">ok</span></div>
+          <blockquote>Checking again with a letter: if it shows up in the email box, I know where I am.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0014.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#14 · <code>press Enter</code> <span class="res ok">ok</span></div>
+          <blockquote>Ten tabs, never once saw where I was, and letters go nowhere. I&#39;ll gamble on Enter and hope it&#39;s the &#39;no thanks&#39; link and not the discount signup.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0015.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#15 · <code>press Tab</code> <span class="res ok">ok</span></div>
+          <blockquote>Phew, the popup is gone, though I honestly don&#39;t know what I pressed. Now let me Tab toward the Blue Teapot and hope I can see focus this time.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0016.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#16 · <code>press Tab</code> <span class="res ok">ok</span></div>
+          <blockquote>It says nothing has focus even after I pressed Tab, that&#39;s weird. Trying Tab again.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0017.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#17 · <code>press Tab</code> <span class="res ok">ok</span></div>
+          <blockquote>No focus outline anywhere on this site, apparently. I&#39;ll count: logo, cart, search, then the Blue Teapot link should be next.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0018.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#18 · <code>press Tab</code> <span class="res ok">ok</span></div>
+          <blockquote>That should be three now, which I think is the search box. Let me check with a letter before going further.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0019.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#19 · <code>press b</code> <span class="res ok">ok</span></div>
+          <blockquote>Typing a &#39;b&#39; to see if I&#39;m in the search box; if so, the teapot link is one Tab away.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0020.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#20 · <code>press Backspace</code> <span class="res ok">ok</span></div>
+          <blockquote>Good, I&#39;m in the search box, but &#39;b&#39; gives &#39;No results&#39; even though Blue Teapot exists? That&#39;s odd; deleting it to get the products back.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0021.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#21 · <code>press Tab</code> <span class="res ok">ok</span></div>
+          <blockquote>Products are back. One Tab from the search box should put me on Blue Teapot, even if I can&#39;t see it.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0022.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#22 · <code>press Enter</code> <span class="res ok">ok</span></div>
+          <blockquote>Pressing Enter and trusting my count that I&#39;m on Blue Teapot.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0023.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#23 · <code>press Tab</code> <span class="res ok">ok</span></div>
+          <blockquote>Made it to the Blue Teapot page. Now I need to reach &#39;Add to cart&#39;: logo, cart, back link, then the button, I expect.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0024.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#24 · <code>press Tab</code> <span class="res ok">ok</span></div>
+          <blockquote>Two. Still counting blind.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0025.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#25 · <code>press Tab</code> <span class="res ok">ok</span></div>
+          <blockquote>Three, that should be the &#39;← All products&#39; link.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0026.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#26 · <code>press Tab</code> <span class="res ok">ok</span></div>
+          <blockquote>Hm, focus dropped out of the page after just two tabs, so my count is off. I&#39;ll restart counting: that last one was probably the logo, this one the cart.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0027.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#27 · <code>press Tab</code> <span class="res ok">ok</span></div>
+          <blockquote>That should be the &#39;← All products&#39; link now.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0028.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#28 · <code>press Tab</code> <span class="res ok">ok</span></div>
+          <blockquote>And this one should finally be &#39;Add to cart&#39;, if it&#39;s a real button.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0029.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#29 · <code>press Shift+Tab</code> <span class="res ok">ok</span></div>
+          <blockquote>Focus fell out of the page right after the back link, so Tab skipped &#39;Add to cart&#39;. Let me Shift+Tab back once to be sure it isn&#39;t hiding at the end.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/keyboard-only-5f03-0030.webp" alt=""></div>
+        <div class="step-text">
+          <div class="step-n">#30 · <code>press Enter</code> <span class="res ok">ok</span></div>
+          <blockquote>I can&#39;t see what I&#39;m on, so Enter is the only way to find out. If the cart badge goes to 1, great; if I end up back on the product list, the button just isn&#39;t reachable.</blockquote>
+          
+        </div>
+      </li></ol></details>
+  </div>
+</article>
+<article class="rat out-success">
+  <img class="cover" src="replays/colorblind-a287.gif" alt="Replay of Can, 29 (deuteranopia)">
+  <div class="rat-body">
+    <h3>🎨 Can, 29 (deuteranopia)</h3>
+    <div class="badge">✅ made it</div>
+    <p class="muted">11 actions · 2m15s · mouse</p>
+    <blockquote>Order confirmed and the cart is back to 0, so the teapot is bought. Luckily the words did the work, because the product swatches and the confirmation text are all the same olive to me, and I still don&#39;t know why 24 euros became 31.99.</blockquote>
+    <details><summary>Step by step (11)</summary><ol class="steps"><li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/colorblind-a287-0001.webp" alt=""><span class="mark ok" style="left:65.31%;top:31.62%;width:1.50%;height:1.75%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#1 · <code>click e36</code> → “×” <span class="res ok">ok</span></div>
+          <blockquote>Classic newsletter popup with a guilt-trip link. I&#39;ll just hit the tiny x in the corner and get on with it.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/colorblind-a287-0002.webp" alt=""><span class="mark ok" style="left:15.23%;top:56.50%;width:7.19%;height:2.50%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#2 · <code>click e16</code> → “Blue Teapot” <span class="res ok">ok</span></div>
+          <blockquote>Good thing the products have names, because the Red Kettle and Green Mug swatches are the same muddy olive to me. Blue I can see, so Blue Teapot it is.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/colorblind-a287-0003.webp" alt=""><span class="mark ok" style="left:14.06%;top:64.11%;width:8.76%;height:5.00%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#3 · <code>click c1</code> → “Add to cart” <span class="res ok">ok</span></div>
+          <blockquote>Right teapot, 24 euros, fine. Add to cart and I&#39;ll check the cart counter goes up.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/colorblind-a287-0004.webp" alt=""><span class="mark ok" style="left:95.78%;top:1.50%;width:2.66%;height:4.63%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#4 · <code>click e49</code> → “1” <span class="res ok">ok</span></div>
+          <blockquote>It says Added and the cart badge shows 1. The cart icon is the only way to the checkout I can see, so let me click it.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/colorblind-a287-0005.webp" alt=""><span class="mark ok" style="left:14.06%;top:34.88%;width:19.14%;height:4.63%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#5 · <code>click e59</code> → “Proceed to Legacy Checkout v2” <span class="res ok">ok</span></div>
+          <blockquote>&#39;Legacy Checkout v2&#39; sounds like an internal codename someone forgot to rename, and that greyed-out &#39;continue&#39; is ambiguous. The dark button is the obvious checkout path, so I&#39;ll take it.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/colorblind-a287-0006.webp" alt=""><span class="mark ok" style="left:14.06%;top:21.63%;width:71.88%;height:4.63%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#6 · <code>type e63 Can Yilmaz</code> → “Full name” <span class="res ok">ok</span></div>
+          <blockquote>Wait, the basket said 24 euros and now the button says Pay 31.99 with no breakdown, I&#39;ll keep an eye on that. Filling in my name first.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/colorblind-a287-0007.webp" alt=""><span class="mark ok" style="left:14.06%;top:27.75%;width:71.88%;height:4.63%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#7 · <code>type e65 can.yilmaz@example.com</code> <span class="res ok">ok</span></div>
+          <blockquote>Email next.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/colorblind-a287-0008.webp" alt=""><span class="mark ok" style="left:14.06%;top:33.88%;width:71.88%;height:4.63%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#8 · <code>type e67 +90 532 412 7788</code> <span class="res ok">ok</span></div>
+          <blockquote>This one has no label, just a phone number as placeholder, so I guess it wants my phone. I&#39;ll match their format.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/colorblind-a287-0009.webp" alt=""><span class="mark ok" style="left:14.06%;top:40.00%;width:71.88%;height:4.63%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#9 · <code>type e69 4242 4242 4242 4242</code> <span class="res ok">ok</span></div>
+          <blockquote>Card number, but no expiry or CVC field at all? Odd, but fine.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/colorblind-a287-0010.webp" alt=""><span class="mark ok" style="left:14.37%;top:47.25%;width:1.50%;height:1.63%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#10 · <code>click e71</code> <span class="res ok">ok</span></div>
+          <blockquote>Tea news every single day, pre-ticked? No thanks, unticking that.</blockquote>
+          
+        </div>
+      </li>
+<li class="step ok">
+        <div class="shot"><img loading="lazy" src="shots/colorblind-a287-0011.webp" alt=""><span class="mark ok" style="left:14.06%;top:51.63%;width:8.44%;height:4.63%"></span></div>
+        <div class="step-text">
+          <div class="step-n">#11 · <code>click e72</code> → “Pay €31.99” <span class="res ok">ok</span></div>
+          <blockquote>Still annoyed there is 7.99 extra with no explanation, probably shipping, but I&#39;ll try it. Pay.</blockquote>
+          
+        </div>
+      </li></ol></details>
+  </div>
+</article></div>
+<footer>Made with <a href="https://github.com/Taiizor/labrats">labrats</a>. AI rats are a first-pass filter: they find real barriers fast, but they are not your users. Confirm what matters with people.<br>Machine-readable findings: <code>findings.json</code> · summary: <code>report.md</code></footer>
+</div></body></html>
