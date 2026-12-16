@@ -329,7 +329,10 @@ class BmcpPage implements DriverPage {
 
   async close(): Promise<string | undefined> {
     await this.send("network_throttle", { profile: "online" }).catch(() => undefined);
-    await this.send("tab_close").catch(() => undefined);
+    // The tab is in the user's own browser: if it stays open, say so in the daemon log.
+    await this.send("tab_close").catch((err) =>
+      process.stderr.write(`[labrats] browser-mcp could not close tab ${this.tabId}: ${(err as Error).message}\n`),
+    );
     return undefined;
   }
 }

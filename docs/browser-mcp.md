@@ -47,6 +47,11 @@ real server: a mouse user buys the teapot, a screen-reader user activates the `c
 a keyboard user cannot click and cannot see focus, and on the fixed shop Escape closes the native dialog. Run it yourself with
 `bun scripts/browser-mcp-e2e.ts <browser-mcp checkout>`.
 
+It was also run on Windows 11 from Windows PowerShell 5.1 with only Bun, in a desktop browser with a real
+profile and Kaspersky web protection on, joining the bridge of an MCP client that was already running:
+the same rats, the fixed shop bought with Tab and Enter (Escape closing its dialog), 1280×800
+screenshots of the rat's own tab, grandma's 150% zoom, report and `compare`. All 19 checks passed.
+
 ## What to check in your own browser
 
 - The tab gets the persona's viewport (grandma: 853×533 at 150% zoom) and network throttling.

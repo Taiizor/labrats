@@ -267,7 +267,8 @@ listens on 127.0.0.1 only, requires a per-run token, and exits when idle.
   you in; a rat started with the saved file was signed in, one without it was not.
 - **browser-mcp driver:** tested in CI against the real browser-mcp server and extension (headless
   Chromium, extension loaded unpacked): a full purchase, a screen-reader and a keyboard rat
-  ([details](docs/browser-mcp.md)). Not yet in a desktop Chrome or Edge with a real profile.
+  ([details](docs/browser-mcp.md)). Also on Windows 11 in a desktop browser with a real profile, sharing the
+  bridge of a running MCP client: 19 scripted checks passed.
 - **`labrats auto` and the GitHub Action:** the Action runs on GitHub against the real Claude API in the
   [Action self-test](.github/workflows/action-selftest.yml) whenever the Action or `labrats auto` changes:
   two rats on the demo shop, with the report uploaded and the summary commented on the pull request
