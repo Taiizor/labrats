@@ -28,20 +28,20 @@ Top issues:
   🔴 L02 Text with too little contrast (👵📱⌨️🎨)
   🔴 L03 A checkbox has no meaningful label (👵🦯📱🎨)
   🟠 L04 Rats struggled on /#/checkout (👵🦯📱🎨)
-  🔴 L05 "×" is not a real button (🦯⌨️)
+  🔴 L05 Rats gave up on /#/checkout (👵📱)
 ```
 
 Nobody told them where the traps were. In their own words:
 
-> 👵 “The basket says the teapot is 24 euros, but the pay button wants 31 euros 99 and nowhere does it say
-> what the extra 8 euros is for. I am not giving my bank card to a shop that changes the price without
-> telling me, I will wait for my grandson to look at it on Sunday.”
+> 👵 “The basket says the teapot is 24 euros but the paying button wants 31 euros 99 and nobody tells me
+> why, […] I am not giving my card number to a shop that changes the price; I will ask my grandson on
+> Sunday.”
 >
-> ⌨️ “I couldn't see focus anywhere on this site, […] and on the teapot page Tab goes logo, cart, back link
-> and then leaves the page. 'Add to cart' is never reachable by keyboard, so I simply can't buy it.”
+> ⌨️ “The page has only three Tab stops (logo, cart, back link) and then drops me into the browser bar, so
+> 'Add to cart' can't be reached with the keyboard at all.”
 >
-> 📱 “Just says 'Invalid input' and turns my phone number red without saying what's wrong with it, […]
-> and the teapot was €24 but now it wants €31.99 for no reason. I'm out, I'll get it somewhere else.”
+> 📱 “It just says 'Invalid input' and turns my phone red without saying what's wrong, […] and the price
+> went from 24 to 31.99 for no reason. Not typing all this again, bye.”
 
 ## Then fix it, and prove it
 
@@ -86,7 +86,7 @@ not by the prompt:
 | 🎨 Colour blind | is told it is colour blind | sees screenshots through a deuteranopia filter; red-only error states vanish |
 | 🐌 Slow 3G | is told the network is slow | gets real network and CPU throttling, and the waiting counts against its patience |
 | 🤲 Shaky hands | — | misses targets smaller than 24 px, reproducibly (seeded) |
-| 👵 Clumsy typing | — | makes seeded neighbour-key slips: in the run above "ayse.yilmaz@example.com" came out as "ahse.yilmax@example.com" |
+| 👵 Clumsy typing | — | makes seeded neighbour-key slips: in the run above "Sofonisba Rossi" came out as "Sofonisba Rlssi" |
 
 Patience runs on a **persona clock** (reading speed, how long each action takes the persona, real page
 waits), not on how fast your AI model thinks. Your agent plays each rat's mind: it thinks aloud, gets
