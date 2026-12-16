@@ -11,6 +11,9 @@ updates:
     groups:
       dev-dependencies:
         dependency-type: "development"
+  # Workflows (.github/workflows) and the root action.yml. Actions are pinned to a commit SHA with the
+  # version in a comment (`uses: actions/checkout@<sha> # v7.0.1`), so every minor and patch release
+  # shows up here as one grouped weekly PR; Dependabot updates the SHA and the comment together.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

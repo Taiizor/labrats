@@ -66,6 +66,8 @@ real extension.
 - **Skills stay short.** They are instructions for agents, not documentation.
 - **The demo shop's flaws are intentional.** Do not fix them; add new ones only with a test that finds them.
 - **Be honest in docs.** Say what was tested where; do not describe untested behavior as working.
+- **Pin actions to a commit.** In workflows and `action.yml`, write `uses: owner/action@<full sha> # vX.Y.Z`;
+  Dependabot keeps both up to date.
 
 ## Project Structure
 
