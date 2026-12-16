@@ -15,6 +15,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- browser-mcp driver: keys are sent as real key events (`trusted_key`) when the extension allows it.
+  `keyboard_press` only emulates Enter, Tab, Space and typing, so Escape could not close a native
+  `<dialog>`. `doctor --browser-mcp` warns when Trusted Input is off.
 - `report --open` no longer crashes when there is nothing to open the report with (no `xdg-open` on a
   server); it prints the path as before.
 - A request labrats blocks itself (a post to a host outside the allowlist) is no longer reported as a

@@ -13,6 +13,7 @@ drive **your own Chrome or Edge** (your profile, your sessions) through
 | Blocks form submissions on other hosts | yes, unless `--allow-submit` | cannot; refuses non-local sites without `--allow-submit` |
 | Fake-button detection | inline, React/Vue props and real event listeners | inline and React/Vue props only |
 | Focus visibility | pixel comparison | outline / box-shadow styles |
+| Keys (`press`) | real key events | real key events through `trusted_key` (Trusted Input); with it switched off, emulated, so Escape cannot close a native `<dialog>` |
 | Several rats at once | yes, isolated contexts | yes, one tab each; screenshots take turns |
 | Replay video (`--video`) | yes | no |
 | Screenshots | the viewport | the emulated viewport through `cdp_send` (Power); without it, the whole window |
@@ -22,7 +23,7 @@ drive **your own Chrome or Edge** (your profile, your sessions) through
 1. Install browser-mcp and its extension, start your MCP client once so the bridge is running, and keep
    the browser open.
 2. In the extension popup, switch on everything labrats needs. `js_evaluate` is in the **Power**
-   category. Then check:
+   category; `trusted_key` (**Trusted Input**) is optional but makes keys real. Then check:
 
    ```sh
    labrats doctor --browser-mcp
@@ -43,7 +44,7 @@ drive **your own Chrome or Edge** (your profile, your sessions) through
 
 `scripts/browser-mcp-e2e.ts` runs in CI against the real extension (loaded unpacked into Chromium) and the
 real server: a mouse user buys the teapot, a screen-reader user activates the `clickable` "Add to cart",
-and a keyboard user cannot click and cannot see focus. Run it yourself with
+a keyboard user cannot click and cannot see focus, and on the fixed shop Escape closes the native dialog. Run it yourself with
 `bun scripts/browser-mcp-e2e.ts <browser-mcp checkout>`.
 
 ## What to check in your own browser

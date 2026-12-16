@@ -95,3 +95,15 @@ describe("browser-mcp bridge client", () => {
     await expect(c.connect()).rejects.toThrow(/No browser-mcp bridge/);
   });
 });
+
+describe("browser-mcp keys", () => {
+  test("labrats keys become trusted_key payloads", async () => {
+    const { trustedKey } = await import("../src/driver/browser-mcp.ts");
+    expect(trustedKey("Escape")).toEqual({ key: "Escape" });
+    expect(trustedKey("Shift+Tab")).toEqual({ key: "Tab", modifiers: 8 });
+    expect(trustedKey("Control+a")).toEqual({ key: "a", modifiers: 2 });
+    expect(trustedKey("Space")).toEqual({ key: " " });
+    expect(trustedKey("F5")).toBeUndefined(); // not a key trusted_key knows: falls back to keyboard_press
+    expect(trustedKey("Hyper+a")).toBeUndefined();
+  });
+});

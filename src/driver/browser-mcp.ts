@@ -20,6 +20,25 @@ export function jsString(value: string): string {
   return JSON.stringify(value).replace(/[<>/\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
 }
 
+const TRUSTED_KEYS = new Set(["Enter", "Tab", "Escape", "Backspace", "Delete", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
+const MODIFIER_BITS: Record<string, number> = { alt: 1, control: 2, ctrl: 2, meta: 4, cmd: 4, shift: 8 };
+
+/** A labrats key ("Shift+Tab", "Space", "a") as browser-mcp's trusted_key payload, or undefined if it has none. */
+export function trustedKey(spec: string): { key: string; modifiers?: number } | undefined {
+  const parts = spec.split("+");
+  let name = parts.pop() ?? "";
+  if (name === "" && spec.endsWith("+")) name = "+";
+  let modifiers = 0;
+  for (const m of parts) {
+    const bit = MODIFIER_BITS[m.toLowerCase()];
+    if (bit === undefined) return undefined;
+    modifiers |= bit;
+  }
+  if (name === "Space") name = " ";
+  if (!TRUSTED_KEYS.has(name) && [...name].length !== 1) return undefined;
+  return modifiers ? { key: name, modifiers } : { key: name };
+}
+
 function serialCapture<T>(fn: () => Promise<T>): Promise<T> {
   const next = captureQueue.then(fn, fn);
   captureQueue = next.catch(() => undefined);
@@ -238,7 +257,23 @@ class BmcpPage implements DriverPage {
     await this.send("dom_type", { selector, text, delayMs, clearFirst: replace }, 60_000);
   }
 
+  /** Whether trusted_key (real key events through CDP) works here; undefined until the first key. */
+  private trustedKeys: boolean | undefined;
+
   async press(key: string): Promise<void> {
+    // Real keys through CDP when the extension allows it. keyboard_press only emulates a few defaults
+    // (Enter, Tab, Space, Backspace, typing), so with it Escape does not close a native <dialog>, for one.
+    const trusted = this.trustedKeys === false ? undefined : trustedKey(key);
+    if (trusted) {
+      try {
+        await this.send("trusted_key", trusted);
+        this.trustedKeys = true;
+        return;
+      } catch (err) {
+        if (this.trustedKeys === true) throw err; // it worked before: this is a real failure
+        this.trustedKeys = false; // switched off (Trusted Input) or unavailable: emulate from now on
+      }
+    }
     await this.send("keyboard_press", { key });
   }
 

@@ -109,6 +109,17 @@ try {
   const kinds = readTrace(run.id, kb.session.id, state).filter((e) => e.type === "finding").map((e) => (e as { kind: string }).kind);
   for (const k of ["focus-invisible", "not-a-control"]) if (!kinds.includes(k)) fail(`missing finding ${k}`);
 
+  // A keyboard user closes the fixed shop's native <dialog> with Escape: that needs real key events
+  // (trusted_key); keyboard_press only emulates Enter, Tab, Space and typing.
+  const fixedUrl = await serveDemo(0, "127.0.0.1", { fixed: true });
+  const fixedRun = createRun({ url: fixedUrl, task: "Buy the blue teapot", name: "bmcp-fixed", driver: "browser-mcp", state });
+  const kb2 = await Session.start(driver, { run: fixedRun, persona: getPersona("keyboard-only"), state });
+  let k = kb2.text.includes("- dialog") ? kb2.text : await kb2.session.act("wait", ["1000"], "e2e");
+  if (!k.includes("- dialog")) fail(`the fixed shop's promo never opened:\n${k}`);
+  k = await kb2.session.act("press", ["Escape"], "e2e");
+  if (k.includes("- dialog")) fail(`Escape did not close the native dialog:\n${k}`);
+  await kb2.session.end("stuck", "e2e");
+
   await driver.shutdown();
   console.log("browser-mcp e2e ok");
 } finally {

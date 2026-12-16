@@ -86,6 +86,13 @@ export async function runDoctor(opts: { browserMcp: boolean }): Promise<Check[]>
         await client.connect();
         const perms = await client.send<{ disabled?: string[] }>("perm_list");
         const off = BROWSER_MCP_ACTIONS.filter((a) => perms.disabled?.includes(a));
+        if (perms.disabled?.includes("trusted_key")) {
+          checks.push({
+            name: "Trusted keys",
+            ok: "warn",
+            detail: "trusted_key is switched off (Trusted Input): keys are emulated, so Escape cannot close a native dialog",
+          });
+        }
         checks.push({
           name: "browser-mcp",
           ok: off.length === 0,
