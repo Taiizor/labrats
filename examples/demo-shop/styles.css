@@ -1,0 +1,33 @@
+* { box-sizing: border-box; }
+/* Trap: focus indicators removed everywhere. */
+*:focus { outline: none; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #222; background: #fafaf7; }
+.top { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: #fff; border-bottom: 1px solid #eee; position: sticky; top: 0; z-index: 5; }
+.logo { font-weight: 700; color: #2a4d3e; text-decoration: none; font-size: 20px; }
+.cart-btn { position: relative; background: none; border: 0; cursor: pointer; padding: 6px; color: #2a4d3e; }
+.badge { position: absolute; top: -2px; right: -4px; background: #c0392b; color: #fff; font-size: 11px; border-radius: 9px; padding: 0 5px; }
+main { max-width: 960px; margin: 0 auto; padding: 20px; }
+.hero { background: linear-gradient(120deg, #2a4d3e, #4f8a6b); color: #fff; border-radius: 12px; padding: 28px; margin-bottom: 20px; }
+.hero h1 { margin: 0 0 6px; }
+.search { width: 100%; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; margin-bottom: 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.card { background: #fff; border: 1px solid #eee; border-radius: 12px; padding: 14px; }
+.swatch { height: 110px; border-radius: 8px; margin-bottom: 10px; }
+.price { color: #2a4d3e; font-weight: 700; }
+.btn { display: inline-block; background: #2a4d3e; color: #fff; padding: 8px 14px; border-radius: 8px; cursor: pointer; user-select: none; }
+.btn:hover { background: #1d3a2d; }
+.muted { color: #bbb; }
+.faint { color: #c8c8c8; font-size: 12px; }
+.primary { background: #2a4d3e; color: #fff; border: 0; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 15px; }
+.row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee; }
+.actions { display: flex; gap: 14px; align-items: center; margin-top: 16px; }
+form label { display: block; margin-top: 12px; }
+form input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; }
+form input.bad { border-color: #d93025; background: #fff6f6; }
+.error { color: #d93025; margin: 8px 0; }
+.ok { color: #188038; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 10; }
+.modal-backdrop[hidden] { display: none; }
+.modal { background: #fff; border-radius: 14px; padding: 26px; width: min(440px, 92vw); position: relative; }
+.modal input { width: 100%; padding: 10px; margin: 8px 0 12px; border: 1px solid #ccc; border-radius: 8px; }
+.close { position: absolute; top: 8px; right: 10px; width: 14px; height: 14px; line-height: 14px; font-size: 14px; text-align: center; cursor: pointer; color: #999; }

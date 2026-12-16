@@ -1,0 +1,29 @@
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+/**
+ * Package root. This file lives directly in `src/` during development and is bundled into
+ * `dist/cli.js` for release, so the root is one level up in both cases.
+ */
+export const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+export const BUILTIN_PERSONAS_DIR = join(PACKAGE_ROOT, "personas");
+export const SKILLS_DIR = join(PACKAGE_ROOT, "skills");
+export const DEMO_DIR = join(PACKAGE_ROOT, "examples", "demo-shop");
+
+/** Where runs, daemon state and project personas live. */
+export function stateDir(cwd = process.cwd()): string {
+  return resolve(process.env.LABRATS_HOME ?? join(cwd, ".labrats"));
+}
+
+export function runsDir(state = stateDir()): string {
+  return join(state, "runs");
+}
+
+export function runDir(runId: string, state = stateDir()): string {
+  return join(runsDir(state), runId);
+}
+
+export function sessionDir(runId: string, sessionId: string, state = stateDir()): string {
+  return join(runDir(runId, state), "sessions", sessionId);
+}

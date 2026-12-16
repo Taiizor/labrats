@@ -1,0 +1,266 @@
+#!/usr/bin/env node
+import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { call, callIfRunning } from "./client.ts";
+import { runDaemon, VERSION } from "./daemon.ts";
+import { loadPersonas, personaBrief, projectPersonasDir, resolveDevice, effectiveInput } from "./persona.ts";
+import { BUILTIN_PERSONAS_DIR, stateDir } from "./paths.ts";
+import { createRun, currentRunId, listRuns, listSessions, readRun } from "./trace.ts";
+import { flagString, parseArgs, UserError } from "./util.ts";
+
+const HELP = `labrats ${VERSION} — synthetic users with real limits
+
+Lab rats are personas (a screen-reader user, an impatient teen on a phone, a grandmother at 200% zoom,
+someone on slow 3G...) that use your web app in a real browser. labrats enforces each persona's limits:
+the screen-reader rat only hears the accessibility tree, the keyboard rat cannot click, the impatient rat
+gives up after 8 actions. You (or your coding agent) play the rat; labrats is its body and its recorder.
+
+Quick start
+  labrats demo                                   serve a deliberately confusing shop on :4173
+  labrats run start --url http://localhost:4173 --task "Buy a teapot"
+  labrats session start --persona grandma        prints a session id and what the rat sees
+  labrats act <sid> click e12 --thought "That looks like the cart"
+  labrats end <sid> --outcome gave_up --reason "I could not find the checkout"
+  labrats report --open
+
+Runs
+  run start --url <url> [--task <t>] [--allow-host a,b] [--allow-submit] [--headed] [--video] [--name <id>]
+            [--driver playwright|browser-mcp]
+  run list | run current
+
+Sessions (one per rat)
+  session start --persona <id> [--task <t>] [--path </route>] [--seed <s>] [--run <id>]
+  observe <sid>                     look again (refs are only valid from your latest look)
+  act <sid> <action> [ref] [args] --thought "<what the rat thinks, in its own words>"
+      click <ref> · tap <ref> · type [ref] <text> [--replace] · press <key> · select <ref> <option> · check <ref>
+      hover <ref> · scroll down|up · back · goto <url> · wait [ms] · activate <ref> (screen reader)
+      --replace selects what is already in the field first (Ctrl+A), e.g. to fix a typo in one action.
+      One action at a time: wait for each result before the next \`act\`.
+  note <sid> --thought "..."        think aloud without acting
+  end <sid> --outcome success|gave_up|stuck --reason "..."
+  status                            live sessions
+
+Results
+  report [run] [--open] [--no-gif]  HTML + Markdown report in .labrats/runs/<run>/report/
+
+Personas & setup
+  personas [list|show <id>|brief <id>]   built-in rats plus your own in .labrats/personas/*.yaml
+  init                                   add an example persona to .labrats/personas/
+  skills install [--target claude|agents|<dir>] [--global]   install the agent skills
+  daemon stop
+
+Options: --json (machine-readable output), LABRATS_HOME (state dir, default ./.labrats),
+LABRATS_CHROMIUM (browser binary). Docs: https://github.com/Taiizor/labrats
+`;
+
+const BOOLEAN_FLAGS = new Set(["json", "open", "headed", "video", "allow-submit", "no-gif", "global", "help", "version", "replace"]);
+
+function out(json: boolean, text: string, data?: unknown): void {
+  if (json) process.stdout.write(`${JSON.stringify(data ?? { text })}\n`);
+  else process.stdout.write(`${text}\n`);
+}
+
+function requireArg(v: string | undefined, usage: string): string {
+  if (!v) throw new UserError(`Usage: labrats ${usage}`);
+  return v;
+}
+
+async function main(argv: string[]): Promise<void> {
+  const { positional, flags } = parseArgs(argv, BOOLEAN_FLAGS);
+  const json = flags.json === true;
+  const state = stateDir();
+  const [cmd, sub, ...rest] = positional;
+
+  if (flags.version === true || cmd === "version") {
+    out(json, VERSION, { version: VERSION });
+    return;
+  }
+  if (!cmd || cmd === "help" || flags.help) {
+    process.stdout.write(HELP);
+    return;
+  }
+
+  switch (cmd) {
+    case "__daemon":
+      await runDaemon(state);
+      return;
+
+    case "demo": {
+      const { serveDemo } = await import("./demo.ts");
+      const port = Number(flagString(flags, "port") ?? 4173);
+      const url = await serveDemo(port);
+      out(json, `Demo shop running at ${url} (Ctrl+C to stop).\nTry: labrats run start --url ${url} --task "Buy the blue teapot"`, { url });
+      return;
+    }
+
+    case "run": {
+      if (sub === "start") {
+        const run = createRun({
+          url: requireArg(flagString(flags, "url"), "run start --url <url>"),
+          task: flagString(flags, "task"),
+          allowHosts: flagString(flags, "allow-host")?.split(",").map((s) => s.trim()).filter(Boolean),
+          allowSubmit: flags["allow-submit"] === true,
+          headed: flags.headed === true,
+          video: flags.video === true,
+          driver: (flagString(flags, "driver") as "playwright" | "browser-mcp" | undefined) ?? "playwright",
+          name: flagString(flags, "name"),
+          state,
+        });
+        out(json, `run ${run.id} → ${run.url}${run.task ? ` · task: ${run.task}` : ""}\nNext: labrats session start --persona <id>   (labrats personas list)`, run);
+        return;
+      }
+      if (sub === "list") {
+        const runs = listRuns(state);
+        out(json, runs.map((r) => `${r.id}  ${r.url}  ${r.task ?? ""}  (${listSessions(r.id, state).length} sessions)`).join("\n") || "No runs yet.", runs);
+        return;
+      }
+      if (sub === "current") {
+        const id = currentRunId(state);
+        out(json, id, readRun(id, state));
+        return;
+      }
+      throw new UserError("Usage: labrats run start|list|current");
+    }
+
+    case "session": {
+      if (sub !== "start") throw new UserError("Usage: labrats session start --persona <id>");
+      const runId = flagString(flags, "run") ?? currentRunId(state);
+      const res = await call<{ sessionId: string; text: string }>(state, "session.start", {
+        runId,
+        persona: requireArg(flagString(flags, "persona"), "session start --persona <id>"),
+        task: flagString(flags, "task"),
+        path: flagString(flags, "path"),
+        seed: flagString(flags, "seed"),
+      });
+      out(json, res.text, res);
+      return;
+    }
+    case "start": // shorthand for `session start`
+      return main(["session", "start", ...argv.slice(1)]);
+
+    case "observe": {
+      const res = await call<{ text: string }>(state, "session.observe", { sessionId: requireArg(sub, "observe <sid>") });
+      out(json, res.text, res);
+      return;
+    }
+
+    case "act": {
+      const sessionId = requireArg(sub, "act <sid> <action> [ref] [args] --thought \"...\"");
+      const [action, ...args] = rest;
+      const thought = flagString(flags, "thought") ?? "";
+      const res = await call<{ text: string }>(state, "session.act", {
+        sessionId,
+        action: requireArg(action, "act <sid> <action> [ref] [args]"),
+        args,
+        thought,
+        replace: flags.replace === true,
+      });
+      out(json, thought ? res.text : `${res.text}\n(tip: add --thought "..." so the report can show what the rat was thinking)`, res);
+      return;
+    }
+
+    case "note": {
+      const res = await call<{ text: string }>(state, "session.note", {
+        sessionId: requireArg(sub, "note <sid> --thought \"...\""),
+        thought: requireArg(flagString(flags, "thought"), "note <sid> --thought \"...\""),
+      });
+      out(json, res.text, res);
+      return;
+    }
+
+    case "end": {
+      const res = await call<{ text: string }>(state, "session.end", {
+        sessionId: requireArg(sub, "end <sid> --outcome success|gave_up|stuck --reason \"...\""),
+        outcome: requireArg(flagString(flags, "outcome"), "end <sid> --outcome success|gave_up|stuck"),
+        reason: flagString(flags, "reason") ?? "",
+      });
+      out(json, res.text, res);
+      return;
+    }
+
+    case "status": {
+      const res = await callIfRunning<{ sessions: { id: string; persona: string; steps: number; task: string }[] }>(state, "status");
+      const sessions = res?.sessions ?? [];
+      out(json, sessions.length ? sessions.map((s) => `${s.id}  step ${s.steps}  ${s.task}`).join("\n") : "No live sessions.", { sessions });
+      return;
+    }
+
+    case "report": {
+      const { buildReport } = await import("./report/build.ts");
+      const runId = sub ?? flagString(flags, "run") ?? currentRunId(state);
+      const result = await buildReport(runId, state, { gif: flags["no-gif"] !== true });
+      out(json, result.summary, result);
+      if (flags.open === true) {
+        const { openFile } = await import("./report/open.ts");
+        openFile(result.html);
+      }
+      return;
+    }
+
+    case "personas": {
+      const all = loadPersonas(state);
+      if (!sub || sub === "list") {
+        const rows = [...all.values()].map((p) => {
+          const d = resolveDevice(p);
+          const limits = [
+            p.senses.vision === "screen-reader" ? "screen reader" : null,
+            effectiveInput(p) !== "mouse" ? effectiveInput(p) : null,
+            p.senses.zoom > 1 ? `zoom ${Math.round(p.senses.zoom * 100)}%` : null,
+            p.senses.color_vision !== "normal" ? p.senses.color_vision : null,
+            p.device.network !== "fast" ? p.device.network : null,
+            p.motor.tremor > 0 ? "unsteady hand" : null,
+            p.motor.typo_rate > 0 ? "typos" : null,
+            p.budget.max_steps <= 12 ? `${p.budget.max_steps} actions max` : null,
+          ].filter(Boolean);
+          return `${p.emoji} ${p.id.padEnd(16)} ${p.name.padEnd(28)} ${p.device.type} ${d.window.width}x${d.window.height}${limits.length ? ` · ${limits.join(", ")}` : ""}${p.source === "project" ? "  [project]" : ""}`;
+        });
+        out(json, rows.join("\n"), [...all.values()]);
+        return;
+      }
+      const id = requireArg(rest[0], `personas ${sub} <id>`);
+      const p = all.get(id);
+      if (!p) throw new UserError(`Unknown persona "${id}".`);
+      if (sub === "brief") out(json, personaBrief(p), { brief: personaBrief(p) });
+      else out(json, JSON.stringify(p, null, 2), p);
+      return;
+    }
+
+    case "init": {
+      const dir = projectPersonasDir(state);
+      mkdirSync(dir, { recursive: true });
+      const target = join(dir, "my-customer.yaml");
+      if (!existsSync(target)) cpSync(join(BUILTIN_PERSONAS_DIR, "skeptical-buyer.yaml"), target);
+      const gi = join(state, ".gitignore");
+      if (!existsSync(gi)) writeFileSync(gi, "runs/\ndaemon.json\ndaemon.log\ncurrent-run\n");
+      out(json, `Added ${target}. Edit it (change the id!) to describe one of your real customers.`, { path: target });
+      return;
+    }
+
+    case "skills": {
+      if (sub !== "install") throw new UserError("Usage: labrats skills install [--target claude|agents|<dir>] [--global]");
+      const { installSkills } = await import("./skills.ts");
+      const dest = installSkills(flagString(flags, "target") ?? "claude", flags.global === true);
+      out(json, `Installed labrats skills into ${dest}`, { path: dest });
+      return;
+    }
+
+    case "daemon": {
+      if (sub !== "stop") throw new UserError("Usage: labrats daemon stop");
+      const res = await callIfRunning(state, "shutdown");
+      out(json, res ? "Daemon stopping; live sessions were marked abandoned." : "No daemon running.");
+      return;
+    }
+
+    default:
+      throw new UserError(`Unknown command "${cmd}". Run \`labrats help\`.`);
+  }
+}
+
+main(process.argv.slice(2)).catch((err: unknown) => {
+  if (err instanceof UserError) {
+    process.stderr.write(`labrats: ${err.message}\n`);
+    process.exit(2);
+  }
+  process.stderr.write(`labrats: ${(err as Error).stack ?? String(err)}\n`);
+  process.exit(1);
+});

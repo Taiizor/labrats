@@ -1,0 +1,538 @@
+import { join, relative } from "node:path";
+import {
+  applyTypos,
+  budgetState,
+  checkAction,
+  collectText,
+  controlLabel,
+  isAction,
+  mergeFakeControls,
+  normalizeSnapshot,
+  missesTarget,
+  missPoint,
+  type ActionName,
+  type Rendered,
+  renderSnapshot,
+  type SNode,
+  SMALL_TARGET_PX,
+} from "./constraints.ts";
+import type { Driver, DriverPage } from "./driver/types.ts";
+import { navigationAllowed } from "./driver/types.ts";
+import { effectiveInput, type Persona, resolveDevice } from "./persona.ts";
+import { sessionDir } from "./paths.ts";
+import {
+  type FindingKind,
+  type Outcome,
+  type RunMeta,
+  type SessionMeta,
+  type Severity,
+  type TargetInfo,
+  TraceWriter,
+} from "./trace.ts";
+import { formatDuration, seededRng, shortId, UserError } from "./util.ts";
+
+const TYPING_DELAY = { slow: 120, normal: 40, fast: 0 } as const;
+const SLOW_LOAD_MS = 5000;
+const REF_RE = /^[ec]\d+$/;
+
+export interface StartOptions {
+  run: RunMeta;
+  persona: Persona;
+  task?: string;
+  /** Path or URL to start at, relative to the run URL. */
+  path?: string;
+  seed?: string;
+  state: string;
+}
+
+export class Session {
+  readonly id: string;
+  readonly meta: SessionMeta;
+  private readonly rng: () => number;
+  private readonly trace: TraceWriter;
+  private readonly started = Date.now();
+  private shots = 0;
+  private lastShot: string | undefined;
+  private last: Rendered | undefined;
+  private readonly seen = new Set<string>();
+  private readonly tabHistory: string[] = [];
+  private ended = false;
+  private queue: Promise<unknown> = Promise.resolve();
+
+  private constructor(
+    private readonly page: DriverPage,
+    readonly persona: Persona,
+    readonly run: RunMeta,
+    readonly dir: string,
+    meta: SessionMeta,
+  ) {
+    this.id = meta.id;
+    this.meta = meta;
+    this.rng = seededRng(meta.seed);
+    this.trace = new TraceWriter(dir);
+  }
+
+  static async start(driver: Driver, opts: StartOptions): Promise<{ session: Session; text: string }> {
+    const { run, persona } = opts;
+    const task = opts.task ?? run.task;
+    if (!task) throw new UserError("Give the persona a task: --task \"Buy a teapot\" (or set one on the run).");
+    const id = `${persona.id}-${shortId()}`;
+    const dir = sessionDir(run.id, id, opts.state);
+    const url = opts.path ? new URL(opts.path, run.url).toString() : run.url;
+    if (!navigationAllowed(run, url)) throw new UserError(`${url} is not on this run's allowlist.`);
+    const device = resolveDevice(persona);
+    const seed = opts.seed ?? `${persona.id}:${task}`;
+    const meta: SessionMeta = {
+      id,
+      runId: run.id,
+      persona: persona.id,
+      personaName: persona.name,
+      emoji: persona.emoji,
+      task,
+      url,
+      seed,
+      startedAt: new Date().toISOString(),
+      steps: 0,
+      viewport: device.viewport,
+      vision: persona.senses.vision,
+      input: effectiveInput(persona),
+    };
+    const page = await driver.newPage(persona, run, dir);
+    const session = new Session(page, persona, run, dir, meta);
+    session.trace.writeMeta(meta);
+    session.trace.write({ type: "start", t: 0, persona: persona.id, task, url, seed, viewport: device.viewport });
+    try {
+      await page.goto(url);
+    } catch (err) {
+      await session.finish("error", `could not open ${url}: ${(err as Error).message.split("\n")[0]}`);
+      throw new UserError(`Could not open ${url}. Is the app running?`);
+    }
+    const waited = await page.settle();
+    if (waited >= SLOW_LOAD_MS) {
+      session.finding("slow-load", "medium", `The first page took ${formatDuration(waited)} to settle on ${persona.device.network}.`);
+    }
+    const text = await session.observe();
+    return { session, text: `${session.header("Session started")}\n${text}` };
+  }
+
+  /** Serialise calls per session: parallel CLI calls for the same rat must not interleave. */
+  private exclusive<T>(fn: () => Promise<T>): Promise<T> {
+    const next = this.queue.then(fn, fn);
+    this.queue = next.catch(() => undefined);
+    return next;
+  }
+
+  private elapsed(): number {
+    return Date.now() - this.started;
+  }
+
+  private header(title: string): string {
+    const p = this.persona;
+    return [
+      `[labrats] ${title}: ${this.id}`,
+      `${p.emoji} ${p.name} (${p.id}) · task: ${this.meta.task}`,
+    ].join("\n");
+  }
+
+  private status(): string {
+    const p = this.persona;
+    const d = resolveDevice(p);
+    const parts = [
+      `step ${this.meta.steps}/${p.budget.max_steps}`,
+      `${formatDuration(this.elapsed())}/${p.budget.max_minutes}m`,
+      p.senses.vision === "screen-reader" ? "screen reader" : `screen ${d.viewport.width}x${d.viewport.height}`,
+      `input: ${effectiveInput(p)}`,
+    ];
+    return parts.join(" · ");
+  }
+
+  private target(node: SNode | undefined, ref?: string): TargetInfo | undefined {
+    if (!node) return ref ? { ref } : undefined;
+    return { ref: node.ref ?? ref, role: node.role, name: node.name || collectText(node) || undefined, box: node.box };
+  }
+
+  private finding(kind: FindingKind, severity: Severity, message: string, target?: TargetInfo, dedupeKey?: string): void {
+    const key = `${kind}|${dedupeKey ?? message}`;
+    if (this.seen.has(key)) return;
+    this.seen.add(key);
+    this.trace.write({
+      type: "finding",
+      t: this.elapsed(),
+      step: this.meta.steps,
+      kind,
+      severity,
+      message,
+      url: this.page.url(),
+      target,
+      shot: this.lastShot,
+    });
+  }
+
+  private pathKey(): string {
+    try {
+      const u = new URL(this.page.url());
+      return `${u.pathname}${u.hash}`;
+    } catch {
+      return this.page.url();
+    }
+  }
+
+  private collectPageEvents(): void {
+    for (const e of this.page.drainErrors()) {
+      this.finding(e.kind, e.kind === "page-error" ? "medium" : "low", e.message, undefined, `${this.pathKey()}|${e.message}`);
+    }
+    for (const b of this.page.drainBlocked()) {
+      this.trace.write({ type: "note", t: this.elapsed(), step: this.meta.steps, thought: `[labrats] blocked: ${b}` });
+    }
+  }
+
+  observe(): Promise<string> {
+    return this.exclusive(() => this.observeInner());
+  }
+
+  private async observeInner(): Promise<string> {
+    if (this.ended) throw new UserError(`Session ${this.id} has ended.`);
+    const p = this.persona;
+    const sr = p.senses.vision === "screen-reader";
+    const keyboard = effectiveInput(p) === "keyboard";
+    const focus = keyboard ? await this.page.focusInfo() : null;
+    // A sighted keyboard user only knows where focus is if the page draws it. A screen reader announces it.
+    const focusVisible = sr || !focus || focus.indicatorVisible;
+    const nodes = normalizeSnapshot(await this.page.snapshot());
+    mergeFakeControls(nodes, await this.page.fakeControls());
+    const rendered = renderSnapshot(nodes, {
+      mode: sr ? "screen-reader" : "screen",
+      viewport: resolveDevice(p).viewport,
+      readingChars: p.budget.reading_chars,
+      showFocus: focusVisible,
+    });
+    this.last = rendered;
+
+    let shotRel: string | undefined;
+    if (!sr) {
+      this.shots++;
+      const file = join(this.dir, "shots", `${String(this.shots).padStart(4, "0")}.png`);
+      await this.page.screenshot(file);
+      shotRel = relative(this.dir, file);
+      this.lastShot = shotRel;
+    }
+
+    for (const n of rendered.unlabeled) {
+      const label = controlLabel(n);
+      this.finding(
+        "unlabeled-control",
+        sr ? "high" : "medium",
+        label
+          ? `A ${n.role} is only labelled "${label}", which does not say what it does${sr ? ` (the screen reader announces "${n.role}, ${label}")` : ""}.`
+          : `A ${n.role} has no text or accessible name${sr ? ` (the screen reader only says "${n.role}")` : n.role === "button" || n.role === "link" ? " (icon only)" : ""}.`,
+        this.target(n),
+        `${n.role}|${label}|${Math.round(n.box?.x ?? 0)},${Math.round(n.box?.y ?? 0)}`,
+      );
+    }
+    if (effectiveInput(p) === "keyboard") {
+      for (const n of rendered.fakeControls) {
+        const name = collectText(n);
+        this.finding(
+          "not-a-control",
+          "high",
+          `${name ? `"${name}"` : "A clickable element"} reacts to clicks but is not a button or link, so ${sr ? "a screen reader announces it as plain text and" : "it never gets keyboard focus and"} keyboard users cannot use it.`,
+          this.target(n),
+          `${name}|${Math.round(n.box?.width ?? 0)}x${Math.round(n.box?.height ?? 0)}`,
+        );
+      }
+    }
+    this.collectPageEvents();
+
+    const title = await this.page.title();
+    this.trace.write({
+      type: "observe",
+      t: this.elapsed(),
+      step: this.meta.steps,
+      url: this.page.url(),
+      title,
+      shot: shotRel,
+      truncated: rendered.truncated,
+    });
+
+    const lines = [
+      `${this.status()}`,
+      `page: ${title ? `"${title}" ` : ""}${this.page.url()}`,
+    ];
+    if (keyboard) {
+      const where = !focus
+        ? "(nothing has focus — press Tab to move into the page)"
+        : focusVisible
+          ? focus.description
+          : "somewhere on the page, but you can't see where: nothing is highlighted";
+      lines.push(`keyboard focus: ${where}`);
+    }
+    lines.push(sr ? "--- what your screen reader announces ---" : "--- what you can see ---", rendered.text);
+    if (shotRel) {
+      lines.push(`screenshot (what you see): ${join(this.dir, shotRel)}`);
+    }
+    return lines.join("\n");
+  }
+
+  private acting = false;
+
+  /** One action at a time, like a person: a second `act` while the first is running is refused. */
+  async act(action: string, args: string[], thought: string, opts: { replace?: boolean } = {}): Promise<string> {
+    if (this.acting) {
+      throw new UserError("You are still doing your previous action. Wait for its result before acting again.");
+    }
+    this.acting = true;
+    try {
+      return await this.exclusive(() => this.actInner(action, args, thought, opts));
+    } finally {
+      this.acting = false;
+    }
+  }
+
+  private async actInner(actionRaw: string, args: string[], thought: string, opts: { replace?: boolean } = {}): Promise<string> {
+    if (this.ended) throw new UserError(`Session ${this.id} has ended.`);
+    if (!isAction(actionRaw)) {
+      throw new UserError(`Unknown action "${actionRaw}". Actions: click, tap, type, press, select, check, hover, scroll, back, goto, wait, activate.`);
+    }
+    const p = this.persona;
+    const before = budgetState(p, this.meta.steps, this.elapsed());
+    if (before.exhausted) {
+      await this.finish("gave_up", before.reason ?? "ran out of patience");
+      return `${this.header("Session ended")}\nYou ${before.reason}. The session is over (outcome: gave_up).`;
+    }
+
+    const ref = args[0] && REF_RE.test(args[0]) ? args[0] : undefined;
+    const rest = ref ? args.slice(1) : args;
+    let node: SNode | undefined;
+    if (ref) {
+      node = this.last?.refs.get(ref);
+      if (!node) {
+        return `Ref ${ref} is not something you can see right now (it may be off-screen, gone, or beyond what you read). Run \`labrats observe ${this.id}\` and use a ref from that.`;
+      }
+    }
+
+    const check = checkAction(p, actionRaw, node, ref !== undefined);
+    const urlBefore = this.page.url();
+    if (!check.ok) {
+      const counts = check.finding !== undefined;
+      if (counts) {
+        this.meta.steps++;
+        this.finding("not-a-control", "high", `"${node ? collectText(node) : ref}" looks clickable but is not a button or link, so a screen reader cannot activate it.`, this.target(node, ref), `${this.pathKey()}|${ref}`);
+      }
+      this.trace.write({
+        type: "act",
+        t: this.elapsed(),
+        step: this.meta.steps,
+        action: actionRaw,
+        args,
+        thought,
+        target: this.target(node, ref),
+        result: "denied",
+        message: check.reason,
+        shot: this.lastShot,
+        urlBefore,
+        urlAfter: urlBefore,
+      });
+      this.trace.writeMeta(this.meta);
+      return `Not possible for you: ${check.reason}`;
+    }
+
+    const action: ActionName = check.action;
+    const shot = this.lastShot;
+    let result: "ok" | "error" | "missed" | "blocked" = "ok";
+    let message = "";
+    let typed: string | undefined;
+
+    try {
+      switch (action) {
+        case "click":
+        case "tap": {
+          if (!ref) throw new UserError(`\`${action}\` needs a ref, e.g. \`${action} e12\`.`);
+          if (node?.box && missesTarget(node.box, p.motor.tremor, this.rng)) {
+            const pt = missPoint(node.box, this.rng);
+            await this.page.clickAt(pt.x, pt.y);
+            result = "missed";
+            message = `Your ${action} landed next to it: the target is only ${Math.round(node.box.width)}×${Math.round(node.box.height)} px.`;
+            this.finding(
+              "small-target",
+              "medium",
+              `"${collectText(node) || node.role}" is ${Math.round(node.box.width)}×${Math.round(node.box.height)} px, below the ${SMALL_TARGET_PX}px minimum; an unsteady hand missed it.`,
+              this.target(node),
+              `${this.pathKey()}|${ref}`,
+            );
+          } else if (action === "tap") {
+            await this.page.tap(ref);
+          } else {
+            await this.page.click(ref);
+          }
+          break;
+        }
+        case "hover":
+          if (!ref) throw new UserError("`hover` needs a ref.");
+          await this.page.hover(ref);
+          break;
+        case "type": {
+          const text = rest.join(" ");
+          if (!text) throw new UserError("`type` needs text, e.g. `type e5 blue teapot`.");
+          const t = applyTypos(text, p.motor.typo_rate, this.rng);
+          typed = t.typed;
+          if (p.senses.vision === "screen-reader" && ref) {
+            if (!(await this.page.focus(ref))) {
+              result = "error";
+              message = "You can't get into that field with the keyboard.";
+              this.finding("not-focusable", "high", `The field "${collectText(node!) || ref}" cannot receive keyboard focus.`, this.target(node, ref), `${this.pathKey()}|${ref}`);
+              break;
+            }
+            await this.page.type(undefined, t.typed, TYPING_DELAY[p.motor.typing], opts.replace);
+          } else {
+            await this.page.type(ref, t.typed, TYPING_DELAY[p.motor.typing], opts.replace);
+          }
+          message = t.typos > 0 ? `Your fingers slipped: you typed "${t.typed}". Fixing it costs actions, like for a real person.` : "";
+          break;
+        }
+        case "press": {
+          const key = rest[0];
+          if (!key) throw new UserError("`press` needs a key, e.g. `press Tab`, `press Enter`, `press Shift+Tab`.");
+          await this.page.press(key);
+          if (key === "Tab" || key === "Shift+Tab") await this.trackFocus();
+          break;
+        }
+        case "select": {
+          if (!ref || rest.length === 0) throw new UserError("`select` needs a ref and an option, e.g. `select e7 Large`.");
+          await this.page.select(ref, rest.join(" "));
+          break;
+        }
+        case "check":
+          if (!ref) throw new UserError("`check` needs a ref.");
+          await this.page.check(ref);
+          break;
+        case "scroll": {
+          const dir = (rest[0] ?? "down").toLowerCase();
+          if (dir !== "down" && dir !== "up") throw new UserError("`scroll` takes `down` or `up`.");
+          if (effectiveInput(p) === "keyboard") await this.page.press(dir === "down" ? "PageDown" : "PageUp");
+          else await this.page.scroll((dir === "down" ? 1 : -1) * Math.round(resolveDevice(p).viewport.height * 0.8));
+          break;
+        }
+        case "back":
+          await this.page.back();
+          break;
+        case "goto": {
+          const target = rest[0];
+          if (!target) throw new UserError("`goto` needs a URL or path.");
+          const url = new URL(target, this.page.url()).toString();
+          if (!navigationAllowed(this.run, url)) throw new UserError(`${url} is outside this run's allowlist.`);
+          await this.page.goto(url);
+          break;
+        }
+        case "wait": {
+          const ms = Math.min(Math.max(Number(rest[0] ?? 2000) || 2000, 100), 15_000);
+          await this.page.wait(ms);
+          break;
+        }
+        case "activate": {
+          if (!ref || !node) throw new UserError("`activate` needs the ref of a control from your latest look, e.g. `activate e12`.");
+          if (!(await this.page.focus(ref))) {
+            result = "error";
+            message = "Your screen reader finds it, but it never gets keyboard focus, so pressing Enter does nothing.";
+            this.finding("not-focusable", "high", `"${collectText(node) || node.role}" is exposed as a ${node.role} but cannot receive keyboard focus.`, this.target(node), `${this.pathKey()}|${ref}`);
+            break;
+          }
+          const space = node.role === "checkbox" || node.role === "radio" || node.role === "switch";
+          await this.page.press(space ? "Space" : "Enter");
+          break;
+        }
+      }
+    } catch (err) {
+      if (err instanceof UserError) throw err;
+      const msg = (err as Error).message;
+      if (/intercepts pointer events/.test(msg)) {
+        result = "blocked";
+        message = "Something is covering it; your click hit something else.";
+        this.finding("blocked-by-overlay", "high", `"${node ? collectText(node) || node.role : ref}" is covered by another element and cannot be clicked.`, this.target(node, ref), `${this.pathKey()}|${ref}`);
+      } else if (/Timeout/i.test(msg)) {
+        result = "error";
+        message = "Nothing happened: it did not respond.";
+      } else {
+        result = "error";
+        message = msg.split("\n")[0] ?? "It did not work.";
+      }
+    }
+
+    this.meta.steps++;
+    const waited = await this.page.settle();
+    if (waited >= SLOW_LOAD_MS) {
+      this.finding("slow-load", "medium", `The page took ${formatDuration(waited)} to settle after "${action}" on ${p.device.network}.`, undefined, this.pathKey());
+    }
+    this.trace.write({
+      type: "act",
+      t: this.elapsed(),
+      step: this.meta.steps,
+      action,
+      args,
+      thought,
+      target: this.target(node, ref),
+      result,
+      message: message || undefined,
+      shot,
+      urlBefore,
+      urlAfter: this.page.url(),
+      typed,
+    });
+    this.trace.writeMeta(this.meta);
+
+    const after = budgetState(p, this.meta.steps, this.elapsed());
+    const resultLine = `result: ${result}${message ? ` — ${message}` : ""}`;
+    const observation = await this.observeInner();
+    if (after.exhausted) {
+      return `${resultLine}\n${observation}\n\n⚠ This was your last action: you ${after.reason}. Describe how you feel, then end with \`labrats end ${this.id} --outcome gave_up --reason "..."\` (or success if you made it).`;
+    }
+    return `${resultLine}\n${observation}`;
+  }
+
+  private async trackFocus(): Promise<void> {
+    const f = await this.page.focusInfo();
+    if (!f) return;
+    if (!f.indicatorVisible) {
+      this.finding("focus-invisible", "medium", `Keyboard focus on ${f.description} has no visible outline.`, undefined, `${this.pathKey()}|${f.key}`);
+    }
+    this.tabHistory.push(f.key);
+    if (this.tabHistory.length > 12) this.tabHistory.shift();
+    const recent = this.tabHistory.slice(-8);
+    if (recent.length === 8 && new Set(recent).size <= 3) {
+      this.finding("keyboard-trap", "high", `Tab keeps cycling between ${new Set(recent).size} element(s) (around ${f.description}); keyboard users cannot get out.`, undefined, this.pathKey());
+    }
+  }
+
+  note(thought: string): Promise<string> {
+    return this.exclusive(async () => {
+      if (this.ended) throw new UserError(`Session ${this.id} has ended.`);
+      this.trace.write({ type: "note", t: this.elapsed(), step: this.meta.steps, thought });
+      return "noted";
+    });
+  }
+
+  end(outcome: Outcome, reason: string): Promise<string> {
+    return this.exclusive(async () => {
+      if (this.ended) return `Session ${this.id} had already ended.`;
+      await this.finish(outcome, reason);
+      return `${this.header("Session ended")}\noutcome: ${outcome} after ${this.meta.steps} actions in ${formatDuration(this.elapsed())}.`;
+    });
+  }
+
+  get isEnded(): boolean {
+    return this.ended;
+  }
+
+  private async finish(outcome: Outcome, reason: string): Promise<void> {
+    this.ended = true;
+    if (outcome !== "success" && this.last) {
+      this.trace.write({ type: "note", t: this.elapsed(), step: this.meta.steps, thought: `[labrats] last page: ${this.page.url()}` });
+    }
+    this.collectPageEvents();
+    this.trace.write({ type: "end", t: this.elapsed(), step: this.meta.steps, outcome, reason });
+    this.meta.outcome = outcome;
+    this.meta.reason = reason;
+    this.meta.endedAt = new Date().toISOString();
+    this.trace.writeMeta(this.meta);
+    await this.page.close(this.run.video ? join(this.dir, "video.webm") : undefined);
+  }
+}

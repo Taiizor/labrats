@@ -1,0 +1,160 @@
+import { describe, expect, test } from "bun:test";
+import {
+  applyTypos,
+  budgetState,
+  checkAction,
+  labelIsUnclear,
+  mergeFakeControls,
+  missesTarget,
+  normalizeSnapshot,
+  renderSnapshot,
+  type SNode,
+} from "../src/constraints.ts";
+import { getPersona, PersonaSchema } from "../src/persona.ts";
+import { seededRng } from "../src/util.ts";
+
+const vp = { width: 800, height: 600 };
+const box = (x: number, y: number, width = 100, height = 30) => ({ x, y, width, height });
+
+const page = (): SNode[] => [
+  {
+    role: "generic",
+    box: box(0, 0, 800, 2000),
+    children: [
+      { role: "heading", name: "Shop", level: 1, box: box(10, 10) },
+      { role: "button", name: "0", ref: "e2", box: box(700, 10, 30, 30) },
+      { role: "link", ref: "e3", box: box(10, 60), children: [{ role: "strong", text: "Blue Teapot" }] },
+      { role: "generic", ref: "e4", cursor: "pointer", text: "Add to cart", box: box(10, 120) },
+      { role: "button", name: "Pay", ref: "e5", box: box(10, 1500) },
+    ],
+  },
+];
+
+const persona = (over: Record<string, unknown> = {}) =>
+  PersonaSchema.parse({ id: "t", name: "T", bio: "test", ...over });
+
+describe("renderSnapshot", () => {
+  test("screen mode hides what is below the fold and lists clickable divs", () => {
+    const r = renderSnapshot(page(), { mode: "screen", viewport: vp });
+    expect(r.text).toContain('link "Blue Teapot" [e3]');
+    expect(r.text).toContain('clickable "Add to cart" [e4]');
+    expect(r.text).not.toContain("Pay");
+    expect(r.text).toContain("↓ 1 more item(s) below");
+    expect(r.refs.has("e5")).toBe(false);
+    expect(r.refs.has("e4")).toBe(true);
+  });
+
+  test("screen-reader mode reads everything but cannot target fake controls", () => {
+    const r = renderSnapshot(page(), { mode: "screen-reader", viewport: vp });
+    expect(r.text).toContain('button "Pay" [e5]');
+    expect(r.text).toContain('text: "Add to cart"');
+    expect(r.refs.has("e4")).toBe(false);
+    expect(r.fakeControls).toHaveLength(1);
+  });
+
+  test("controls labelled only with a number are reported as unlabelled", () => {
+    const r = renderSnapshot(page(), { mode: "screen", viewport: vp });
+    expect(r.unlabeled.map((n) => n.ref)).toEqual(["e2"]);
+    expect(labelIsUnclear("0")).toBe(true);
+    expect(labelIsUnclear("Cart")).toBe(false);
+  });
+
+  test("reading budget truncates and drops unread refs", () => {
+    const r = renderSnapshot(page(), { mode: "screen-reader", viewport: vp, readingChars: 60 });
+    expect(r.truncated).toBe(true);
+    expect(r.text).toContain("you stop reading here");
+    expect(r.refs.has("e5")).toBe(false);
+  });
+
+  test("text fields show their typed value separately from their label", () => {
+    const nodes: SNode[] = [
+      { role: "textbox", name: "Full name", ref: "e1", text: "Ayse", box: box(0, 0) },
+      { role: "textbox", placeholder: "Email", ref: "e2", text: "a@b.co", box: box(0, 40) },
+      { role: "textbox", placeholder: "Phone", ref: "e3", box: box(0, 80) },
+    ];
+    const r = renderSnapshot(nodes, { mode: "screen", viewport: vp });
+    expect(r.text).toContain('textbox "Full name" value "Ayse" [e1]');
+    expect(r.text).toContain('textbox placeholder "Email" value "a@b.co" [e2]');
+    expect(r.text).toContain('textbox placeholder "Phone" (empty) [e3]');
+  });
+
+  test("bare strings from Playwright become text nodes", () => {
+    const nodes = normalizeSnapshot([{ role: "paragraph", children: [{ role: "checkbox", ref: "e1" }, "Send me news"] }]);
+    const r = renderSnapshot(nodes, { mode: "screen-reader", viewport: vp });
+    expect(r.text).toContain('text: "Send me news"');
+    expect(r.text).not.toContain("undefined");
+  });
+});
+
+describe("mergeFakeControls", () => {
+  test("re-inserts a clickable div that the snapshot folded into its parent", () => {
+    const nodes: SNode[] = [{ role: "generic", ref: "e7", text: "Add to cart", box: box(0, 500, 900, 40) }];
+    mergeFakeControls(nodes, [{ id: "c1", text: "Add to cart", box: box(0, 505, 120, 30) }]);
+    const r = renderSnapshot(nodes, { mode: "screen", viewport: { width: 1000, height: 800 } });
+    expect(r.text).toContain('clickable "Add to cart" [c1]');
+  });
+
+  test("does not duplicate a clickable node the snapshot already shows", () => {
+    const nodes = page();
+    mergeFakeControls(nodes, [{ id: "c1", text: "Add to cart", box: box(10, 120) }]);
+    const r = renderSnapshot(nodes, { mode: "screen", viewport: vp });
+    expect(r.text.match(/Add to cart/g)).toHaveLength(1);
+  });
+});
+
+describe("checkAction", () => {
+  const button: SNode = { role: "button", name: "Pay", ref: "e1" };
+  const fake: SNode = { role: "generic", ref: "e2", cursor: "pointer", text: "Add" };
+
+  test("keyboard users cannot click", () => {
+    const r = checkAction(getPersona("keyboard-only"), "click", button, true);
+    expect(r.ok).toBe(false);
+  });
+
+  test("keyboard users type into the focused element only", () => {
+    expect(checkAction(getPersona("keyboard-only"), "type", undefined, false).ok).toBe(true);
+    expect(checkAction(getPersona("keyboard-only"), "type", button, true).ok).toBe(false);
+  });
+
+  test("screen-reader users activate real controls but not fake ones", () => {
+    const sr = getPersona("screen-reader");
+    expect(checkAction(sr, "activate", button, true).ok).toBe(true);
+    const r = checkAction(sr, "activate", fake, true);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.finding).toBe("not-a-control");
+  });
+
+  test("touch has no hover, and click becomes tap", () => {
+    const teen = getPersona("impatient-teen");
+    expect(checkAction(teen, "hover", button, true).ok).toBe(false);
+    const r = checkAction(teen, "click", button, true);
+    expect(r.ok && r.action).toBe("tap");
+  });
+
+  test("activate is only for screen readers", () => {
+    expect(checkAction(persona(), "activate", button, true).ok).toBe(false);
+  });
+});
+
+describe("motor and patience", () => {
+  test("typos are deterministic for a seed", () => {
+    const a = applyTypos("hello world", 0.3, seededRng("s"));
+    const b = applyTypos("hello world", 0.3, seededRng("s"));
+    expect(a).toEqual(b);
+    expect(a.typos).toBeGreaterThan(0);
+    expect(applyTypos("hello", 0, seededRng("s")).typed).toBe("hello");
+  });
+
+  test("only small targets can be missed", () => {
+    expect(missesTarget(box(0, 0, 100, 40), 1, seededRng("x"))).toBe(false);
+    expect(missesTarget(box(0, 0, 14, 14), 1, seededRng("x"))).toBe(true);
+    expect(missesTarget(box(0, 0, 14, 14), 0, seededRng("x"))).toBe(false);
+  });
+
+  test("budget runs out on steps or time", () => {
+    const p = persona({ budget: { max_steps: 3, max_minutes: 1 } });
+    expect(budgetState(p, 2, 1000).exhausted).toBe(false);
+    expect(budgetState(p, 3, 1000).exhausted).toBe(true);
+    expect(budgetState(p, 0, 61_000).exhausted).toBe(true);
+  });
+});

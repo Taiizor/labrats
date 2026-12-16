@@ -1,0 +1,78 @@
+import { afterAll, describe, expect, test } from "bun:test";
+import { createHmac, randomBytes } from "node:crypto";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { BridgeClient } from "../src/driver/bridge.ts";
+
+const hmac = (key: Buffer, msg: string) => createHmac("sha256", key).update(msg).digest("hex");
+
+/** A fake browser-mcp primary implementing the script-client v2 handshake from docs/bridge-protocol.md. */
+function fakePrimary(opts: { honest: boolean }) {
+  const home = mkdtempSync(join(tmpdir(), "labrats-bridge-"));
+  const key = randomBytes(32);
+  const received: unknown[] = [];
+  type WsData = { nc: string; np: string; authed: boolean };
+  const server = Bun.serve<WsData>({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch(req, srv) {
+      if (req.headers.get("origin")) return new Response("no web pages", { status: 403 });
+      return srv.upgrade(req, { data: { nc: "", np: "", authed: false } }) ? undefined : new Response("upgrade", { status: 400 });
+    },
+    websocket: {
+      message(ws, raw) {
+        const msg = JSON.parse(String(raw));
+        const d = ws.data;
+        const port = server.port;
+        if (msg.type === "auth" && msg.v === 2) {
+          d.nc = msg.nonce;
+          d.np = randomBytes(32).toString("hex");
+          const proofKey = opts.honest ? key : randomBytes(32);
+          ws.send(JSON.stringify({ type: "auth_challenge", nonce: d.np, proof: hmac(proofKey, `browser-mcp/client|server|${port}|${d.nc}|${d.np}`) }));
+        } else if (msg.type === "auth_proof") {
+          if (msg.proof === hmac(key, `browser-mcp/client|client|${port}|${d.np}|${d.nc}`)) {
+            d.authed = true;
+            ws.send(JSON.stringify({ type: "auth_ok", pid: 1 }));
+          } else ws.close(4001, "auth-required");
+        } else if (d.authed && typeof msg.id === "string") {
+          received.push(msg);
+          if (msg.action === "tab_create") ws.send(JSON.stringify({ id: msg.id, ok: true, result: { id: 42 } }));
+          else ws.send(JSON.stringify({ id: msg.id, ok: false, error: "Permission disabled in extension: " + msg.action }));
+        }
+      },
+    },
+  });
+  writeFileSync(join(home, `bridge-${server.port}.token`), key.toString("hex"));
+  return { server, home, received, port: server.port };
+}
+
+describe("browser-mcp bridge client", () => {
+  const servers: { stop: () => void }[] = [];
+  afterAll(() => servers.forEach((s) => s.stop()));
+
+  test("authenticates with mutual HMAC and relays commands", async () => {
+    const p = fakePrimary({ honest: true });
+    servers.push(p.server);
+    const c = new BridgeClient({ port: p.port, home: p.home });
+    await c.connect();
+    const tab = await c.send<{ id: number }>("tab_create", { url: "about:blank" });
+    expect(tab.id).toBe(42);
+    await expect(c.send("js_evaluate", { expression: "1" }, 42)).rejects.toThrow(/Permission disabled/);
+    expect(p.received[0]).toMatchObject({ action: "tab_create", launch: { auto: false } });
+    c.close();
+  });
+
+  test("refuses a process that cannot prove it holds the token", async () => {
+    const p = fakePrimary({ honest: false });
+    servers.push(p.server);
+    const c = new BridgeClient({ port: p.port, home: p.home });
+    await expect(c.connect()).rejects.toThrow(/not the browser-mcp bridge/);
+    expect(p.received).toHaveLength(0);
+  });
+
+  test("explains a missing bridge", async () => {
+    const c = new BridgeClient({ port: 1, home: mkdtempSync(join(tmpdir(), "labrats-none-")) });
+    await expect(c.connect()).rejects.toThrow(/No browser-mcp bridge/);
+  });
+});

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teapot & Co.</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Trap: a heavy, render-blocking bundle. Slow-3G rats stare at a blank page. -->
+  <script src="vendor.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="#/">Teapot&nbsp;&amp;&nbsp;Co.</a>
+    <!-- Trap: icon-only cart button with no accessible name. -->
+    <button class="cart-btn" id="cart-btn" onclick="location.hash='#/cart'">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM5.2 4l.6 3H21l-2 8H7.6L5 2H1v2h4.2Z"/></svg>
+      <span class="badge" id="cart-count">0</span>
+    </button>
+  </header>
+  <main id="app"></main>
+
+  <!-- Trap: promo modal with a 14px close "button" that is a div, and no Escape handling. -->
+  <div class="modal-backdrop" id="promo" hidden>
+    <div class="modal">
+      <div class="close" onclick="closePromo()">×</div>
+      <h2>Wait! 10% off your first order</h2>
+      <p>Join 40,000 tea lovers. Enter your email to unlock exclusive steeping tips, seasonal blends and member-only prices.</p>
+      <input type="email" placeholder="you@example.com">
+      <button class="primary" onclick="closePromo()">Unlock my discount</button>
+      <a href="#/" class="faint" onclick="closePromo()">no thanks, I prefer paying full price</a>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

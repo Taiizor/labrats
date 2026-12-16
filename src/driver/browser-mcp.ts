@@ -1,0 +1,244 @@
+import { writeFileSync } from "node:fs";
+import { COLOR_MATRICES, type FakeControl, NETWORK_PRESETS, type SNode } from "../constraints.ts";
+import { resolveDevice, type Persona } from "../persona.ts";
+import type { RunMeta } from "../trace.ts";
+import { UserError } from "../util.ts";
+import { BridgeClient, type BridgeOptions } from "./bridge.ts";
+import { DOM_SNAPSHOT_SCRIPT, FOCUS_INFO_SCRIPT } from "./page-scripts.ts";
+import {
+  type Driver,
+  type DriverPage,
+  FAKE_CONTROLS_SCRIPT,
+  type FocusInfo,
+  isLocalHost,
+  navigationAllowed,
+} from "./types.ts";
+
+/**
+ * Drives the user's own browser through browser-mcp (https://github.com/Taiizor/browser-mcp): real
+ * profile, real logins. Each rat gets its own tab. The accessibility tree is approximated from the DOM,
+ * and requests cannot be intercepted, so state-changing requests are not blocked: labrats refuses to
+ * start on a non-local host unless the run was created with --allow-submit.
+ */
+export class BrowserMcpDriver implements Driver {
+  readonly name = "browser-mcp";
+  private client: Promise<BridgeClient> | undefined;
+
+  constructor(private readonly opts: BridgeOptions = {}) {}
+
+  private bridge(): Promise<BridgeClient> {
+    if (!this.client) {
+      const c = new BridgeClient(this.opts);
+      this.client = c.connect().then(() => c);
+      this.client.catch(() => {
+        this.client = undefined;
+      });
+    }
+    return this.client;
+  }
+
+  async newPage(persona: Persona, run: RunMeta, _dir: string): Promise<DriverPage> {
+    const host = new URL(run.url).hostname;
+    if (!isLocalHost(host) && !run.allowSubmit) {
+      throw new UserError(
+        "The browser-mcp driver uses your real browser and cannot block form submissions. For a non-local site, create the run with --allow-submit to confirm that the rats may submit forms there.",
+      );
+    }
+    const bridge = await this.bridge();
+    const created = await bridge.send<{ id: number }>("tab_create", { url: "about:blank", active: true });
+    const page = new BmcpPage(bridge, created.id, run, persona);
+    await page.init();
+    return page;
+  }
+
+  async shutdown(): Promise<void> {
+    if (this.client) (await this.client.catch(() => undefined))?.close();
+    this.client = undefined;
+  }
+}
+
+class BmcpPage implements DriverPage {
+  private currentUrl = "about:blank";
+  private blocked: string[] = [];
+
+  constructor(
+    private readonly bridge: BridgeClient,
+    private readonly tabId: number,
+    private readonly run: RunMeta,
+    private readonly persona: Persona,
+  ) {}
+
+  private send<T>(action: string, payload: Record<string, unknown> = {}, timeoutMs?: number): Promise<T> {
+    return this.bridge.send<T>(action, payload, this.tabId, timeoutMs);
+  }
+
+  private async js<T>(expression: string): Promise<T> {
+    const r = await this.send<{ value: T }>("js_evaluate", { expression, awaitPromise: true });
+    return r.value;
+  }
+
+  async init(): Promise<void> {
+    const d = resolveDevice(this.persona);
+    await this.send("emulation_viewport", {
+      width: d.viewport.width,
+      height: d.viewport.height,
+      deviceScaleFactor: d.deviceScaleFactor,
+      mobile: d.isMobile,
+      touch: d.hasTouch,
+    });
+    const net = NETWORK_PRESETS[this.persona.device.network];
+    if (net) await this.send("network_throttle", { profile: "custom", ...net });
+    if (this.persona.device.cpu > 1) await this.send("emulation_cpu", { rate: this.persona.device.cpu });
+  }
+
+  /** browser-mcp has no init scripts: re-apply the persona's eyes after every navigation. */
+  private async applyVision(): Promise<void> {
+    const cv = this.persona.senses.color_vision;
+    const blur = this.persona.senses.blur;
+    if (cv === "normal" && blur === 0) return;
+    const filters = [cv !== "normal" ? "url(#labrats-cv)" : "", blur > 0 ? `blur(${blur}px)` : ""].filter(Boolean).join(" ");
+    const matrix = cv !== "normal" ? COLOR_MATRICES[cv] : "";
+    await this.js(`(() => {
+      if (document.getElementById("labrats-vision")) return true;
+      const style = document.createElement("style");
+      style.id = "labrats-vision";
+      style.textContent = "html { filter: ${filters} !important; }";
+      document.documentElement.appendChild(style);
+      ${matrix ? `const h = document.createElement("div"); h.setAttribute("aria-hidden","true"); h.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0"><filter id="labrats-cv"><feColorMatrix type="matrix" values="${matrix}"/></filter></svg>'; document.body.appendChild(h);` : ""}
+      return true;
+    })()`).catch(() => undefined);
+  }
+
+  drainErrors() {
+    return [];
+  }
+
+  drainBlocked() {
+    const b = this.blocked;
+    this.blocked = [];
+    return b;
+  }
+
+  url(): string {
+    return this.currentUrl;
+  }
+
+  async title(): Promise<string> {
+    return this.js<string>("document.title").catch(() => "");
+  }
+
+  async snapshot(): Promise<SNode[]> {
+    return this.js<SNode[]>(DOM_SNAPSHOT_SCRIPT).catch(() => []);
+  }
+
+  async fakeControls(): Promise<FakeControl[]> {
+    return this.js<FakeControl[]>(FAKE_CONTROLS_SCRIPT).catch(() => []);
+  }
+
+  async screenshot(path: string): Promise<void> {
+    const r = await this.send<{ dataUrl?: string }>("page_screenshot", {}).catch(() => undefined);
+    const data = r?.dataUrl?.replace(/^data:image\/png;base64,/, "");
+    if (data) writeFileSync(path, Buffer.from(data, "base64"));
+  }
+
+  private sel(ref: string): string {
+    return `[data-labrats-ref="${ref}"]`;
+  }
+
+  async goto(url: string): Promise<void> {
+    await this.send("tab_navigate", { url });
+  }
+
+  async back(): Promise<void> {
+    await this.send("tab_back");
+  }
+
+  async click(ref: string): Promise<void> {
+    await this.send("dom_click", { selector: this.sel(ref) });
+  }
+
+  async tap(ref: string): Promise<void> {
+    await this.click(ref);
+  }
+
+  async clickAt(x: number, y: number): Promise<void> {
+    await this.js(`(() => { const el = document.elementFromPoint(${x}, ${y}); if (el) el.click(); return !!el; })()`);
+  }
+
+  async hover(ref: string): Promise<void> {
+    await this.send("dom_hover", { selector: this.sel(ref) });
+  }
+
+  async type(ref: string | undefined, text: string, delayMs: number, replace = false): Promise<void> {
+    let selector = ref ? this.sel(ref) : undefined;
+    if (!selector) {
+      const tagged = await this.js<boolean>(
+        `(() => { const el = document.activeElement; if (!el || el === document.body) return false; el.setAttribute("data-labrats-ref", "focused"); return true; })()`,
+      );
+      if (!tagged) throw new UserError("Nothing has keyboard focus, so the text went nowhere.");
+      selector = '[data-labrats-ref="focused"]';
+    } else {
+      await this.click(ref!);
+    }
+    await this.send("dom_type", { selector, text, delayMs, clearFirst: replace }, 60_000);
+  }
+
+  async press(key: string): Promise<void> {
+    await this.send("keyboard_press", { key });
+  }
+
+  async select(ref: string, option: string): Promise<void> {
+    await this.send("dom_select", { selector: this.sel(ref), value: option });
+  }
+
+  async check(ref: string): Promise<void> {
+    await this.click(ref);
+  }
+
+  async focus(ref: string): Promise<boolean> {
+    await this.send("dom_focus", { selector: this.sel(ref) });
+    return this.js<boolean>(
+      `(() => { const el = document.querySelector(${JSON.stringify(this.sel(ref))}); return !!el && (el === document.activeElement || el.contains(document.activeElement)); })()`,
+    );
+  }
+
+  async scroll(deltaY: number): Promise<void> {
+    await this.send("dom_scroll", { direction: deltaY >= 0 ? "down" : "up", pixels: Math.abs(Math.round(deltaY)) });
+  }
+
+  async wait(ms: number): Promise<void> {
+    await new Promise((r) => setTimeout(r, ms));
+  }
+
+  async settle(): Promise<number> {
+    const start = Date.now();
+    const deadline = start + 8000;
+    while (Date.now() < deadline) {
+      const state = await this.js<{ ready: string; url: string }>("({ ready: document.readyState, url: location.href })").catch(() => undefined);
+      if (state) {
+        this.currentUrl = state.url;
+        if (state.ready === "complete") break;
+      }
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    if (!navigationAllowed(this.run, this.currentUrl)) {
+      this.blocked.push(this.currentUrl);
+      await this.back().catch(() => undefined);
+      const back = await this.js<string>("location.href").catch(() => undefined);
+      if (back) this.currentUrl = back;
+    }
+    await this.applyVision();
+    await new Promise((r) => setTimeout(r, 300));
+    return Date.now() - start;
+  }
+
+  async focusInfo(): Promise<FocusInfo | null> {
+    return this.js<FocusInfo | null>(FOCUS_INFO_SCRIPT).catch(() => null);
+  }
+
+  async close(): Promise<string | undefined> {
+    await this.send("network_throttle", { profile: "online" }).catch(() => undefined);
+    await this.send("tab_close").catch(() => undefined);
+    return undefined;
+  }
+}
