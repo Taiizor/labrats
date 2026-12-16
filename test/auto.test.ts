@@ -77,7 +77,7 @@ beforeAll(async () => {
       requests.push({ headers: req.headers, body });
       const seen = lastPerception(body);
       const turn = body.messages.filter((m) => m.role === "assistant").length;
-      if (body.system.includes("Elif")) {
+      if (body.system.includes("Artemisia")) {
         // A careful buyer: look, dismiss the popup, open the teapot, add it, done.
         if (turn === 0) return reply([call("observe", {})], "tool_use");
         if (turn === 1) return reply([act("click", ref(seen, /no thanks/), null, "Close this popup.")], "tool_use");
@@ -85,7 +85,7 @@ beforeAll(async () => {
         if (turn === 3) return reply([act("click", ref(seen, /clickable "Add to cart"/), null, "Add it.")], "tool_use");
         return reply([call("end", { outcome: "success", reason: "It is in my basket." })], "tool_use");
       }
-      if (body.system.includes("Selin")) {
+      if (body.system.includes("Leonardo")) {
         // Talks instead of acting once (gets nudged), then gives up.
         if (turn === 0) return reply([act("press", null, "Tab", "Tabbing in.")], "tool_use");
         if (turn === 1) return reply([{ type: "text", text: "I am thinking about it." }], "end_turn");
@@ -142,10 +142,10 @@ describe("labrats auto", () => {
     expect(first.body.tools.every((t) => t.strict === true)).toBe(true);
 
     // Sighted rats get screenshots; the conversation grows append-only.
-    const buyer = requests.filter((r) => r.body.system.includes("Elif"));
+    const buyer = requests.filter((r) => r.body.system.includes("Artemisia"));
     expect(JSON.stringify(buyer.at(-1)!.body.messages)).toContain('"type":"image"');
     expect(buyer.at(-1)!.body.messages.length).toBe(9);
-    const kbd = requests.filter((r) => r.body.system.includes("Selin"));
+    const kbd = requests.filter((r) => r.body.system.includes("Leonardo"));
     expect(JSON.stringify(kbd.at(-1)!.body.messages)).toContain("Stay in the test");
 
     expect(existsSync(join(state, "runs", "auto-mock", "auto.json"))).toBe(true);

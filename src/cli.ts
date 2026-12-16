@@ -248,6 +248,8 @@ async function main(argv: string[]): Promise<void> {
     case "personas": {
       const all = loadPersonas(state);
       if (!sub || sub === "list") {
+        const idWidth = Math.max(...[...all.values()].map((p) => p.id.length)) + 1;
+        const nameWidth = Math.max(...[...all.values()].map((p) => p.name.length)) + 1;
         const rows = [...all.values()].map((p) => {
           const d = resolveDevice(p);
           const limits = [
@@ -260,7 +262,7 @@ async function main(argv: string[]): Promise<void> {
             p.motor.typo_rate > 0 ? "typos" : null,
             p.budget.max_steps <= 12 ? `${p.budget.max_steps} actions max` : null,
           ].filter(Boolean);
-          return `${p.emoji} ${p.id.padEnd(16)} ${p.name.padEnd(28)} ${p.device.type} ${d.window.width}x${d.window.height}${limits.length ? ` · ${limits.join(", ")}` : ""}${p.source === "project" ? "  [project]" : ""}`;
+          return `${p.emoji} ${p.id.padEnd(idWidth)} ${p.name.padEnd(nameWidth)} ${p.device.type} ${d.window.width}x${d.window.height}${limits.length ? ` · ${limits.join(", ")}` : ""}${p.source === "project" ? "  [project]" : ""}`;
         });
         out(json, rows.join("\n"), [...all.values()]);
         return;

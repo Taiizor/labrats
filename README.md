@@ -51,19 +51,19 @@ seeds, through again. `labrats compare` shows what changed:
 ```text
 Before: 2/5 made it · After: 5/5 made it
 
-| Rat                          | Before       | After      |    |
-|------------------------------|--------------|------------|----|
-| 👵 Ayşe, 72                  | 🏳️ gave up   | ✅ made it | ⬆️ |
-| 🦯 Mehmet, 38 (blind)        | ✅ made it   | ✅ made it |    |
-| 📱 Deniz, 16                 | 🏳️ gave up   | ✅ made it | ⬆️ |
-| ⌨️ Selin, 33 (keyboard only) | 🪤 got stuck | ✅ made it | ⬆️ |
-| 🎨 Can, 29 (deuteranopia)    | ✅ made it   | ✅ made it |    |
+| Rat                              | Before       | After      |    |
+|----------------------------------|--------------|------------|----|
+| 👵 Sofonisba, 72                 | 🏳️ gave up   | ✅ made it | ⬆️ |
+| 🦯 Donatello, 38 (blind)         | ✅ made it   | ✅ made it |    |
+| 📱 Raphael, 16                   | 🏳️ gave up   | ✅ made it | ⬆️ |
+| ⌨️ Leonardo, 33 (keyboard only)  | 🪤 got stuck | ✅ made it | ⬆️ |
+| 🎨 Botticelli, 29 (deuteranopia) | ✅ made it   | ✅ made it |    |
 
 Resolved (12) · Still there (1) · New (0)
 ```
 
-The one still there is real: on the fixed checkout, Ayşe noticed it never asks for an address, and Deniz
-asked why it wants a phone number.
+The one still there is real: on the fixed checkout, Sofonisba noticed it never asks for an address, and
+Raphael asked why it wants a phone number.
 
 The fixed shop ships with labrats (`npx labrats demo --fixed`). To see what each fix took, diff
 [`examples/demo-shop`](examples/demo-shop) against [`examples/demo-shop-fixed`](examples/demo-shop-fixed).
@@ -194,22 +194,22 @@ with [browser-mcp](docs/browser-mcp.md) (experimental).
 
 ## The rats
 
-`npx labrats personas list`
+`npx labrats personas list`. Like four famous turtles, the rats are named after Renaissance artists.
 
 | | id | who | limits |
 |---|---|---|---|
-| 👵 | `grandma` | Ayşe, 72 | 150% zoom, unsteady hand, typos, jargon confuses her |
-| 📱 | `impatient-teen` | Deniz, 16 | phone, touch, 4G, 12 actions, skims |
-| 🦯 | `screen-reader` | Mehmet, 38, blind | accessibility tree only, keyboard |
-| 🔍 | `low-vision` | Gül, 64 | 200% zoom, blur |
-| 🎨 | `colorblind` | Can, 29 | deuteranopia |
-| 🐌 | `slow-3g` | Fatma, 45 | phone, slow 3G, 4× slower CPU |
-| 🌏 | `non-native` | Yuki, 31 | basic English, typos |
-| ⚡ | `power-user` | Elif, 27 | fast, expects shortcuts |
-| 🧐 | `skeptical-buyer` | Burak, 41 | wants totals, fees and trust signals |
-| 👀 | `skimmer` | Ali, 35 | reads 700 characters per screen, 15 actions |
-| ⌨️ | `keyboard-only` | Selin, 33 | no mouse |
-| 🤲 | `shaky-hands` | Hasan, 78 | tablet, tremor, typos |
+| 👵 | `grandma` | Sofonisba, 72 | 150% zoom, unsteady hand, typos, jargon confuses her |
+| 📱 | `impatient-teen` | Raphael, 16 | phone, touch, 4G, 12 actions, skims |
+| 🦯 | `screen-reader` | Donatello, 38, blind | accessibility tree only, keyboard |
+| 🔍 | `low-vision` | Titian, 64 | 200% zoom, blur |
+| 🎨 | `colorblind` | Botticelli, 29 | deuteranopia |
+| 🐌 | `slow-3g` | Giotto, 45 | phone, slow 3G, 4× slower CPU |
+| 🌏 | `non-native` | Caravaggio, 31 | basic English, typos |
+| ⚡ | `power-user` | Artemisia, 27 | fast, expects shortcuts |
+| 🧐 | `skeptical-buyer` | Brunelleschi, 41 | wants totals, fees and trust signals |
+| 👀 | `skimmer` | Tintoretto, 35 | reads 700 characters per screen, 15 actions |
+| ⌨️ | `keyboard-only` | Leonardo, 33 | no mouse |
+| 🤲 | `shaky-hands` | Michelangelo, 78 | tablet, tremor, typos |
 
 ### Your own rats
 

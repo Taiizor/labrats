@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The built-in rats are named after Renaissance artists, like four famous turtles: Leonardo, Raphael,
+  Donatello, Michelangelo, Botticelli, Titian, Giotto, Caravaggio, Brunelleschi, Tintoretto, Sofonisba and
+  Artemisia. Persona ids (`grandma`, `screen-reader`, …) are unchanged.
+
 ### Added
 
 - A logo (a white lab rat whose tail ends in a mouse cursor) and a social preview image in
