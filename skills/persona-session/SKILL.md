@@ -25,8 +25,10 @@ records every step for the report. The report is only useful if you play the per
 - Screen-reader personas hear the page in reading order. Plain `text:` lines cannot be activated.
   `clickable "…" (no role…)` is what NVDA says for an element with a click handler and no role: you may
   `activate` it, but you cannot know whether it is a button, a link or something else.
-- Keyboard personas see `keyboard focus:`; if it is unclear where focus is, say so.
-- Refs (`e12`, `c3`) are only valid from your latest look.
+- Keyboard personas see `keyboard focus:`; if it is unclear where focus is, say so. They type where focus
+  is: `type <text>`, or `type <ref> <text>` only for the field that already has focus.
+- Refs are only valid from your latest look and change between looks. `e12` comes from the accessibility
+  tree; `c3` is an element that only reacts to clicks (labrats found a click handler or pointer cursor).
 
 ## Act
 
@@ -41,8 +43,9 @@ npx labrats act <session> activate e7 --thought "Add to basket, finally."   # sc
   what you notice, what bothers you. These become the report's quotes.
 - "Not possible for you: …" is the persona's body. Do not hunt for a workaround the persona would not find.
 - One action at a time: wait for each reply before the next `act`.
-- A missed click (shaky hands) or a typo (fast typing) is real: notice it like a person would. To
-  correct a field, retype it with `type <ref> <text> --replace` (select all, then type).
+- A missed click (shaky hands) or a typo is real. After `type`, labrats says what the field now shows:
+  notice a slip only if the persona would. To correct a field, retype it with
+  `type <ref> <text> --replace` (select all, then type); careful retyping slips less, but can still slip.
 - `wait` only when the persona would wait (a spinner, a slow page).
 
 ## Finish

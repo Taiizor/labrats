@@ -25,7 +25,11 @@ function closePromo() {
   if (promo.open) promo.close();
 }
 window.closePromo = closePromo;
-promo.addEventListener("close", () => sessionStorage.setItem("promoSeen", "1"));
+promo.addEventListener("close", () => {
+  sessionStorage.setItem("promoSeen", "1");
+  // Fixed: focus lands on the page's heading instead of nowhere.
+  if (document.activeElement === document.body) document.querySelector("#app h1")?.focus();
+});
 
 function addToCart(id) {
   cart.push(id);

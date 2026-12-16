@@ -124,11 +124,14 @@ function countMeaningful(node: SNode): number {
   return Math.max(n, 1);
 }
 
+const CHECKABLE_ROLES = new Set(["checkbox", "radio", "switch", "menuitemcheckbox", "menuitemradio"]);
+
 function flags(node: SNode, showFocus = true): string {
   const out: string[] = [];
   if (node.active && showFocus) out.push("focused");
   if (node.checked === true) out.push("checked");
-  if (node.checked === "mixed") out.push("partly checked");
+  else if (node.checked === "mixed") out.push("partly checked");
+  else if (CHECKABLE_ROLES.has(node.role)) out.push("not checked"); // what NVDA says; silence would be ambiguous
   if (node.disabled) out.push("disabled");
   if (node.expanded === true) out.push("expanded");
   if (node.expanded === false) out.push("collapsed");
@@ -444,7 +447,8 @@ export function checkAction(p: Persona, action: ActionName, target?: SNode, hasR
       if (sr && target && !TEXT_ENTRY_ROLES.has(target.role)) {
         return { ok: false, reason: "That is not a text field." };
       }
-      if (!sr && hasRef) {
+      // Typing into the field that already has focus is fine; aiming at another one would be a click.
+      if (!sr && hasRef && !target?.active) {
         return { ok: false, reason: "You can't click into a field. Move focus to it with Tab, then `type` without a ref." };
       }
     }

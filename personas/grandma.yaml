@@ -13,7 +13,7 @@ senses:
 motor:
   input: mouse
   typing: slow
-  typo_rate: 0.03
+  typo_rate: 0.02
   tremor: 0.35
 device:
   type: desktop

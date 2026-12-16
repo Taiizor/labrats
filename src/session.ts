@@ -68,6 +68,8 @@ export class Session {
   private readonly focusSeen = new Map<string, boolean>();
   /** The persona clock, in ms. Budgets use this, not the wall clock. */
   private personaMs = 0;
+  /** The last key pressed, to tell "focus left the page" from "focus was never in it". */
+  private lastKey: string | undefined;
   /** Lines this persona has already read: a second look costs a glance, not a re-read. */
   private readonly readLines = new Set<string>();
   private ended = false;
@@ -294,7 +296,9 @@ export class Session {
     ];
     if (keyboard) {
       const where = !focus
-        ? "(nothing has focus — press Tab to move into the page)"
+        ? this.lastKey === "Tab" || this.lastKey === "Shift+Tab"
+          ? "(focus went past the end of the page, into the browser's own controls — press Tab again to come back in)"
+          : "(nothing has focus — press Tab to move into the page)"
         : focusVisible
           ? focus.description
           : "somewhere on the page, but you can't see where: nothing is highlighted";
@@ -375,6 +379,7 @@ export class Session {
     let result: "ok" | "error" | "missed" | "blocked" = "ok";
     let message = "";
     let typed: string | undefined;
+    this.lastKey = undefined;
 
     try {
       switch (action) {
@@ -407,7 +412,8 @@ export class Session {
         case "type": {
           const text = rest.join(" ");
           if (!text) throw new UserError("`type` needs text, e.g. `type e5 blue teapot`.");
-          const t = applyTypos(text, p.motor.typo_rate, this.rng);
+          // Retyping a field on purpose (--replace) is done slowly and carefully: half the slips.
+          const t = applyTypos(text, opts.replace ? p.motor.typo_rate / 2 : p.motor.typo_rate, this.rng);
           typed = t.typed;
           if (p.senses.vision === "screen-reader" && ref) {
             if (!(await this.page.focus(ref))) {
@@ -420,13 +426,22 @@ export class Session {
           } else {
             await this.page.type(ref, t.typed, TYPING_DELAY[p.motor.typing], opts.replace);
           }
-          message = t.typos > 0 ? `Your fingers slipped: you typed "${t.typed}". Fixing it costs actions, like for a real person.` : "";
+          // Say what the field shows, typo or not: noticing a slip is up to the persona, as for a real person.
+          message = `The field now shows "${t.typed}".`;
           break;
         }
         case "press": {
           const key = rest[0];
+          if (ref) {
+            // `press e71 Space` would press Space wherever focus is, not on e71.
+            throw new UserError(
+              "`press` takes only a key and acts where keyboard focus is (e.g. `press Space`); it cannot aim at a ref. " +
+                "Move focus with Tab first, or use `check <ref>` for a checkbox, `click`/`tap` or (screen reader) `activate <ref>`.",
+            );
+          }
           if (!key) throw new UserError("`press` needs a key, e.g. `press Tab`, `press Enter`, `press Shift+Tab`.");
           await this.page.press(key);
+          this.lastKey = key;
           if (key === "Tab" || key === "Shift+Tab" || key === "Escape") await this.trackFocus(key);
           break;
         }
@@ -591,7 +606,12 @@ export class Session {
     return this.exclusive(async () => {
       if (this.ended) return `Session ${this.id} had already ended.`;
       await this.finish(outcome, reason);
-      return `${this.header("Session ended")}\noutcome: ${outcome} after ${this.meta.steps} actions, ${formatDuration(this.personaMs)} of persona time.`;
+      const found = this.seen.size;
+      return (
+        `${this.header("Session ended")}\noutcome: ${outcome} after ${this.meta.steps} actions, ${formatDuration(this.personaMs)} of persona time.\n` +
+        `labrats recorded ${found} finding${found === 1 ? "" : "s"} for this rat; your thoughts are in the trace. ` +
+        `When every rat is done: labrats report`
+      );
     });
   }
 

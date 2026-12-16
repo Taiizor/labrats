@@ -286,7 +286,15 @@ class PwPage implements DriverPage {
   }
 
   async dispatchClick(ref: string): Promise<void> {
-    await this.ref(ref).dispatchEvent("click");
+    // locator.dispatchEvent() can wait forever on an aria-ref selector; clicking from inside the page cannot.
+    await this.ref(ref).evaluate(
+      (el) => {
+        if (typeof (el as HTMLElement).click === "function") (el as HTMLElement).click();
+        else el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+      },
+      undefined,
+      { timeout: 5000 },
+    );
   }
 
   async clickAt(x: number, y: number): Promise<void> {

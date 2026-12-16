@@ -9,7 +9,7 @@ traits:
 motor:
   input: touch
   typing: slow
-  typo_rate: 0.08
+  typo_rate: 0.05
   tremor: 0.7
 device:
   type: tablet

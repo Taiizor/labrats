@@ -16,8 +16,9 @@ All notable changes to this project are documented here. The format follows
 - Findings: fake buttons (inline, React/Vue and real listeners, shadow DOM), unlabelled controls,
   invisible focus (pixel comparison), keyboard traps, small targets, overlays, low contrast, slow
   pages, console errors, pages where rats gave up.
-- Reports: HTML (optionally one self-contained file), Markdown, `findings.json`, captioned replay GIFs,
-  consistency across repeated runs, before/after comparison.
+- Reports: HTML (optionally one self-contained file), Markdown, `findings.json`, captioned replay GIFs
+  (the screen-reader rat's shows what it heard; the all-rats grid has title and outcome cards and a live
+  scoreboard), consistency across repeated runs, before/after comparison.
 - Agent skills: `user-test`, `persona-session`, `fix-friction`; installable for Claude Code and the
   shared `.agents/skills` folder.
 - Logins with Playwright storage state.

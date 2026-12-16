@@ -75,6 +75,17 @@ describe("demo shop, end to end", () => {
     await session.end("stuck", "test");
   }, 60_000);
 
+  test("a screen-reader rat can activate a clickable div that has an accessibility-tree ref", async () => {
+    const run = createRun({ url, task: "Buy the blue teapot", name: "e2e-sr-close", state });
+    const { session, text } = await Session.start(driver, { run, persona: getPersona("screen-reader"), path: "/#/product/blue-teapot", state });
+    const close = refOf(text, /clickable "×"/);
+    expect(close).toMatch(/^e\d+$/); // a ref from the accessibility tree, not one of labrats' own c-refs
+    const t = await session.act("activate", [close], "Close it.");
+    expect(t).toContain("result: ok");
+    expect(t).not.toContain('"Wait! 10% off your first order"');
+    await session.end("stuck", "test");
+  }, 60_000);
+
   test("a screen-reader rat hears a div with a click handler as 'clickable' (like NVDA) and gets no screenshots", async () => {
     const run = createRun({ url, task: "Buy the blue teapot", name: "e2e-sr", state });
     const { session, text } = await Session.start(driver, { run, persona: getPersona("screen-reader"), path: "/#/product/blue-teapot", state });
@@ -303,13 +314,19 @@ describe("the fixed demo shop (labrats demo --fixed)", () => {
   test("a keyboard rat sees focus, closes the promo with Escape and reaches Add to basket", async () => {
     const run = createRun({ url: fixedUrl, task: "Buy the blue teapot", name: "e2e-fixed-kbd", state });
     const { session } = await Session.start(driver, { run, persona: getPersona("keyboard-only"), state });
-    await session.act("press", ["Escape"], "Close the popup.");
-    for (let i = 0; i < 4; i++) await session.act("press", ["Tab"], "tab");
-    let t = await session.act("press", ["Enter"], "Open the teapot.");
+    let t = await session.act("press", ["Escape"], "Close the popup.");
+    expect(t).toContain('keyboard focus: h1 "Steep something lovely"'); // not lost on <body>
+    await session.act("press", ["Tab"], "Search box.");
+    t = await session.act("press", ["Tab"], "tab");
+    expect(t).toContain('keyboard focus: a "Blue Teapot"');
+    t = await session.act("press", ["Enter"], "Open the teapot.");
     expect(t).toContain('keyboard focus: h1 "Blue Teapot"');
     t = await session.act("press", ["Tab"], "tab");
     expect(t).toContain('keyboard focus: button "Add to basket"');
-    await session.end("stuck", "test");
+    // `press` acts where focus is: aiming it at a ref would silently press the key somewhere else.
+    await expect(session.act("press", [refOf(t, /- button "Add to basket"/), "Space"], "x")).rejects.toThrow("cannot aim at a ref");
+    const ended = await session.end("stuck", "test");
+    expect(ended).toContain("labrats recorded 0 findings");
     expect(findingsOf(run.id, session.id)).toEqual([]);
   }, 60_000);
 });

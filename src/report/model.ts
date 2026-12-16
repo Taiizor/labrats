@@ -13,6 +13,7 @@ export interface Frame {
   message?: string;
   box?: Box;
   targetName?: string;
+  targetRole?: string;
 }
 
 export interface RatSummary {
@@ -132,6 +133,7 @@ function summarise(meta: SessionMeta, trace: TraceEvent[]): RatSummary {
         message: e.message,
         box: e.target?.box,
         targetName: e.target?.name,
+        targetRole: e.target?.role,
       });
       if (e.thought) quotes.push(e.thought);
     } else if (e.type === "note" && !e.thought.startsWith("[labrats]")) quotes.push(e.thought);
@@ -213,7 +215,8 @@ export function buildModel(runId: string, state: string): ReportModel {
         const groupBy =
           e.kind === "focus-invisible" || e.kind === "slow-load" || e.kind === "low-contrast"
             ? e.kind
-            : `${e.kind}|${normalise(target || e.message)}`;
+            : // Unnamed targets group by message, minus the per-persona aside ("(the screen reader only says …)").
+              `${e.kind}|${normalise(target || e.message.replace(/\s*\([^)]*\)\s*\.?$/, "").replace(/[.\s]+$/, ""))}`;
         add(
           groupBy,
           {
@@ -338,7 +341,8 @@ export function buildModel(runId: string, state: string): ReportModel {
 }
 
 function titleFor(kind: FindingKind, target: string, message: string): string {
-  const t = target ? `"${target}"` : "A control";
+  // Unnamed: use the kind of control the message names ("A checkbox has no text…"), else "A control".
+  const t = target ? `"${target}"` : (/^An? [a-z]+\b/.exec(message)?.[0] ?? "A control");
   switch (kind) {
     case "unlabeled-control":
       return `${t} has no meaningful label`;

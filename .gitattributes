@@ -2,5 +2,8 @@
 *.png binary
 *.gif binary
 *.webm binary
+*.webp binary
 examples/demo-shop/** linguist-documentation
+examples/demo-shop-fixed/** linguist-documentation
 docs/** linguist-documentation
+docs/demo/** linguist-generated

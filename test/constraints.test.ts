@@ -69,6 +69,18 @@ describe("renderSnapshot", () => {
     expect(r.refs.has("e5")).toBe(false);
   });
 
+  test("checkboxes say whether they are checked, as a screen reader does", () => {
+    const nodes: SNode[] = [
+      { role: "checkbox", name: "Newsletter", ref: "e1", checked: false, box: box(0, 0) },
+      { role: "checkbox", name: "Terms", ref: "e2", checked: true, box: box(0, 40) },
+      { role: "checkbox", name: "Gift wrap", ref: "e3", box: box(0, 80) },
+    ];
+    const r = renderSnapshot(nodes, { mode: "screen-reader", viewport: vp });
+    expect(r.text).toContain('checkbox "Newsletter" (not checked) [e1]');
+    expect(r.text).toContain('checkbox "Terms" (checked) [e2]');
+    expect(r.text).toContain('checkbox "Gift wrap" (not checked) [e3]');
+  });
+
   test("text fields show their typed value separately from their label", () => {
     const nodes: SNode[] = [
       { role: "textbox", name: "Full name", ref: "e1", text: "Ayse", box: box(0, 0) },
@@ -137,6 +149,9 @@ describe("checkAction", () => {
   test("keyboard users type into the focused element only", () => {
     expect(checkAction(getPersona("keyboard-only"), "type", undefined, false).ok).toBe(true);
     expect(checkAction(getPersona("keyboard-only"), "type", button, true).ok).toBe(false);
+    // Naming the field that already has focus is not a click.
+    const focused: SNode = { role: "textbox", name: "Email", ref: "e3", active: true };
+    expect(checkAction(getPersona("keyboard-only"), "type", focused, true).ok).toBe(true);
   });
 
   test("screen-reader users activate real controls but not fake ones", () => {

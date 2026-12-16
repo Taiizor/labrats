@@ -10,7 +10,7 @@ traits:
 motor:
   input: mouse
   typing: normal
-  typo_rate: 0.04
+  typo_rate: 0.02
 device:
   type: desktop
 budget:

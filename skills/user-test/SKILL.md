@@ -29,7 +29,7 @@ core flow and say which task you picked.
 3 for a quick check, more (up to ~10) for a launch. Project personas live in `.labrats/personas/`.
 
 **Say the cost first.** Each rat is a full agent run: in labrats' own tests one rat used about
-65–85k tokens for a 6–20 action task. Before starting, tell the user how many rats you will send and the
+65–95k tokens for a 10–30 action task. Before starting, tell the user how many rats you will send and the
 rough total (5 rats ≈ 400k tokens), and start smaller if they are on a usage limit.
 
 If the app needs a login, ask for a test account and use `npx labrats auth save --url <login page>` (or a
