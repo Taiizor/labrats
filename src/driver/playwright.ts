@@ -81,7 +81,7 @@ export class PlaywrightDriver implements Driver {
     const script = visionInitScript(persona);
     if (script) await context.addInitScript({ content: script });
     const page = await context.newPage();
-    const pwPage = new PwPage(context, page, run);
+    const pwPage = new PwPage(context, page, run, dir);
     await pwPage.init(persona);
     return pwPage;
   }
@@ -100,13 +100,14 @@ export class PlaywrightDriver implements Driver {
 
 class PwPage implements DriverPage {
   private errors: { kind: "console-error" | "page-error"; message: string }[] = [];
-  private downloads: string[] = [];
+  private downloads: { name: string; path?: string }[] = [];
   private blocked: string[] = [];
 
   constructor(
     private readonly context: BrowserContext,
     private page: Page,
     private readonly run: RunMeta,
+    private readonly dir?: string,
   ) {}
 
   async init(persona: Persona): Promise<void> {
@@ -134,7 +135,13 @@ class PwPage implements DriverPage {
 
   private attach(p: Page): void {
     // A person sees the browser's download bar; the rat is told the file name.
-    p.on("download", (d) => this.downloads.push(d.suggestedFilename()));
+    p.on("download", (d) => {
+      const name = d.suggestedFilename();
+      // Kept in the session folder, so the rat can open the file like a person would.
+      const path = this.dir ? join(this.dir, "downloads", name.replace(/[\\/]/g, "_")) : undefined;
+      if (path) void d.saveAs(path).catch(() => undefined);
+      this.downloads.push({ name, path });
+    });
     p.on("console", (msg) => {
       if (msg.type() !== "error") return;
       const text = msg.text();

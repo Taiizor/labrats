@@ -38,6 +38,8 @@ import { formatDuration, seededRng, shortId, UserError } from "./util.ts";
 
 const TYPING_DELAY = { slow: 120, normal: 40, fast: 0 } as const;
 const SLOW_LOAD_MS = 5000;
+/** Waits a person notices; the rat is told about them. */
+const NOTICEABLE_WAIT_MS = 1500;
 const REF_RE = /^(?:f\d+)?[ec]\d+$/;
 const MAX_CONTRAST_FINDINGS_PER_PAGE = 5;
 
@@ -129,7 +131,8 @@ export class Session {
       session.finding("slow-load", "medium", `The first page took ${formatDuration(waited)} to settle on ${persona.device.network}.`);
     }
     const text = await session.observe();
-    return { session, text: `${session.header("Session started")}\n${text}` };
+    const wait = waited >= NOTICEABLE_WAIT_MS ? `\nThe page took ${formatDuration(waited)} to appear.` : "";
+    return { session, text: `${session.header("Session started")}${wait}\n${text}` };
   }
 
   /** Serialise calls per session: parallel CLI calls for the same rat must not interleave. */
@@ -221,6 +224,7 @@ export class Session {
       mode: sr ? "screen-reader" : "screen",
       viewport: resolveDevice(p).viewport,
       readingChars: p.budget.reading_chars,
+      alreadyRead: this.readLines,
       showFocus: focusVisible,
     });
     this.last = rendered;
@@ -456,9 +460,11 @@ export class Session {
           break;
         case "scroll": {
           const dir = (rest[0] ?? "down").toLowerCase();
-          if (dir !== "down" && dir !== "up") throw new UserError("`scroll` takes `down` or `up`.");
+          if (dir !== "down" && dir !== "up") throw new UserError("`scroll` takes `down` or `up`, and optionally pixels: `scroll down 300`.");
+          const px = rest[1] !== undefined ? Number(rest[1]) : NaN;
+          if (rest[1] !== undefined && !(px > 0)) throw new UserError("`scroll down <pixels>` needs a positive number of pixels.");
           if (effectiveInput(p) === "keyboard") await this.page.press(dir === "down" ? "PageDown" : "PageUp");
-          else await this.page.scroll((dir === "down" ? 1 : -1) * Math.round(resolveDevice(p).viewport.height * 0.8));
+          else await this.page.scroll((dir === "down" ? 1 : -1) * Math.round(px > 0 ? px : resolveDevice(p).viewport.height * 0.8));
           break;
         }
         case "back":
@@ -514,12 +520,15 @@ export class Session {
 
     this.meta.steps++;
     const waited = await this.page.settle();
+    const said: string[] = [];
+    // A person feels the wait: say so when the page took a while to respond.
+    if (waited >= NOTICEABLE_WAIT_MS) said.push(`You waited ${formatDuration(waited)} for the page.`);
     const downloads = this.page.drainDownloads?.() ?? [];
     if (downloads.length) {
-      const said = `Your browser downloaded ${downloads.map((d) => `"${d}"`).join(", ")}.`;
-      message = message ? `${message} ${said}` : said;
-      for (const d of downloads) this.trace.write({ type: "note", t: this.elapsed(), step: this.meta.steps, thought: `[labrats] downloaded: ${d}` });
+      said.push(`Your browser downloaded ${downloads.map((d) => `"${d.name}"${d.path ? ` (saved as ${d.path}; open it only if the persona would)` : ""}`).join(", ")}.`);
+      for (const d of downloads) this.trace.write({ type: "note", t: this.elapsed(), step: this.meta.steps, thought: `[labrats] downloaded: ${d.name}` });
     }
+    if (said.length) message = [message, ...said].filter(Boolean).join(" ");
     const waitedOnPurpose = action === "wait" ? Math.min(Math.max(Number(rest[0] ?? 2000) || 2000, 100), 15_000) : 0;
     this.personaMs += actionCostMs(p, action, typed?.length ?? 0, waitedOnPurpose) + waited;
     if (waited >= SLOW_LOAD_MS) {
@@ -615,8 +624,8 @@ export class Session {
       const found = this.seen.size;
       return (
         `${this.header("Session ended")}\noutcome: ${outcome} after ${this.meta.steps} actions, ${formatDuration(this.personaMs)} of persona time.\n` +
-        `labrats recorded ${found} finding${found === 1 ? "" : "s"} for this rat; your thoughts are in the trace. ` +
-        `When every rat is done: labrats report`
+        `labrats' own checks (contrast, labels, fake buttons, focus, small targets, errors…) found ${found} issue${found === 1 ? "" : "s"} for this rat. ` +
+        `Your thoughts and your reason are kept separately and become the report's quotes. When every rat is done: labrats report`
       );
     });
   }

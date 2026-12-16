@@ -10,6 +10,7 @@ import {
   normalizeSnapshot,
   readingCostMs,
   freshReadingChars,
+  readingKey,
   renderSnapshot,
   type SNode,
 } from "../src/constraints.ts";
@@ -67,6 +68,38 @@ describe("renderSnapshot", () => {
     expect(r.truncated).toBe(true);
     expect(r.text).toContain("you stop reading here");
     expect(r.refs.has("e5")).toBe(false);
+  });
+
+  test("a sighted persona past its reading budget skims: headings and controls stay, text goes", () => {
+    const nodes: SNode[] = [
+      { role: "text", text: "A long paragraph about the brand that a skimmer will not read at all, really.", box: box(0, 0) },
+      { role: "heading", name: "Vectors (SVG)", level: 3, box: box(0, 40) },
+      { role: "text", text: "More words that nobody reads.", box: box(0, 80) },
+      { role: "list", box: box(0, 120), children: [{ role: "link", name: "wordmark-horizontal-dark.svg", ref: "e9", box: box(0, 120) }] },
+    ];
+    const r = renderSnapshot(nodes, { mode: "screen", viewport: vp, readingChars: 40 });
+    expect(r.truncated).toBe(true);
+    expect(r.text).toContain('heading "Vectors (SVG)" (level 3)');
+    expect(r.text).toContain('link "wordmark-horizontal-dark.svg" [e9]');
+    expect(r.refs.has("e9")).toBe(true); // visible, so it can be clicked
+    expect(r.text).not.toContain("More words");
+    expect(r.text).toContain("you only skim headings, links, buttons and fields");
+  });
+
+  test("lines read on an earlier look cost no reading budget (a sticky menu)", () => {
+    const sticky: SNode = { role: "navigation", name: "Themes", box: box(0, 0), children: [
+      { role: "link", name: "01. Satin Spectrum", ref: "e1", box: box(0, 0) },
+      { role: "link", name: "02. Ocean & Mint", ref: "e2", box: box(0, 0) },
+    ] };
+    const body: SNode = { role: "text", text: "The SVG files are listed below.", box: box(0, 40) };
+    const first = renderSnapshot([sticky], { mode: "screen", viewport: vp });
+    const read = new Set(first.text.split("\n").map(readingKey));
+    const budget = 'text: "The SVG files are listed below."'.length + 4;
+    const again = renderSnapshot([sticky, body], { mode: "screen", viewport: vp, readingChars: budget, alreadyRead: read });
+    expect(again.truncated).toBe(false);
+    expect(again.text).toContain("The SVG files are listed below.");
+    const fresh = renderSnapshot([sticky, body], { mode: "screen", viewport: vp, readingChars: budget });
+    expect(fresh.text).not.toContain("The SVG files are listed below."); // without the earlier look, the menu eats the budget
   });
 
   test("checkboxes say whether they are checked, as a screen reader does", () => {

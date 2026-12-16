@@ -89,6 +89,11 @@ export interface RenderOptions {
   mode: "screen" | "screen-reader";
   viewport: { width: number; height: number };
   readingChars?: number;
+  /**
+   * Lines the persona has already read this session (see `readingKey`). They are shown but cost no reading
+   * budget: nobody re-reads a sticky menu on every look.
+   */
+  alreadyRead?: ReadonlySet<string>;
   /** Whether the persona can tell which element has focus. False when the page draws no focus indicator. */
   showFocus?: boolean;
 }
@@ -169,20 +174,23 @@ export function renderSnapshot(roots: SNode[], opts: RenderOptions): Rendered {
   const budget = opts.readingChars ?? Number.POSITIVE_INFINITY;
   const sr = opts.mode === "screen-reader";
 
-  const emit = (depth: number, line: string): boolean => {
-    if (truncated) return false;
+  // Once the reading budget is spent, a screen reader stops listening. A sighted persona skims on: it skips
+  // text but still sees the headings and the controls on screen (and can use them).
+  const emit = (depth: number, line: string, kind: "text" | "heading" | "control" = "text"): boolean => {
+    if (truncated && (sr || kind === "text")) return false;
     const full = `${"  ".repeat(depth)}- ${line}`;
-    if (chars + full.length > budget) {
+    const seen = opts.alreadyRead?.has(readingKey(full)) ?? false;
+    if (!seen && !truncated && chars + full.length > budget) {
       truncated = true;
-      return false;
+      if (sr || kind === "text") return false;
     }
-    chars += full.length + 1;
+    if (!seen) chars += full.length + 1;
     lines.push(full);
     return true;
   };
 
   const walk = (node: SNode, depth: number, parentVisible: boolean): void => {
-    if (truncated) return;
+    if (truncated && sr) return;
     if (node.active && node.role !== "generic") focused = node;
     if (!sr) {
       const vis = node.box ? visibility(node.box, opts.viewport) : parentVisible ? "visible" : "below";
@@ -214,7 +222,7 @@ export function renderSnapshot(roots: SNode[], opts: RenderOptions): Rendered {
       if (fieldValue) line += ` value ${quote(fieldValue)}`;
       else if (textEntry) line += " (empty)";
       if (ref) line += ` [${ref}]`;
-      if (!emit(depth, line)) return;
+      if (!emit(depth, line, "control")) return;
       if (ref) refs.set(ref, node);
       if (!textEntry && labelIsUnclear(shown)) unlabeled.push(node);
       if (hasInteractiveDescendant(node)) {
@@ -232,7 +240,7 @@ export function renderSnapshot(roots: SNode[], opts: RenderOptions): Rendered {
         if (node.handler === true) {
           let line = `clickable ${quote(text || "(no text)")} (no role: announced only as "clickable")`;
           if (node.ref) line += ` [${node.ref}]`;
-          if (!emit(depth, line)) return;
+          if (!emit(depth, line, "control")) return;
           if (node.ref) refs.set(node.ref, node);
         } else if (text) {
           emit(depth, `text: ${quote(text)}`);
@@ -241,7 +249,7 @@ export function renderSnapshot(roots: SNode[], opts: RenderOptions): Rendered {
       }
       let line = `clickable ${quote(text || "(no text)")}`;
       if (node.ref) line += ` [${node.ref}]`;
-      if (!emit(depth, line)) return;
+      if (!emit(depth, line, "control")) return;
       if (node.ref) refs.set(node.ref, node);
       return;
     }
@@ -266,13 +274,15 @@ export function renderSnapshot(roots: SNode[], opts: RenderOptions): Rendered {
 
     let line = `${node.role}${label ? ` ${quote(label)}` : ""}${flags(node, opts.showFocus !== false)}`;
     if (node.text && node.text !== label) line += `: ${quote(node.text)}`;
-    if (!emit(depth, line)) return;
-    for (const c of node.children ?? []) walk(c, depth + 1, true);
+    const shown = emit(depth, line, node.role === "heading" ? "heading" : "text");
+    // A container skipped while skimming still holds controls the persona can see.
+    if (!shown && (sr || !truncated)) return;
+    for (const c of node.children ?? []) walk(c, shown ? depth + 1 : depth, true);
   };
 
   for (const r of roots) walk(r, 0, true);
 
-  if (truncated) lines.push("- … (you stop reading here)");
+  if (truncated) lines.push(sr ? "- … (you stop reading here)" : "- … (you stop reading: past this point you only skim headings, links, buttons and fields)");
   if (!sr && hiddenAbove > 0) lines.unshift(`- ↑ ${hiddenAbove} more item(s) above (scroll up to see)`);
   if (!sr && hiddenBelow > 0) lines.push(`- ↓ ${hiddenBelow} more item(s) below (scroll down to see)`);
   if (lines.length === 0) lines.push("- (the page looks empty)");
@@ -562,6 +572,15 @@ export function readingCostMs(p: Persona, chars: number): number {
   return Math.round((chars / readingSpeed(p)) * 1000);
 }
 
+/** A rendered line without its ref, focus marker and indentation: the same text read again has the same key. */
+export function readingKey(line: string): string {
+  return line
+    .replace(/\s*\[(?:f\d+)?[ec]\d+\]/g, "")
+    .replace(/\(focused(?:, )?/g, "(")
+    .replace(/\s*\(\)/g, "")
+    .trim();
+}
+
 /** What a second look at text already read costs: a glance, not a re-read. */
 export const GLANCE_MS = 1000;
 
@@ -573,11 +592,7 @@ export const GLANCE_MS = 1000;
 export function freshReadingChars(text: string, alreadyRead: Set<string>): number {
   let fresh = 0;
   for (const raw of text.split("\n")) {
-    const line = raw
-      .replace(/\s*\[(?:f\d+)?[ec]\d+\]/g, "")
-      .replace(/\(focused(?:, )?/g, "(")
-      .replace(/\s*\(\)/g, "")
-      .trim();
+    const line = readingKey(raw);
     if (!line || alreadyRead.has(line)) continue;
     alreadyRead.add(line);
     fresh += line.length;

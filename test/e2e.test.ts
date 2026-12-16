@@ -321,7 +321,12 @@ describe("downloads", () => {
       const run = createRun({ url: `http://127.0.0.1:${port}/`, task: "Download the logo", name: "e2e-download", state });
       const { session, text } = await Session.start(driver, { run, persona: getPersona("power-user"), state });
       const t = await session.act("click", [refOf(text, /link "Logo SVG"/)], "The logo.");
-      expect(t).toContain('Your browser downloaded "logo-dark.svg".');
+      expect(t).toContain('Your browser downloaded "logo-dark.svg" (saved as ');
+      const saved = t.match(/saved as (.+?logo-dark\.svg);/)?.[1] ?? "";
+      for (let i = 0; i < 20 && !existsSync(saved); i++) await new Promise((r) => setTimeout(r, 100));
+      expect(readFileSync(saved, "utf8")).toContain("<svg"); // the rat can open it, like a person would
+      expect(await session.act("scroll", ["down", "300"], "A little lower.")).toContain("result: ok");
+      await expect(session.act("scroll", ["down", "-5"], "x")).rejects.toThrow("positive number of pixels");
       await session.end("success", "Got it.");
       const notes = readTrace(run.id, session.id, state).filter((e) => e.type === "note").map((e) => (e as { thought: string }).thought);
       expect(notes).toContain("[labrats] downloaded: logo-dark.svg");
@@ -383,7 +388,7 @@ describe("the fixed demo shop (labrats demo --fixed)", () => {
     // `press` acts where focus is: aiming it at a ref would silently press the key somewhere else.
     await expect(session.act("press", [refOf(t, /- button "Add to basket"/), "Space"], "x")).rejects.toThrow("cannot aim at a ref");
     const ended = await session.end("stuck", "test");
-    expect(ended).toContain("labrats recorded 0 findings");
+    expect(ended).toContain("found 0 issues for this rat");
     expect(findingsOf(run.id, session.id)).toEqual([]);
   }, 60_000);
 });

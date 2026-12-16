@@ -10,13 +10,18 @@ All notable changes to this project are documented here. The format follows
 
 - A logo (a white lab rat whose tail ends in a mouse cursor) and a social preview image in
   `docs/media/`; HTML reports use the logo as their tab icon.
-- Rats are told when their browser downloads a file ("Your browser downloaded \"logo.svg\"."), as a person
-  sees the download bar; downloads are kept in the trace.
+- Rats are told when their browser downloads a file, as a person sees the download bar; the file is saved
+  in the session folder so the rat can open it, and kept in the trace.
+- `scroll down|up <pixels>` for smaller scrolls. Rats are told when a page took a noticeable time to
+  respond.
 - GitHub Action: `version` also takes the path to an `npm pack` tarball, and a self-test workflow runs
   the Action against the demo shop with the real Claude API when the Action or `labrats auto` changes.
 
 ### Fixed
 
+- A sighted persona whose reading budget ran out lost every control further down the screen, so links it
+  could see in the screenshot had no ref. It now skims on: headings and controls stay usable, text is
+  skipped. Lines it already read (a sticky menu) no longer use up the budget on every look.
 - browser-mcp driver: keys are sent as real key events (`trusted_key`) when the extension allows it.
   `keyboard_press` only emulates Enter, Tab, Space and typing, so Escape could not close a native
   `<dialog>`. `doctor --browser-mcp` warns when Trusted Input is off.
