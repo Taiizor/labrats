@@ -23,6 +23,7 @@ function save() {
 const promo = document.getElementById("promo");
 function closePromo() {
   if (promo.open) promo.close();
+  document.querySelector("#app h1")?.focus();
 }
 window.closePromo = closePromo;
 promo.addEventListener("close", () => {
