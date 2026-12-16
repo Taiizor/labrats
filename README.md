@@ -256,6 +256,8 @@ listens on 127.0.0.1 only, requires a per-run token, and exits when idle.
 - **Agents:** the skills were tried end to end with Claude Code subagents: the ten runs above (five rats
   before the fixes, five after). Codex, Cursor, Gemini CLI, OpenCode and Copilot read the same
   `.agents/skills` folder, but we have not run a test with them yet. Reports welcome.
+- **Logins:** `auth save` was run in a virtual display (a visible Chromium) against a page that signs
+  you in; a rat started with the saved file was signed in, one without it was not.
 - **browser-mcp driver:** tested in CI against the real browser-mcp server and extension (headless
   Chromium, extension loaded unpacked): a full purchase, a screen-reader and a keyboard rat
   ([details](docs/browser-mcp.md)). Not yet in a desktop Chrome or Edge with a real profile.

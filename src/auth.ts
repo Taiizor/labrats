@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { chmodSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { launchBrowser } from "./driver/playwright.ts";
@@ -41,6 +41,8 @@ export async function saveAuth(url: string, state: string, out?: string): Promis
       });
     });
     await context.storageState({ path: target });
+    // It holds session cookies: readable by the owner only, like the daemon's token file.
+    chmodSync(target, 0o600);
     return target;
   } finally {
     await browser.close().catch(() => undefined);

@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `auth save` writes the saved session (it holds cookies) readable by its owner only.
 - `report --open` on Windows no longer goes through `cmd`, which could read characters such as `&` in
   the report's path as commands.
 - Markdown report: a backslash in a rat's words no longer breaks the table.
