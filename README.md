@@ -256,6 +256,10 @@ listens on 127.0.0.1 only, requires a per-run token, and exits when idle.
 - **Agents:** the skills were tried end to end with Claude Code subagents: the ten runs above (five rats
   before the fixes, five after). Codex, Cursor, Gemini CLI, OpenCode and Copilot read the same
   `.agents/skills` folder, but we have not run a test with them yet. Reports welcome.
+- **Windows:** Windows 11 with only Bun 1.4.5 (no Node), from Windows PowerShell 5.1, with Kaspersky
+  web protection on: a scripted mouse, keyboard and screen-reader rat on both demo shops, reports
+  (single file, replay GIFs), `compare`, `report --open` in the default browser, `skills install`,
+  `auth save` in a visible browser, and stopping the daemon. All 25 checks passed.
 - **Bun without Node:** with only Bun on the `PATH` (Linux), `bunx labrats` ran a whole session: demo
   shop, background daemon, a keyboard rat and the report. The test suite itself runs on Bun in CI on
   Linux, macOS and Windows.
