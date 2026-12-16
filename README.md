@@ -261,9 +261,11 @@ listens on 127.0.0.1 only, requires a per-run token, and exits when idle.
 - **browser-mcp driver:** tested in CI against the real browser-mcp server and extension (headless
   Chromium, extension loaded unpacked): a full purchase, a screen-reader and a keyboard rat
   ([details](docs/browser-mcp.md)). Not yet in a desktop Chrome or Edge with a real profile.
-- **`labrats auto` and the GitHub Action:** the agent loop is tested end to end against a simulated Claude
-  API (tool calls, screenshots, refusals, token accounting) and the Action's script locally; neither has
-  run against the real Claude API or on GitHub yet.
+- **`labrats auto` and the GitHub Action:** the Action runs on GitHub against the real Claude API in the
+  [Action self-test](.github/workflows/action-selftest.yml) whenever the Action or `labrats auto` changes:
+  two rats on the demo shop, with the report uploaded and the summary commented on the pull request
+  ([first run](https://github.com/Taiizor/labrats/pull/2)). The agent loop is also tested end to end
+  against a simulated Claude API (tool calls, screenshots, refusals, token accounting).
 
 ## Be honest about what this is
 
