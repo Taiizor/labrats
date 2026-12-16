@@ -1,5 +1,10 @@
 # 🐀 labrats
 
+[![CI](https://github.com/Taiizor/labrats/actions/workflows/ci.yml/badge.svg)](https://github.com/Taiizor/labrats/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Taiizor/labrats/actions/workflows/codeql.yml/badge.svg)](https://github.com/Taiizor/labrats/actions/workflows/codeql.yml)
+[![npm](https://img.shields.io/npm/v/labrats)](https://www.npmjs.com/package/labrats)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 **Synthetic users with real limits.** Your coding agent sends a grandmother, a blind screen-reader user,
 an impatient teenager on a phone and someone on rural 3G into your web app. labrats makes sure each of
 them can only do what that person can do, and shows you where they gave up.
@@ -222,8 +227,9 @@ appears on the Pay button. `/whoami` is a tiny page for trying logins.
 
 ## Contributing
 
-Issues and pull requests are welcome. `bun install`, then `bun test`, `bun run typecheck` and
-`bun run build`. See [AGENTS.md](AGENTS.md) and [RELEASING.md](RELEASING.md).
+Issues, new personas and pull requests are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+Questions and shared reports go to [Discussions](https://github.com/Taiizor/labrats/discussions); security
+issues to [SECURITY.md](SECURITY.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

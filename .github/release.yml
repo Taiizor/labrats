@@ -1,0 +1,19 @@
+# Categories for GitHub's generated release notes.
+changelog:
+  exclude:
+    labels: ["status: duplicate", "status: invalid", "status: wontfix"]
+  categories:
+    - title: Breaking changes
+      labels: ["type: breaking"]
+    - title: New rats
+      labels: ["area: personas"]
+    - title: Features
+      labels: ["type: enhancement"]
+    - title: Fixes
+      labels: ["type: bug", "type: security"]
+    - title: Documentation
+      labels: ["type: docs"]
+    - title: Maintenance
+      labels: ["type: maintenance", "area: dependencies", "area: ci"]
+    - title: Other changes
+      labels: ["*"]

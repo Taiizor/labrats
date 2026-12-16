@@ -1,0 +1,39 @@
+name: New persona
+description: Propose a built-in rat for a group of real users labrats does not cover yet.
+title: "persona: "
+labels: ["type: enhancement", "area: personas"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A good persona is a real group of people with **limits the tool can enforce**: what they perceive,
+        how they act, their device and network, their patience. Traits alone (prompt text) are not enough.
+  - type: input
+    id: who
+    attributes:
+      label: Who
+      placeholder: "Night-shift nurse ordering on a phone during a 10-minute break"
+    validations:
+      required: true
+  - type: textarea
+    id: limits
+    attributes:
+      label: Limits labrats would enforce
+      description: Vision, input, device, network, typing, patience. Which existing fields cover them, and what is missing?
+      placeholder: |
+        motor: touch, fast typing, typo_rate 0.03
+        device: mobile, 4g
+        budget: 10 actions, 5 minutes
+        missing: one-handed use (thumb reach)
+    validations:
+      required: true
+  - type: textarea
+    id: yaml
+    attributes:
+      label: Draft YAML (optional)
+      render: yaml
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Why this group matters
+      description: Sources, numbers or first-hand experience about the barriers these users meet.

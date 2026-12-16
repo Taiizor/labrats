@@ -1,0 +1,26 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- CLI and loopback daemon that give an agent a persona's body in a real browser: `run`, `session`,
+  `observe`, `act`, `end`, `report`, `compare`, `personas`, `doctor`, `install-browser`, `auth save`.
+- Twelve built-in personas with enforced limits: screen reader, keyboard only, touch, zoom and blur,
+  colour-vision filters, network and CPU throttling, seeded typos and missed clicks, step, time and
+  reading budgets on a persona clock.
+- Findings: fake buttons (inline, React/Vue and real listeners, shadow DOM), unlabelled controls,
+  invisible focus (pixel comparison), keyboard traps, small targets, overlays, low contrast, slow
+  pages, console errors, pages where rats gave up.
+- Reports: HTML (optionally one self-contained file), Markdown, `findings.json`, captioned replay GIFs,
+  consistency across repeated runs, before/after comparison.
+- Agent skills: `user-test`, `persona-session`, `fix-friction`; installable for Claude Code and the
+  shared `.agents/skills` folder.
+- Logins with Playwright storage state.
+- `labrats auto`: Claude plays the rats through the Claude API; GitHub Action for pull requests.
+- browser-mcp driver to use your own browser (experimental).
+- A deliberately flawed demo shop.

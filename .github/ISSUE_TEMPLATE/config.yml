@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/Taiizor/labrats/security/advisories/new
+    about: Please report security issues privately instead of opening a public issue.
+  - name: Question / Discussion
+    url: https://github.com/Taiizor/labrats/discussions/new/choose
+    about: Ask questions, share reports, or discuss ideas with the community.

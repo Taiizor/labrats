@@ -1,0 +1,34 @@
+# Applied to pull requests by .github/workflows/labeler.yml (actions/labeler).
+"area: core":
+  - changed-files:
+      - any-glob-to-any-file: ["src/constraints.ts", "src/session.ts", "src/persona.ts", "src/trace.ts"]
+"area: personas":
+  - changed-files:
+      - any-glob-to-any-file: ["personas/**"]
+"area: report":
+  - changed-files:
+      - any-glob-to-any-file: ["src/report/**"]
+"area: drivers":
+  - changed-files:
+      - any-glob-to-any-file: ["src/driver/playwright.ts", "src/driver/page-scripts.ts", "src/driver/types.ts"]
+"area: browser-mcp":
+  - changed-files:
+      - any-glob-to-any-file: ["src/driver/browser-mcp.ts", "src/driver/bridge.ts", "scripts/browser-mcp-e2e.ts", "docs/browser-mcp.md"]
+"area: auto":
+  - changed-files:
+      - any-glob-to-any-file: ["src/auto.ts", "action.yml", "docs/github-action.md"]
+"area: skills":
+  - changed-files:
+      - any-glob-to-any-file: ["skills/**", "src/skills.ts"]
+"area: cli":
+  - changed-files:
+      - any-glob-to-any-file: ["src/cli.ts", "src/daemon.ts", "src/client.ts", "src/doctor.ts", "src/auth.ts"]
+"area: demo":
+  - changed-files:
+      - any-glob-to-any-file: ["examples/**", "src/demo.ts"]
+"area: ci":
+  - changed-files:
+      - any-glob-to-any-file: [".github/**", "scripts/smoke.mjs"]
+"type: docs":
+  - changed-files:
+      - any-glob-to-any-file: ["**/*.md", "docs/**"]

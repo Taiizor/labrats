@@ -57,7 +57,7 @@ outputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v7
       with:
         node-version: 22
 
@@ -101,7 +101,7 @@ runs:
         ' "$RUNNER_TEMP/labrats.json"
 
     - name: Upload the report
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: labrats-report
         path: ${{ steps.run.outputs.report-dir }}
