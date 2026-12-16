@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-16
+
+First release.
+
 ### Added
 
 - CLI and loopback daemon that give an agent a persona's body in a real browser: `run`, `session`,
@@ -26,3 +30,6 @@ All notable changes to this project are documented here. The format follows
 - browser-mcp driver to use your own browser (experimental).
 - A deliberately flawed demo shop, and `labrats demo --fixed`: the same shop with every trap fixed,
   for before/after runs (`examples/demo-shop-fixed/`).
+
+[Unreleased]: https://github.com/Taiizor/labrats/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Taiizor/labrats/releases/tag/v0.1.0
