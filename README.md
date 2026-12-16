@@ -217,7 +217,7 @@ with [browser-mcp](docs/browser-mcp.md) (experimental).
 
 ```yaml
 id: busy-nurse
-name: "Zeynep, 34 (night-shift nurse)"
+name: "Lavinia, 34 (night-shift nurse)"
 bio: "Orders supplies on her phone during a 10-minute break. Has no patience for accounts or popups."
 style: impatient
 traits:
