@@ -15,6 +15,7 @@ drive **your own Chrome or Edge** (your profile, your sessions) through
 | Focus visibility | pixel comparison | outline / box-shadow styles |
 | Several rats at once | yes, isolated contexts | yes, one tab each; screenshots take turns |
 | Replay video (`--video`) | yes | no |
+| Screenshots | the viewport | the emulated viewport through `cdp_send` (Power); without it, the whole window |
 
 ## Try it
 
@@ -38,7 +39,14 @@ drive **your own Chrome or Edge** (your profile, your sessions) through
 
    A new tab opens in your browser. Follow it with `labrats act …` as usual, then `labrats report`.
 
-## What to check (and report back)
+## Tested
+
+`scripts/browser-mcp-e2e.ts` runs in CI against the real extension (loaded unpacked into Chromium) and the
+real server: a mouse user buys the teapot, a screen-reader user activates the `clickable` "Add to cart",
+and a keyboard user cannot click and cannot see focus. Run it yourself with
+`bun scripts/browser-mcp-e2e.ts <browser-mcp checkout>`.
+
+## What to check in your own browser
 
 - The tab gets the persona's viewport (grandma: 853×533 at 150% zoom) and network throttling.
 - `observe` lists the same controls as the default driver for the demo shop

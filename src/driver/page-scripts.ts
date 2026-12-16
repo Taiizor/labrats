@@ -146,7 +146,7 @@ export const DOM_SNAPSHOT_SCRIPT = `(() => {
   const TAG_ROLES = { BUTTON: "button", SELECT: "combobox", TEXTAREA: "textbox", NAV: "navigation", MAIN: "main",
     ASIDE: "complementary", FORM: "form", UL: "list", OL: "list", LI: "listitem", P: "paragraph", DIALOG: "dialog",
     TABLE: "table", TR: "row", TD: "cell", TH: "columnheader", SUMMARY: "button", STRONG: "strong", EM: "emphasis",
-    OPTION: "option", SECTION: "region", ARTICLE: "article" };
+    OPTION: "option", ARTICLE: "article" };
   const INTERACTIVE = new Set(["button","link","textbox","searchbox","checkbox","radio","combobox","listbox","option",
     "menuitem","menuitemcheckbox","menuitemradio","tab","switch","slider","spinbutton","treeitem"]);
   const hidden = (el) => {
@@ -165,6 +165,7 @@ export const DOM_SNAPSHOT_SCRIPT = `(() => {
     if (t === "HEADER") return el.closest("main,article,section,aside,nav") ? "generic" : "banner";
     if (t === "FOOTER") return el.closest("main,article,section,aside,nav") ? "generic" : "contentinfo";
     if (t === "SELECT" && el.multiple) return "listbox";
+    if (t === "SECTION") return el.hasAttribute("aria-label") || el.hasAttribute("aria-labelledby") ? "region" : "generic";
     return TAG_ROLES[t] || "generic";
   };
   const text = (el) => (el.innerText || el.textContent || "").replace(/\\s+/g, " ").trim();
@@ -179,7 +180,9 @@ export const DOM_SNAPSHOT_SCRIPT = `(() => {
       const wrap = el.closest("label");
       if (wrap) { const c = wrap.cloneNode(true); for (const f of c.querySelectorAll("input,select,textarea")) f.remove(); const t = text(c); if (t) return t; }
       if (["submit","button","reset"].includes(el.type)) return el.value || "";
-      return (el.getAttribute("title") || "").trim();
+      // Like Chromium: with no <label> at all, the title or placeholder names the field.
+      const labelled = !!el.closest("label") || (el.id && document.querySelector('label[for="' + CSS.escape(el.id) + '"]'));
+      return labelled ? "" : (el.getAttribute("title") || el.getAttribute("placeholder") || "").trim();
     }
     if (INTERACTIVE.has(r) || r === "heading") return text(el).slice(0, 200);
     return "";
@@ -217,6 +220,8 @@ export const DOM_SNAPSHOT_SCRIPT = `(() => {
       el.setAttribute("data-labrats-ref", node.ref);
     }
     if (INTERACTIVE.has(r) && r !== "listbox" && r !== "combobox") return [node];
+    // A heading's text is its name; do not repeat it as a child.
+    if (r === "heading" && nm && el.children.length === 0) return [node];
     const kids = [];
     for (const c of el.childNodes) {
       if (c.nodeType === 3) { const t = c.textContent.replace(/\\s+/g, " ").trim(); if (t) kids.push({ role: "text", text: t }); }

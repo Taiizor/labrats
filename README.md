@@ -183,8 +183,9 @@ listens on 127.0.0.1 only, requires a per-run token, and exits when idle.
 - **Agents:** the skills were tried end to end with Claude Code subagents (the five rats above). Codex,
   Cursor, Gemini CLI, OpenCode and Copilot read the same `.agents/skills` folder, but we have not run a
   test with them yet. Reports welcome.
-- **browser-mcp driver:** tested against a simulated bridge and its DOM snapshot against real Chromium,
-  not yet with the extension itself ([how to try it](docs/browser-mcp.md)).
+- **browser-mcp driver:** tested in CI against the real browser-mcp server and extension (headless
+  Chromium, extension loaded unpacked): a full purchase, a screen-reader and a keyboard rat
+  ([details](docs/browser-mcp.md)). Not yet in a desktop Chrome or Edge with a real profile.
 - **`labrats auto` and the GitHub Action:** the agent loop is tested end to end against a simulated Claude
   API (tool calls, screenshots, refusals, token accounting) and the Action's script locally; neither has
   run against the real Claude API or on GitHub yet.

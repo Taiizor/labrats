@@ -162,8 +162,17 @@ class BmcpPage implements DriverPage {
   }
 
   async screenshot(path: string): Promise<void> {
-    const r = await serialCapture(() => this.send<{ dataUrl?: string }>("page_screenshot", {})).catch(() => undefined);
-    const data = r?.dataUrl?.replace(/^data:image\/png;base64,/, "");
+    // Page.captureScreenshot through the tab's debugger captures exactly the emulated viewport. page_screenshot
+    // captures the whole window (with blank space around a smaller emulated viewport), so it is the fallback.
+    const cdp = await this.send<{ result?: { data?: string } }>("cdp_send", {
+      method: "Page.captureScreenshot",
+      params: { format: "png" },
+    }).catch(() => undefined);
+    let data = cdp?.result?.data;
+    if (!data) {
+      const r = await serialCapture(() => this.send<{ dataUrl?: string }>("page_screenshot", {})).catch(() => undefined);
+      data = r?.dataUrl?.replace(/^data:image\/png;base64,/, "");
+    }
     if (data) writeFileSync(path, Buffer.from(data, "base64"));
   }
 

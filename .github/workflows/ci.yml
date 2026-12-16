@@ -33,6 +33,22 @@ jobs:
       - if: runner.os == 'Linux'
         run: npm pack --dry-run
 
+  browser-mcp:
+    name: browser-mcp driver (real extension)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: Taiizor/browser-mcp
+          path: browser-mcp
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun install
+        working-directory: browser-mcp/mcp-server
+      - run: bunx playwright-core install --with-deps chromium
+      - run: bun scripts/browser-mcp-e2e.ts browser-mcp
+
   node20:
     name: smoke on Node 20 (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

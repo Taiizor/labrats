@@ -26,6 +26,7 @@ export const BROWSER_MCP_ACTIONS = [
   "dom_scroll",
   "keyboard_press",
   "page_screenshot",
+  "cdp_send",
   "console_get",
   "emulation_viewport",
   "emulation_cpu",
