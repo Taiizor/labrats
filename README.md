@@ -47,7 +47,7 @@ not by the prompt:
 |---|---|---|
 | 🦯 Screen-reader user | is asked to imagine it | only receives the accessibility tree. A `div` with a click handler is announced as "clickable" (as NVDA does in Chrome); one with only a pointer cursor is plain text |
 | ⌨️ Keyboard only | is asked not to click | `click` is refused; it moves with Tab, and cannot tell where focus is if the page draws no indicator (measured by comparing pixels) |
-| 📱 Impatient teen | is asked to hurry | has 8 actions, 4 minutes and reads ~900 characters per screen, on a phone viewport |
+| 📱 Impatient teen | is asked to hurry | has 12 actions, 4 minutes and reads ~900 characters per screen, on a phone viewport |
 | 🔍 Low vision | is asked to squint | browses at real 200% zoom with a blur; low-contrast text is measured against WCAG |
 | 🎨 Colour blind | is told it is colour blind | sees screenshots through a deuteranopia filter; red-only error states vanish |
 | 🐌 Slow 3G | is told the network is slow | gets real network and CPU throttling, and the waiting counts against its patience |
@@ -129,7 +129,7 @@ with [browser-mcp](docs/browser-mcp.md) (experimental).
 | | id | who | limits |
 |---|---|---|---|
 | 👵 | `grandma` | Ayşe, 72 | 150% zoom, unsteady hand, typos, jargon confuses her |
-| 📱 | `impatient-teen` | Deniz, 16 | phone, touch, 4G, 8 actions, skims |
+| 📱 | `impatient-teen` | Deniz, 16 | phone, touch, 4G, 12 actions, skims |
 | 🦯 | `screen-reader` | Mehmet, 38, blind | accessibility tree only, keyboard |
 | 🔍 | `low-vision` | Gül, 64 | 200% zoom, blur |
 | 🎨 | `colorblind` | Can, 29 | deuteranopia |

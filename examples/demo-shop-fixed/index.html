@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teapot & Co.</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Fixed: the unused 1.2 MB render-blocking vendor bundle is gone. -->
+</head>
+<body>
+  <!-- Fixed: a native modal dialog: real close button, Escape closes it, focus stays inside, and it
+       comes first in the page so Tab continues at the top after it closes. -->
+  <dialog class="modal" id="promo" aria-labelledby="promo-title">
+    <button class="close" type="button" aria-label="Close" onclick="closePromo()">×</button>
+    <h2 id="promo-title">10% off your first order</h2>
+    <p>Join our newsletter for steeping tips and seasonal blends. You can skip this and shop right away.</p>
+    <label for="promo-email">Email</label>
+    <input id="promo-email" type="email" autocomplete="email">
+    <div class="actions">
+      <button class="primary" type="button" onclick="closePromo()">Get 10% off</button>
+      <button class="secondary" type="button" onclick="closePromo()">No thanks</button>
+    </div>
+  </dialog>
+  <header class="top">
+    <a class="logo" href="#/">Teapot&nbsp;&amp;&nbsp;Co.</a>
+    <!-- Fixed: the cart button has a name that says what it does and how many items it holds. -->
+    <a class="cart-btn" id="cart-btn" href="#/cart" aria-label="Basket, 0 items">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM5.2 4l.6 3H21l-2 8H7.6L5 2H1v2h4.2Z"/></svg>
+      <span class="cart-label" aria-hidden="true">Basket</span>
+      <span class="badge" id="cart-count" aria-hidden="true">0</span>
+    </a>
+  </header>
+  <main id="app"></main>
+
+  <script src="app.js"></script>
+</body>
+</html>

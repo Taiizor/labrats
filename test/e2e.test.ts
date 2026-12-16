@@ -265,3 +265,51 @@ describe("DOM snapshot used by the browser-mcp driver", () => {
     }
   }, 60_000);
 });
+
+describe("the fixed demo shop (labrats demo --fixed)", () => {
+  let fixedUrl = "";
+  beforeAll(async () => {
+    fixedUrl = await serveDemo(0, "127.0.0.1", { fixed: true });
+  });
+
+  function findingsOf(runId: string, sessionId: string): { kind: string }[] {
+    return readTrace(runId, sessionId, state).filter((e) => e.type === "finding") as { kind: string }[];
+  }
+
+  test("a screen-reader rat buys the teapot and labrats finds nothing", async () => {
+    const run = createRun({ url: fixedUrl, task: "Buy the blue teapot", name: "e2e-fixed-sr", state });
+    const { session, text } = await Session.start(driver, { run, persona: getPersona("screen-reader"), state });
+    let t = text;
+    expect(t).toContain('link "Basket, 0 items"');
+    t = await session.act("activate", [refOf(t, /button "No thanks"/)], "No thanks.");
+    t = await session.act("activate", [refOf(t, /link "Blue Teapot"/)], "The teapot.");
+    t = await session.act("activate", [refOf(t, /button "Add to basket"/)], "Add it.");
+    expect(t).toContain('status: "Blue Teapot is in your basket."');
+    t = await session.act("activate", [refOf(t, /link "Go to basket/)], "Basket.");
+    t = await session.act("activate", [refOf(t, /button "Go to checkout"/)], "Checkout.");
+    t = await session.act("type", [refOf(t, /textbox "Full name"/), "Mehmet", "Demir"], "Name.");
+    t = await session.act("type", [refOf(t, /textbox "Email"/), "mehmet@example"], "Email.");
+    t = await session.act("type", [refOf(t, /textbox "Phone"/), "0532", "123", "45", "67"], "Phone.");
+    t = await session.act("type", [refOf(t, /textbox "Card number"/), "4111", "1111", "1111", "1111"], "Card.");
+    t = await session.act("activate", [refOf(t, /button "Pay €31.99"/)], "Pay.");
+    expect(t).toContain('heading "Please check 1 field"'); // a specific error, not "Invalid input."
+    t = await session.act("type", [refOf(t, /textbox "Email"/), "mehmet@example.com"], "Fix it.", { replace: true });
+    t = await session.act("activate", [refOf(t, /button "Pay €31.99"/)], "Pay.");
+    expect(t).toContain('heading "Thank you!"');
+    await session.end("success", "Bought it.");
+    expect(findingsOf(run.id, session.id)).toEqual([]);
+  }, 120_000);
+
+  test("a keyboard rat sees focus, closes the promo with Escape and reaches Add to basket", async () => {
+    const run = createRun({ url: fixedUrl, task: "Buy the blue teapot", name: "e2e-fixed-kbd", state });
+    const { session } = await Session.start(driver, { run, persona: getPersona("keyboard-only"), state });
+    await session.act("press", ["Escape"], "Close the popup.");
+    for (let i = 0; i < 4; i++) await session.act("press", ["Tab"], "tab");
+    let t = await session.act("press", ["Enter"], "Open the teapot.");
+    expect(t).toContain('keyboard focus: h1 "Blue Teapot"');
+    t = await session.act("press", ["Tab"], "tab");
+    expect(t).toContain('keyboard focus: button "Add to basket"');
+    await session.end("stuck", "test");
+    expect(findingsOf(run.id, session.id)).toEqual([]);
+  }, 60_000);
+});

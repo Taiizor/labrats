@@ -23,4 +23,5 @@ All notable changes to this project are documented here. The format follows
 - Logins with Playwright storage state.
 - `labrats auto`: Claude plays the rats through the Claude API; GitHub Action for pull requests.
 - browser-mcp driver to use your own browser (experimental).
-- A deliberately flawed demo shop.
+- A deliberately flawed demo shop, and `labrats demo --fixed`: the same shop with every trap fixed,
+  for before/after runs (`examples/demo-shop-fixed/`).

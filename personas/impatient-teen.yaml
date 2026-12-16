@@ -17,7 +17,7 @@ device:
   type: mobile
   network: 4g
 budget:
-  max_steps: 8
+  max_steps: 12
   max_minutes: 4
   reading_chars: 900
 locale: en-US

@@ -13,6 +13,8 @@ import {
   missesTarget,
   missPoint,
   readingCostMs,
+  freshReadingChars,
+  GLANCE_MS,
   type ActionName,
   type Rendered,
   renderSnapshot,
@@ -66,6 +68,8 @@ export class Session {
   private readonly focusSeen = new Map<string, boolean>();
   /** The persona clock, in ms. Budgets use this, not the wall clock. */
   private personaMs = 0;
+  /** Lines this persona has already read: a second look costs a glance, not a re-read. */
+  private readonly readLines = new Set<string>();
   private ended = false;
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -218,7 +222,7 @@ export class Session {
       showFocus: focusVisible,
     });
     this.last = rendered;
-    this.personaMs += readingCostMs(p, rendered.text.length);
+    this.personaMs += readingCostMs(p, freshReadingChars(rendered.text, this.readLines)) + GLANCE_MS;
 
     let shotRel: string | undefined;
     if (!sr) {

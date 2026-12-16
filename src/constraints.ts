@@ -558,6 +558,29 @@ export function readingCostMs(p: Persona, chars: number): number {
   return Math.round((chars / readingSpeed(p)) * 1000);
 }
 
+/** What a second look at text already read costs: a glance, not a re-read. */
+export const GLANCE_MS = 1000;
+
+/**
+ * Characters a persona has not read yet in this session. People do not re-read a whole page after every
+ * key press: only new or changed lines cost reading time. Refs and focus markers are ignored, so moving
+ * focus does not make a line "new". Adds the new lines to `alreadyRead`.
+ */
+export function freshReadingChars(text: string, alreadyRead: Set<string>): number {
+  let fresh = 0;
+  for (const raw of text.split("\n")) {
+    const line = raw
+      .replace(/\s*\[(?:f\d+)?[ec]\d+\]/g, "")
+      .replace(/\(focused(?:, )?/g, "(")
+      .replace(/\s*\(\)/g, "")
+      .trim();
+    if (!line || alreadyRead.has(line)) continue;
+    alreadyRead.add(line);
+    fresh += line.length;
+  }
+  return fresh;
+}
+
 export interface BudgetState {
   exhausted: boolean;
   reason?: string;

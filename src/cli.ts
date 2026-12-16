@@ -13,10 +13,11 @@ const HELP = `labrats ${VERSION} — synthetic users with real limits
 Lab rats are personas (a screen-reader user, an impatient teen on a phone, a grandmother at 200% zoom,
 someone on slow 3G...) that use your web app in a real browser. labrats enforces each persona's limits:
 the screen-reader rat only hears the accessibility tree, the keyboard rat cannot click, the impatient rat
-gives up after 8 actions. You (or your coding agent) play the rat; labrats is its body and its recorder.
+gives up after 12 actions. You (or your coding agent) play the rat; labrats is its body and its recorder.
 
 Quick start
-  labrats demo                                   serve a deliberately confusing shop on :4173
+  labrats demo [--fixed]                         serve a deliberately confusing shop on :4173
+                                                 (--fixed: the same shop with every trap fixed)
   labrats run start --url http://localhost:4173 --task "Buy a teapot"
   labrats session start --persona grandma        prints a session id and what the rat sees
   labrats act <sid> click e12 --thought "That looks like the cart"
@@ -84,6 +85,7 @@ const BOOLEAN_FLAGS = new Set([
   "single-file",
   "with-deps",
   "no-images",
+  "fixed",
 ]);
 
 function out(json: boolean, text: string, data?: unknown): void {
@@ -119,8 +121,13 @@ async function main(argv: string[]): Promise<void> {
     case "demo": {
       const { serveDemo } = await import("./demo.ts");
       const port = Number(flagString(flags, "port") ?? 4173);
-      const url = await serveDemo(port);
-      out(json, `Demo shop running at ${url} (Ctrl+C to stop).\nTry: labrats run start --url ${url} --task "Buy the blue teapot"`, { url });
+      const fixed = flags.fixed === true;
+      const url = await serveDemo(port, "127.0.0.1", { fixed });
+      out(
+        json,
+        `${fixed ? "Fixed demo shop (every trap fixed)" : "Demo shop"} running at ${url} (Ctrl+C to stop).\nTry: labrats run start --url ${url} --task "Buy the blue teapot"`,
+        { url, fixed },
+      );
       return;
     }
 

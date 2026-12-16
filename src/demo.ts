@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { extname, join, normalize } from "node:path";
-import { DEMO_DIR } from "./paths.ts";
+import { extname, join, normalize, sep } from "node:path";
+import { DEMO_DIR, DEMO_FIXED_DIR } from "./paths.ts";
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -16,8 +16,12 @@ function vendorBundle(): string {
   return `${filler.repeat(1200)}window.__vendorLoaded = true;\n`;
 }
 
-/** Serve the deliberately flawed demo shop on 127.0.0.1. Resolves to its URL. */
-export function serveDemo(port = 4173, host = "127.0.0.1"): Promise<string> {
+/**
+ * Serve the deliberately flawed demo shop on 127.0.0.1 (or, with `fixed`, the same shop with every trap
+ * fixed). Resolves to its URL.
+ */
+export function serveDemo(port = 4173, host = "127.0.0.1", opts: { fixed?: boolean } = {}): Promise<string> {
+  const root = opts.fixed ? DEMO_FIXED_DIR : DEMO_DIR;
   const vendor = vendorBundle();
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://demo");
@@ -53,8 +57,8 @@ export function serveDemo(port = 4173, host = "127.0.0.1"): Promise<string> {
       return;
     }
     const rel = normalize(url.pathname === "/" ? "/index.html" : url.pathname).replace(/^([/\\])+/, "");
-    const file = join(DEMO_DIR, rel);
-    if (!file.startsWith(DEMO_DIR) || !existsSync(file)) {
+    const file = join(root, rel);
+    if (!file.startsWith(root + sep) || !existsSync(file)) {
       res.writeHead(404, { "content-type": "text/plain" });
       res.end("not found");
       return;

@@ -9,6 +9,7 @@ import {
   missesTarget,
   normalizeSnapshot,
   readingCostMs,
+  freshReadingChars,
   renderSnapshot,
   type SNode,
 } from "../src/constraints.ts";
@@ -187,6 +188,16 @@ describe("motor and patience", () => {
     expect(actionCostMs(hurried, "wait", 0, 5000)).toBe(5000);
     expect(readingCostMs(cautious, 1200)).toBe(100_000);
     expect(readingCostMs(getPersona("screen-reader"), 300)).toBe(10_000);
+  });
+
+  test("only new lines cost reading time: moving focus or a new ref is not new text", () => {
+    const read = new Set<string>();
+    const page = '- heading "Basket" (level 1)\n- button "Go to checkout" [e71]\n- text: "Subtotal €24"';
+    const lines = ['- heading "Basket" (level 1)', '- button "Go to checkout"', '- text: "Subtotal €24"'];
+    expect(freshReadingChars(page, read)).toBe(lines.join("").length);
+    expect(freshReadingChars(page.replace("[e71]", "[e90]").replace('"Basket" (level 1)', '"Basket" (focused, level 1)'), read)).toBe(0);
+    expect(freshReadingChars('- button "Go to checkout" (focused) [e71]', read)).toBe(0);
+    expect(freshReadingChars('- text: "Total €31.99"', read)).toBe('- text: "Total €31.99"'.length);
   });
 
   test("budget runs out on steps or time", () => {

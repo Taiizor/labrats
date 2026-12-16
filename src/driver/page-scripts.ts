@@ -10,7 +10,8 @@ export const FOCUS_INFO_SCRIPT = `(() => {
   const cs = getComputedStyle(el);
   const outline = cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0;
   const shadow = !!cs.boxShadow && cs.boxShadow !== "none";
-  const label = el.getAttribute("aria-label") || (el.textContent || "").trim().replace(/\\s+/g, " ").slice(0, 60) ||
+  const text = (n) => ((n && (n.innerText ?? n.textContent)) || "").trim().replace(/\\s+/g, " ").slice(0, 60);
+  const label = el.getAttribute("aria-label") || text(el.labels && el.labels[0]) || text(el) ||
     el.getAttribute("placeholder") || el.getAttribute("name") || "";
   const path = [];
   let n = el;
