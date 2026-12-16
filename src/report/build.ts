@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { extname, join, relative } from "node:path";
 import { runDir } from "../paths.ts";
 import { formatDuration } from "../util.ts";
 import { renderReplays } from "./frames.ts";
@@ -7,6 +7,8 @@ import { buildModel, type Issue, type RatSummary, type ReportModel } from "./mod
 
 export interface ReportResult {
   html: string;
+  /** Self-contained HTML with images inlined, when asked for. */
+  single?: string;
   markdown: string;
   json: string;
   gifs: string[];
@@ -47,6 +49,13 @@ export function renderMarkdown(m: ReportModel): string {
   for (const r of m.rats) {
     const last = r.reason || r.quotes.at(-1) || "";
     lines.push(`| ${r.meta.emoji} ${r.meta.personaName} | ${OUTCOME_LABEL[r.outcome]} | ${r.steps} | ${formatDuration(r.durationMs)} | ${last.replace(/\|/g, "\\|").slice(0, 140)} |`);
+  }
+  if (m.consistency.length) {
+    lines.push("", "## Consistency", "", "The same rat on the same task, run more than once:", "");
+    for (const c of m.consistency) {
+      const verdict = c.success === c.runs ? "always made it" : c.success === 0 ? "never made it" : "mixed: look closer";
+      lines.push(`- ${c.emoji} ${c.name}: ${c.success}/${c.runs} made it (${verdict}) — _${c.task}_`);
+    }
   }
   lines.push("", "## Top issues", "");
   if (m.issues.length === 0) lines.push("No issues found. Either the app is great or the rats were not trying hard enough.");
@@ -194,6 +203,16 @@ code{font:12px ui-monospace,monospace;background:color-mix(in srgb,var(--ink) 7%
 </section>
 ${funnels}
 ${gifs.grid ? `<h2>Watch them try</h2><img class="grid-gif" src="${esc(gifs.grid)}" alt="Replays of all rats side by side">` : ""}
+${
+  m.consistency.length
+    ? `<h2>Consistency</h2><p class="muted">The same rat on the same task, run more than once.</p><ul>${m.consistency
+        .map(
+          (c) =>
+            `<li>${c.emoji} ${esc(c.name)}: <strong>${c.success}/${c.runs}</strong> made it${c.success > 0 && c.success < c.runs ? " — mixed results, look closer" : ""} <span class="muted">· ${esc(c.task)}</span></li>`,
+        )
+        .join("")}</ul>`
+    : ""
+}
 <h2>Top issues</h2>
 ${m.issues.length ? m.issues.slice(0, 20).map((i) => issueCard(i, runPath, reportDir)).join("\n") : "<p>No issues found.</p>"}
 ${quotes ? `<h2>What they said</h2><div class="quotes">${quotes}</div>` : ""}
@@ -204,7 +223,20 @@ ${quotes ? `<h2>What they said</h2><div class="quotes">${quotes}</div>` : ""}
 `;
 }
 
-export async function buildReport(runId: string, state: string, opts: { gif?: boolean } = {}): Promise<ReportResult> {
+const MIME: Record<string, string> = { ".png": "image/png", ".gif": "image/gif", ".jpg": "image/jpeg", ".webp": "image/webp" };
+
+/** Inline every local image as a data URI so the report is one file you can send to anyone. */
+export function inlineImages(html: string, baseDir: string): string {
+  return html.replace(/(<img\b[^>]*?\bsrc=")([^"]+)(")/g, (whole, pre: string, src: string, post: string) => {
+    if (/^(data:|https?:)/.test(src)) return whole;
+    const file = join(baseDir, src.replace(/&amp;/g, "&"));
+    const mime = MIME[extname(file).toLowerCase()];
+    if (!mime || !existsSync(file)) return whole;
+    return `${pre}data:${mime};base64,${readFileSync(file).toString("base64")}${post}`;
+  });
+}
+
+export async function buildReport(runId: string, state: string, opts: { gif?: boolean; singleFile?: boolean } = {}): Promise<ReportResult> {
   const model = buildModel(runId, state);
   const runPath = runDir(runId, state);
   const reportDir = join(runPath, "report");
@@ -251,7 +283,13 @@ export async function buildReport(runId: string, state: string, opts: { gif?: bo
   const markdown = join(reportDir, "report.md");
   writeFileSync(markdown, renderMarkdown(model));
   const html = join(reportDir, "index.html");
-  writeFileSync(html, renderHtml(model, runPath, reportDir, gifs));
+  const page = renderHtml(model, runPath, reportDir, gifs);
+  writeFileSync(html, page);
+  let single: string | undefined;
+  if (opts.singleFile) {
+    single = join(reportDir, `labrats-${runId}.html`);
+    writeFileSync(single, inlineImages(page, reportDir));
+  }
 
   const allGifs = [...gifs.perRat.values(), ...(gifs.grid ? [gifs.grid] : [])].map((g) => join(reportDir, g)).filter((g) => existsSync(g));
   const top = model.issues
@@ -262,8 +300,9 @@ export async function buildReport(runId: string, state: string, opts: { gif?: bo
     `🐀 ${headline(model)}`,
     top ? `Top issues:\n${top}` : "No issues found.",
     `Report: ${html}`,
+    ...(single ? [`Single-file report: ${single}`] : []),
     `Summary for agents: ${markdown} · findings: ${json}`,
     ...warnings.map((w) => `note: ${w}`),
   ].join("\n");
-  return { html, markdown, json, gifs: allGifs, warnings, summary };
+  return { html, single, markdown, json, gifs: allGifs, warnings, summary };
 }

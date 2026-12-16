@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  actionCostMs,
   applyTypos,
   budgetState,
   checkAction,
@@ -7,6 +8,7 @@ import {
   mergeFakeControls,
   missesTarget,
   normalizeSnapshot,
+  readingCostMs,
   renderSnapshot,
   type SNode,
 } from "../src/constraints.ts";
@@ -78,6 +80,26 @@ describe("renderSnapshot", () => {
     expect(r.text).toContain('textbox placeholder "Phone" (empty) [e3]');
   });
 
+  test("iframe boxes are shifted into page coordinates", () => {
+    const nodes = normalizeSnapshot([
+      { role: "iframe", ref: "e3", box: box(100, 700), children: [{ role: "button", name: "Pay", ref: "f1e2", box: box(10, 10, 60, 30) }] },
+    ]);
+    const button = nodes[0]!.children![0]!;
+    expect(button.box).toEqual(box(110, 710, 60, 30));
+    expect(renderSnapshot(nodes, { mode: "screen", viewport: vp }).text).toContain("↓");
+  });
+
+  test("screen readers announce a div with a known click handler as clickable", () => {
+    const nodes: SNode[] = [
+      { role: "generic", ref: "c1", cursor: "pointer", text: "Add", handler: true, box: box(0, 0) },
+      { role: "generic", ref: "c2", cursor: "pointer", text: "Decor", handler: false, box: box(0, 40) },
+    ];
+    const r = renderSnapshot(nodes, { mode: "screen-reader", viewport: vp });
+    expect(r.text).toContain('clickable "Add" (no role: announced only as "clickable") [c1]');
+    expect(r.text).toContain('text: "Decor"');
+    expect(r.refs.has("c2")).toBe(false);
+  });
+
   test("bare strings from Playwright become text nodes", () => {
     const nodes = normalizeSnapshot([{ role: "paragraph", children: [{ role: "checkbox", ref: "e1" }, "Send me news"] }]);
     const r = renderSnapshot(nodes, { mode: "screen-reader", viewport: vp });
@@ -89,14 +111,14 @@ describe("renderSnapshot", () => {
 describe("mergeFakeControls", () => {
   test("re-inserts a clickable div that the snapshot folded into its parent", () => {
     const nodes: SNode[] = [{ role: "generic", ref: "e7", text: "Add to cart", box: box(0, 500, 900, 40) }];
-    mergeFakeControls(nodes, [{ id: "c1", text: "Add to cart", box: box(0, 505, 120, 30) }]);
+    mergeFakeControls(nodes, [{ id: "c1", text: "Add to cart", box: box(0, 505, 120, 30), handler: true }]);
     const r = renderSnapshot(nodes, { mode: "screen", viewport: { width: 1000, height: 800 } });
     expect(r.text).toContain('clickable "Add to cart" [c1]');
   });
 
   test("does not duplicate a clickable node the snapshot already shows", () => {
     const nodes = page();
-    mergeFakeControls(nodes, [{ id: "c1", text: "Add to cart", box: box(10, 120) }]);
+    mergeFakeControls(nodes, [{ id: "c1", text: "Add to cart", box: box(10, 120), handler: false }]);
     const r = renderSnapshot(nodes, { mode: "screen", viewport: vp });
     expect(r.text.match(/Add to cart/g)).toHaveLength(1);
   });
@@ -131,6 +153,12 @@ describe("checkAction", () => {
     expect(r.ok && r.action).toBe("tap");
   });
 
+  test("screen readers can activate a clickable div only when it has a handler", () => {
+    const sr = getPersona("screen-reader");
+    expect(checkAction(sr, "activate", { ...fake, handler: true }, true).ok).toBe(true);
+    expect(checkAction(sr, "activate", { ...fake, handler: false }, true).ok).toBe(false);
+  });
+
   test("activate is only for screen readers", () => {
     expect(checkAction(persona(), "activate", button, true).ok).toBe(false);
   });
@@ -149,6 +177,16 @@ describe("motor and patience", () => {
     expect(missesTarget(box(0, 0, 100, 40), 1, seededRng("x"))).toBe(false);
     expect(missesTarget(box(0, 0, 14, 14), 1, seededRng("x"))).toBe(true);
     expect(missesTarget(box(0, 0, 14, 14), 0, seededRng("x"))).toBe(false);
+  });
+
+  test("the persona clock follows the persona, not the model", () => {
+    const cautious = persona({ style: "cautious", motor: { typing: "slow" } });
+    const hurried = persona({ style: "impatient", motor: { typing: "fast" } });
+    expect(actionCostMs(cautious, "click")).toBeGreaterThan(actionCostMs(hurried, "click"));
+    expect(actionCostMs(cautious, "type", 10)).toBeGreaterThan(actionCostMs(hurried, "type", 10));
+    expect(actionCostMs(hurried, "wait", 0, 5000)).toBe(5000);
+    expect(readingCostMs(cautious, 1200)).toBe(100_000);
+    expect(readingCostMs(getPersona("screen-reader"), 300)).toBe(10_000);
   });
 
   test("budget runs out on steps or time", () => {

@@ -10,7 +10,12 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
@@ -19,11 +24,30 @@ jobs:
           node-version: 22
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
-      - run: bunx playwright-core install --with-deps chromium
+      - name: Install Chromium
+        run: bunx playwright-core install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
       - run: bun test
       - run: bun run build
-      - name: Smoke test the Node build
-        run: |
-          node dist/cli.js --version
-          node dist/cli.js personas list
-      - run: npm pack --dry-run
+      - name: Smoke test the built CLI on Node
+        run: node scripts/smoke.mjs
+      - if: runner.os == 'Linux'
+        run: npm pack --dry-run
+
+  node20:
+    name: smoke on Node 20 (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Install Chromium
+        run: npx playwright-core install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
+      - run: node scripts/smoke.mjs

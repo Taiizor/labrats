@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { renderSnapshot, type SNode } from "../src/constraints.ts";
@@ -24,7 +24,7 @@ afterAll(async () => {
 
 function refOf(text: string, pattern: RegExp): string {
   const line = text.split("\n").find((l) => pattern.test(l));
-  const m = line?.match(/\[([ec]\d+)\]/);
+  const m = line?.match(/\[((?:f\d+)?[ec]\d+)\]/);
   if (!m) throw new Error(`no ref for ${pattern} in:\n${text}`);
   return m[1]!;
 }
@@ -58,19 +58,91 @@ describe("demo shop, end to end", () => {
     for (let i = 0; i < 3; i++) await session.act("press", ["Tab"], "tab");
     await session.end("stuck", "Cannot add to cart.");
     const kinds = readTrace(run.id, session.id, state).filter((e) => e.type === "finding").map((e) => (e as { kind: string }).kind);
-    expect(kinds).toContain("focus-invisible");
-    const look = await session.observe().catch(() => "");
-    expect(look).not.toContain("(focused)");
+    const findings = readTrace(run.id, session.id, state).filter((e) => e.type === "finding") as { kind: string; severity: string; message: string }[];
+    const invisible = findings.find((f) => f.kind === "focus-invisible");
+    expect(invisible?.message).toContain("Nothing on screen changes"); // measured with pixels, not guessed from styles
+    const fake = findings.find((f) => f.kind === "not-a-control" && f.message.includes("Add to cart"));
+    expect(fake?.severity).toBe("high"); // it has a click handler
     expect(kinds).toContain("not-a-control");
   }, 60_000);
 
-  test("a screen-reader rat hears the fake button as text and gets no screenshots", async () => {
+  test("a keyboard rat cannot see where focus is when the page draws no indicator", async () => {
+    const run = createRun({ url, task: "Buy the blue teapot", name: "e2e-kbd-look", state });
+    const { session } = await Session.start(driver, { run, persona: getPersona("keyboard-only"), path: "/#/product/blue-teapot", state });
+    const look = await session.act("press", ["Tab"], "tab");
+    expect(look).toContain("you can't see where");
+    expect(look).not.toContain("(focused)");
+    await session.end("stuck", "test");
+  }, 60_000);
+
+  test("a screen-reader rat hears a div with a click handler as 'clickable' (like NVDA) and gets no screenshots", async () => {
     const run = createRun({ url, task: "Buy the blue teapot", name: "e2e-sr", state });
     const { session, text } = await Session.start(driver, { run, persona: getPersona("screen-reader"), path: "/#/product/blue-teapot", state });
-    expect(text).toContain('text: "Add to cart"');
+    expect(text).toMatch(/clickable "Add to cart" \(no role: announced only as "clickable"\) \[c\d+\]/);
     expect(text).not.toContain("screenshot");
-    await session.end("gave_up", "No button.");
+    const after = await session.act("activate", [refOf(text, /clickable "Add to cart"/)], "Enter on clickable.");
+    expect(after).toContain('Nothing told you what kind of control it was');
+    expect(after).toContain('button "1"');
+    await session.end("success", "Added, but it was guesswork.");
     expect(existsSync(join(state, "runs", run.id, "sessions", session.id, "shots", "0001.png"))).toBe(false);
+  }, 60_000);
+
+  test("a pointer-cursor div without a handler is plain text to a screen reader", async () => {
+    const page = `data:text/html,${encodeURIComponent('<h1>Shop</h1><div style="cursor:pointer">Pointer only</div><button>Real</button>')}`;
+    const run = createRun({ url, task: "Look around", name: "e2e-sr-pointer", state });
+    const { session, text } = await Session.start(driver, { run, persona: getPersona("screen-reader"), path: page, state });
+    expect(text).toContain('text: "Pointer only"');
+    expect(text).toContain('button "Real"');
+    await session.end("success", "test");
+  }, 60_000);
+
+  test("low-contrast text is measured", async () => {
+    const run = createRun({ url, task: "Buy the blue teapot", name: "e2e-contrast", state });
+    const { session } = await Session.start(driver, { run, persona: getPersona("low-vision"), state });
+    await session.end("gave_up", "test");
+    const low = readTrace(run.id, session.id, state).filter((e) => e.type === "finding" && e.kind === "low-contrast") as { message: string; severity: string }[];
+    expect(low.some((f) => f.message.includes("no thanks, I prefer paying full price"))).toBe(true);
+    expect(low.every((f) => f.severity === "high")).toBe(true); // low vision: every contrast failure matters
+  }, 60_000);
+
+  test("a focus loop inside a dialog is fine until Escape fails to close it", async () => {
+    const html = `<button>Outside</button><div role="dialog" aria-modal="true"><button id="a">One</button><button id="b">Two</button></div>
+      <script>document.getElementById("b").addEventListener("keydown", (e) => { if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); document.getElementById("a").focus(); } });
+      document.getElementById("a").focus();</script><style>*:focus{outline:none}</style>`;
+    const run = createRun({ url, task: "Close the dialog", name: "e2e-trap", state });
+    const { session } = await Session.start(driver, { run, persona: getPersona("keyboard-only"), path: `data:text/html,${encodeURIComponent(html)}`, state });
+    for (let i = 0; i < 8; i++) await session.act("press", ["Tab"], "tab");
+    const kinds = () => readTrace(run.id, session.id, state).filter((e) => e.type === "finding").map((e) => (e as { kind: string }).kind);
+    expect(kinds()).not.toContain("keyboard-trap");
+    await session.act("press", ["Escape"], "Close it?");
+    await session.act("press", ["Tab"], "Still here?");
+    expect(kinds()).toContain("keyboard-trap");
+    await session.end("stuck", "test");
+  }, 60_000);
+
+  test("iframe contents are reachable and placed in page coordinates", async () => {
+    const html = `<h1>Pay</h1><div style="height:300px"></div><iframe style="border:0;width:400px;height:120px" srcdoc="<button onclick='document.body.append(&quot;paid&quot;)'>Pay now</button>"></iframe>`;
+    const run = createRun({ url, task: "Pay", name: "e2e-iframe", state });
+    const { session, text } = await Session.start(driver, { run, persona: getPersona("power-user"), path: `data:text/html,${encodeURIComponent(html)}`, state });
+    const ref = refOf(text, /button "Pay now"/);
+    expect(ref).toMatch(/^f\d+e\d+$/);
+    const after = await session.act("click", [ref], "Pay.");
+    expect(after).toContain("paid");
+    await session.end("success", "test");
+    const act = readTrace(run.id, session.id, state).find((e) => e.type === "act") as { target?: { box?: { y: number } } };
+    expect(act.target?.box?.y).toBeGreaterThan(300); // shifted by the iframe's position
+  }, 60_000);
+
+  test("fake controls inside shadow DOM and React-style handlers are found", async () => {
+    const html = `<my-el></my-el><div id="r">React buy</div>
+      <script>customElements.define("my-el", class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: "open" }).innerHTML = '<div><span style="cursor:pointer" onclick="1">Shadow buy</span><b>x</b></div>'; } });
+      document.getElementById("r")["__reactProps$abc"] = { onClick() {} };</script>`;
+    const run = createRun({ url, task: "Buy", name: "e2e-shadow", state });
+    const { session, text } = await Session.start(driver, { run, persona: getPersona("keyboard-only"), path: `data:text/html,${encodeURIComponent(html)}`, state });
+    await session.end("stuck", "test");
+    expect(text).toContain("Shadow buy");
+    const fakes = readTrace(run.id, session.id, state).filter((e) => e.type === "finding" && e.kind === "not-a-control") as { message: string; severity: string }[];
+    expect(fakes.find((f) => f.message.includes("React buy"))?.severity).toBe("high");
   }, 60_000);
 
   test("the shaky hand misses the 14px close button sometimes, deterministically", async () => {
@@ -112,6 +184,63 @@ describe("demo shop, end to end", () => {
   }, 60_000);
 });
 
+describe("report extras", () => {
+  test("repeats show consistency, compare shows before/after, and --single-file inlines images", async () => {
+    const page = (ok: boolean) =>
+      `data:text/html,${encodeURIComponent(ok ? "<h1>Order</h1><button>Buy</button>" : "<h1>Order</h1><div style='cursor:pointer' onclick='1'>Buy</div>")}`;
+    const before = createRun({ url, task: "Buy", name: "cmp-before", state });
+    for (const seed of ["1", "2"]) {
+      const { session } = await Session.start(driver, { run: before, persona: getPersona("keyboard-only"), path: page(false), seed, state });
+      await session.end("stuck", "Buy is not reachable.");
+    }
+    const after = createRun({ url, task: "Buy", name: "cmp-after", state });
+    const { session } = await Session.start(driver, { run: after, persona: getPersona("keyboard-only"), path: page(true), state });
+    await session.end("success", "Bought it.");
+
+    const res = await buildReport("cmp-before", state, { gif: false, singleFile: true });
+    expect(readFileSync(res.markdown, "utf8")).toContain("0/2 made it (never made it)");
+    expect(readFileSync(res.single!, "utf8")).not.toMatch(/<img[^>]+src="\.\.\//);
+
+    const { compareRuns } = await import("../src/report/compare.ts");
+    const c = compareRuns("cmp-before", "cmp-after", state);
+    expect(c.rats[0]?.change).toBe("better");
+    expect(c.resolved.some((i) => i.title.includes("Buy"))).toBe(true);
+    expect(c.markdown).toContain("**Before:** 0/2 made it · **After:** 1/1 made it");
+  }, 90_000);
+});
+
+describe("logins", () => {
+  test("--storage-state starts every rat logged in", async () => {
+    const host = new URL(url).hostname;
+    const file = join(state, "auth.json");
+    writeFileSync(
+      file,
+      JSON.stringify({
+        cookies: [{ name: "demo_user", value: "Ay%C5%9Fe", domain: host, path: "/", expires: -1, httpOnly: true, secure: false, sameSite: "Lax" }],
+        origins: [],
+      }),
+    );
+    const anonymous = createRun({ url, task: "Check the account", name: "e2e-anon", state });
+    const a = await Session.start(driver, { run: anonymous, persona: getPersona("power-user"), path: "/whoami", state });
+    expect(a.text).toContain("Please sign in");
+    await a.session.end("success", "test");
+    const loggedIn = createRun({ url, task: "Check the account", name: "e2e-auth", storageState: file, state });
+    const b = await Session.start(driver, { run: loggedIn, persona: getPersona("power-user"), path: "/whoami", state });
+    expect(b.text).toContain("Signed in as Ayşe");
+    await b.session.end("success", "test");
+  }, 60_000);
+
+  test("a storage state that is not one is refused", () => {
+    const bad = join(state, "bad.json");
+    writeFileSync(bad, "{}");
+    expect(() => createRun({ url, name: "e2e-bad-auth", storageState: bad, state })).toThrow(/not a Playwright storage state/);
+  });
+
+  test("the state dir keeps logins and runs out of git", () => {
+    expect(readFileSync(join(state, ".gitignore"), "utf8")).toContain("auth/");
+  });
+});
+
 describe("DOM snapshot used by the browser-mcp driver", () => {
   test("approximates the accessibility tree closely enough", async () => {
     const browser = await launchBrowser(true);
@@ -127,7 +256,7 @@ describe("DOM snapshot used by the browser-mcp driver", () => {
       expect(screen.text).toMatch(/clickable "Add to cart" \[e\d+\]/);
       expect(screen.text).toMatch(/button "0" \[e\d+\]/);
       const sr = renderSnapshot(nodes, { mode: "screen-reader", viewport: { width: 1280, height: 800 } });
-      expect(sr.text).toContain('text: "Add to cart"');
+      expect(sr.text).toContain('clickable "Add to cart" (no role'); // onclick: announced like NVDA does
       const ref = screen.text.match(/clickable "Add to cart" \[(e\d+)\]/)![1];
       await page.click(`[data-labrats-ref="${ref}"]`);
       expect(await page.textContent("#cart-count")).toBe("1");

@@ -1,5 +1,5 @@
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import type { Box } from "./constraints.ts";
 import { runDir, runsDir, sessionDir, stateDir } from "./paths.ts";
 import { shortId, timestampId, UserError } from "./util.ts";
@@ -18,6 +18,7 @@ export type FindingKind =
   | "slow-load"
   | "console-error"
   | "page-error"
+  | "low-contrast"
   | "dead-end";
 
 export type Severity = "high" | "medium" | "low";
@@ -39,10 +40,21 @@ export type TraceEvent =
       seed: string;
       viewport: { width: number; height: number };
     }
-  | { type: "observe"; t: number; step: number; url: string; title: string; shot?: string; truncated: boolean }
+  | {
+      type: "observe";
+      t: number;
+      /** Persona clock in ms: how long this would have taken the persona. */
+      pt?: number;
+      step: number;
+      url: string;
+      title: string;
+      shot?: string;
+      truncated: boolean;
+    }
   | {
       type: "act";
       t: number;
+      pt?: number;
       step: number;
       action: string;
       args: string[];
@@ -68,7 +80,7 @@ export type TraceEvent =
       shot?: string;
     }
   | { type: "note"; t: number; step: number; thought: string }
-  | { type: "end"; t: number; step: number; outcome: Outcome; reason: string };
+  | { type: "end"; t: number; pt?: number; step: number; outcome: Outcome; reason: string };
 
 export interface RunMeta {
   id: string;
@@ -80,6 +92,8 @@ export interface RunMeta {
   headed: boolean;
   video: boolean;
   driver?: "playwright" | "browser-mcp";
+  /** Playwright storage state (cookies + localStorage) every rat starts with, e.g. a logged-in test user. */
+  storageState?: string;
 }
 
 export interface SessionMeta {
@@ -94,6 +108,8 @@ export interface SessionMeta {
   startedAt: string;
   endedAt?: string;
   steps: number;
+  /** Persona clock in ms (reading, acting and waiting at the persona's pace). */
+  personaMs?: number;
   outcome?: Outcome;
   reason?: string;
   viewport: { width: number; height: number };
@@ -117,6 +133,7 @@ export function createRun(opts: {
   headed?: boolean;
   video?: boolean;
   driver?: RunMeta["driver"];
+  storageState?: string;
   name?: string;
   state?: string;
 }): RunMeta {
@@ -126,6 +143,19 @@ export function createRun(opts: {
   if (!/^[A-Za-z0-9._-]+$/.test(id)) throw new UserError("Run name may only contain letters, digits, '.', '_' and '-'.");
   const dir = runDir(id, state);
   if (existsSync(join(dir, "run.json"))) throw new UserError(`Run "${id}" already exists.`);
+  let storageState: string | undefined;
+  if (opts.storageState) {
+    storageState = resolve(opts.storageState);
+    if (!existsSync(storageState)) throw new UserError(`Storage state file not found: ${storageState}`);
+    try {
+      const parsed = JSON.parse(readFileSync(storageState, "utf8")) as { cookies?: unknown; origins?: unknown };
+      if (!Array.isArray(parsed.cookies) || !Array.isArray(parsed.origins)) throw new Error("shape");
+    } catch {
+      throw new UserError(`${storageState} is not a Playwright storage state (JSON with "cookies" and "origins").`);
+    }
+    if (opts.driver === "browser-mcp") throw new UserError("--storage-state is for the Playwright driver; browser-mcp already uses your own browser's logins.");
+  }
+  ensureStateGitignore(state);
   mkdirSync(join(dir, "sessions"), { recursive: true });
   const meta: RunMeta = {
     id,
@@ -137,10 +167,21 @@ export function createRun(opts: {
     headed: opts.headed ?? false,
     video: opts.video ?? false,
     driver: opts.driver ?? "playwright",
+    storageState,
   };
   writeFileSync(join(dir, "run.json"), `${JSON.stringify(meta, null, 2)}\n`);
   writeFileSync(join(state, "current-run"), id);
   return meta;
+}
+
+/** Keep runs, logins and daemon files out of git; personas in .labrats/personas are meant to be committed. */
+export function ensureStateGitignore(state: string): void {
+  mkdirSync(state, { recursive: true });
+  const file = join(state, ".gitignore");
+  const want = ["runs/", "auth/", "daemon.json", "daemon.log", "current-run"];
+  const have = existsSync(file) ? readFileSync(file, "utf8").split(/\r?\n/) : [];
+  const missing = want.filter((w) => !have.includes(w));
+  if (missing.length) writeFileSync(file, `${[...have.filter(Boolean), ...missing].join("\n")}\n`);
 }
 
 export function readRun(runId: string, state = stateDir()): RunMeta {

@@ -5,7 +5,7 @@ import { call, callIfRunning } from "./client.ts";
 import { runDaemon, VERSION } from "./daemon.ts";
 import { loadPersonas, personaBrief, projectPersonasDir, resolveDevice, effectiveInput } from "./persona.ts";
 import { BUILTIN_PERSONAS_DIR, stateDir } from "./paths.ts";
-import { createRun, currentRunId, listRuns, listSessions, readRun } from "./trace.ts";
+import { createRun, currentRunId, ensureStateGitignore, listRuns, listSessions, readRun } from "./trace.ts";
 import { flagString, parseArgs, UserError } from "./util.ts";
 
 const HELP = `labrats ${VERSION} — synthetic users with real limits
@@ -25,7 +25,7 @@ Quick start
 
 Runs
   run start --url <url> [--task <t>] [--allow-host a,b] [--allow-submit] [--headed] [--video] [--name <id>]
-            [--driver playwright|browser-mcp]
+            [--driver playwright|browser-mcp] [--storage-state <file>]
   run list | run current
 
 Sessions (one per rat)
@@ -41,19 +41,39 @@ Sessions (one per rat)
   status                            live sessions
 
 Results
-  report [run] [--open] [--no-gif]  HTML + Markdown report in .labrats/runs/<run>/report/
+  report [run] [--open] [--no-gif] [--single-file]   HTML + Markdown + findings.json in .labrats/runs/<run>/report/
+                                    --single-file also writes one HTML file with every image inside
+  compare <before-run> [after-run]  which rats now make it, which issues were resolved or are new
+
+Logins
+  auth save --url <login url> [--out <file>]   log in by hand in a visible browser; saves .labrats/auth/default.json
+  run start ... --storage-state .labrats/auth/default.json   every rat starts logged in
 
 Personas & setup
   personas [list|show <id>|brief <id>]   built-in rats plus your own in .labrats/personas/*.yaml
   init                                   add an example persona to .labrats/personas/
   skills install [--target claude|agents|<dir>] [--global]   install the agent skills
+  doctor [--browser-mcp]                 check Node, browser, ffmpeg, skills (and the browser-mcp bridge)
   daemon stop
 
 Options: --json (machine-readable output), LABRATS_HOME (state dir, default ./.labrats),
 LABRATS_CHROMIUM (browser binary). Docs: https://github.com/Taiizor/labrats
 `;
 
-const BOOLEAN_FLAGS = new Set(["json", "open", "headed", "video", "allow-submit", "no-gif", "global", "help", "version", "replace"]);
+const BOOLEAN_FLAGS = new Set([
+  "json",
+  "open",
+  "headed",
+  "video",
+  "allow-submit",
+  "no-gif",
+  "global",
+  "help",
+  "version",
+  "replace",
+  "browser-mcp",
+  "single-file",
+]);
 
 function out(json: boolean, text: string, data?: unknown): void {
   if (json) process.stdout.write(`${JSON.stringify(data ?? { text })}\n`);
@@ -103,6 +123,7 @@ async function main(argv: string[]): Promise<void> {
           headed: flags.headed === true,
           video: flags.video === true,
           driver: (flagString(flags, "driver") as "playwright" | "browser-mcp" | undefined) ?? "playwright",
+          storageState: flagString(flags, "storage-state"),
           name: flagString(flags, "name"),
           state,
         });
@@ -188,12 +209,21 @@ async function main(argv: string[]): Promise<void> {
     case "report": {
       const { buildReport } = await import("./report/build.ts");
       const runId = sub ?? flagString(flags, "run") ?? currentRunId(state);
-      const result = await buildReport(runId, state, { gif: flags["no-gif"] !== true });
+      const result = await buildReport(runId, state, { gif: flags["no-gif"] !== true, singleFile: flags["single-file"] === true });
       out(json, result.summary, result);
       if (flags.open === true) {
         const { openFile } = await import("./report/open.ts");
         openFile(result.html);
       }
+      return;
+    }
+
+    case "compare": {
+      const { compareRuns } = await import("./report/compare.ts");
+      const before = requireArg(sub, "compare <before-run> [after-run]");
+      const after = rest[0] ?? currentRunId(state);
+      const c = compareRuns(before, after, state);
+      out(json, `${c.markdown}\nSaved to ${c.path}`, c);
       return;
     }
 
@@ -230,8 +260,7 @@ async function main(argv: string[]): Promise<void> {
       mkdirSync(dir, { recursive: true });
       const target = join(dir, "my-customer.yaml");
       if (!existsSync(target)) cpSync(join(BUILTIN_PERSONAS_DIR, "skeptical-buyer.yaml"), target);
-      const gi = join(state, ".gitignore");
-      if (!existsSync(gi)) writeFileSync(gi, "runs/\ndaemon.json\ndaemon.log\ncurrent-run\n");
+      ensureStateGitignore(state);
       out(json, `Added ${target}. Edit it (change the id!) to describe one of your real customers.`, { path: target });
       return;
     }
@@ -241,6 +270,22 @@ async function main(argv: string[]): Promise<void> {
       const { installSkills } = await import("./skills.ts");
       const dest = installSkills(flagString(flags, "target") ?? "claude", flags.global === true);
       out(json, `Installed labrats skills into ${dest}`, { path: dest });
+      return;
+    }
+
+    case "auth": {
+      if (sub !== "save") throw new UserError("Usage: labrats auth save --url <login url> [--out <file>]");
+      const { saveAuth } = await import("./auth.ts");
+      const file = await saveAuth(requireArg(flagString(flags, "url"), "auth save --url <login url>"), state, flagString(flags, "out"));
+      out(json, `Saved the logged-in session to ${file}.\nIt contains session cookies: keep it out of git (labrats ignores .labrats/auth/).\nUse it: labrats run start --url <url> --storage-state ${file}`, { path: file });
+      return;
+    }
+
+    case "doctor": {
+      const { formatChecks, runDoctor } = await import("./doctor.ts");
+      const checks = await runDoctor({ browserMcp: flags["browser-mcp"] === true });
+      out(json, formatChecks(checks), { checks });
+      if (checks.some((c) => c.ok === false)) process.exitCode = 1;
       return;
     }
 

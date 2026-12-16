@@ -49,6 +49,7 @@ export async function ensureDaemon(state: string): Promise<DaemonInfo> {
   if (!entry) throw new Error("cannot locate the labrats entry script");
   const child = spawn(process.execPath, [entry, "__daemon"], {
     detached: true,
+    windowsHide: true,
     stdio: ["ignore", log, log],
     env: { ...process.env, LABRATS_HOME: state },
   });

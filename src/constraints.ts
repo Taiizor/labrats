@@ -149,8 +149,9 @@ function quote(s: string): string {
  * - `screen`: only what is inside the viewport; everything else is summarised as "N more below".
  *   Unnamed wrappers are flattened. A `div` with a pointer cursor shows up as "clickable", because a
  *   sighted user sees it as a button.
- * - `screen-reader`: the whole page in reading order, but only real controls get a ref. A clickable
- *   `div` is just text: a screen reader cannot activate it.
+ * - `screen-reader`: the whole page in reading order, but only real controls get a ref. A `div` with a
+ *   known click handler is announced as "clickable" (as NVDA does in Chrome); one that only has a pointer
+ *   cursor is plain text.
  */
 export function renderSnapshot(roots: SNode[], opts: RenderOptions): Rendered {
   const lines: string[] = [];
@@ -223,7 +224,16 @@ export function renderSnapshot(roots: SNode[], opts: RenderOptions): Rendered {
       const text = label || node.text || collectText(node);
       fakeControls.push(node);
       if (sr) {
-        if (text) emit(depth, `text: ${quote(text)}`);
+        // Like NVDA in Chrome: an element with a click listener is announced as "clickable" and Enter on it
+        // clicks it. An element that only has a pointer cursor is plain text to a screen reader.
+        if (node.handler === true) {
+          let line = `clickable ${quote(text || "(no text)")} (no role: announced only as "clickable")`;
+          if (node.ref) line += ` [${node.ref}]`;
+          if (!emit(depth, line)) return;
+          if (node.ref) refs.set(node.ref, node);
+        } else if (text) {
+          emit(depth, `text: ${quote(text)}`);
+        }
         return;
       }
       let line = `clickable ${quote(text || "(no text)")}`;
@@ -267,19 +277,24 @@ export function renderSnapshot(roots: SNode[], opts: RenderOptions): Rendered {
   return { text: lines.join("\n"), refs, truncated, hiddenAbove, hiddenBelow, focused, unlabeled, fakeControls };
 }
 
-/** Playwright may emit bare strings for text fragments; turn them into `text` nodes. */
+/**
+ * Clean up a raw snapshot: Playwright may emit bare strings for text fragments (turned into `text`
+ * nodes), and boxes inside an iframe are relative to that iframe (shifted into page coordinates).
+ */
 export function normalizeSnapshot(raw: unknown): SNode[] {
-  const fix = (n: unknown): SNode | undefined => {
+  const fix = (n: unknown, ox: number, oy: number): SNode | undefined => {
     if (typeof n === "string") return n.trim() ? { role: "text", text: n.trim() } : undefined;
     if (!n || typeof n !== "object") return undefined;
     const node = n as SNode;
     if (typeof node.role !== "string") node.role = "text";
+    if (node.box) node.box = { ...node.box, x: node.box.x + ox, y: node.box.y + oy };
+    const inner = node.role === "iframe" && node.box ? [node.box.x, node.box.y] : [ox, oy];
     if (Array.isArray(node.children)) {
-      node.children = node.children.map(fix).filter((c): c is SNode => c !== undefined);
+      node.children = node.children.map((c) => fix(c, inner[0]!, inner[1]!)).filter((c): c is SNode => c !== undefined);
     }
     return node;
   };
-  return (Array.isArray(raw) ? raw : [raw]).map(fix).filter((c): c is SNode => c !== undefined);
+  return (Array.isArray(raw) ? raw : [raw]).map((c) => fix(c, 0, 0)).filter((c): c is SNode => c !== undefined);
 }
 
 /** An element that reacts to clicks (pointer cursor or click handler) but is not exposed as a control. */
@@ -287,6 +302,8 @@ export interface FakeControl {
   id: string;
   text: string;
   box: Box;
+  /** A click handler was found (inline, property, React/Vue props or a listener). False: pointer cursor only. */
+  handler: boolean;
 }
 
 function contains(outer: Box, inner: Box, tolerance = 2): boolean {
@@ -321,8 +338,11 @@ export function mergeFakeControls(roots: SNode[], fakes: FakeControl[]): void {
   for (const r of roots) collect(r);
 
   for (const fc of fakes) {
-    if (all.some((n) => n.box && sameBox(n.box, fc.box) && (INTERACTIVE_ROLES.has(n.role) || n.cursor === "pointer"))) {
-      continue; // already visible as a control or as a clickable node
+    const existing = all.find((n) => n.box && sameBox(n.box, fc.box) && (INTERACTIVE_ROLES.has(n.role) || n.cursor === "pointer"));
+    if (existing) {
+      // Already visible as a control or as a clickable node: only record what we learned about its handler.
+      if (!INTERACTIVE_ROLES.has(existing.role)) existing.handler = fc.handler;
+      continue;
     }
     let host: SNode | undefined;
     let hostArea = Number.POSITIVE_INFINITY;
@@ -334,7 +354,7 @@ export function mergeFakeControls(roots: SNode[], fakes: FakeControl[]): void {
         hostArea = area;
       }
     }
-    const synthetic: SNode = { role: "generic", ref: fc.id, cursor: "pointer", text: fc.text, box: fc.box };
+    const synthetic: SNode = { role: "generic", ref: fc.id, cursor: "pointer", text: fc.text, box: fc.box, handler: fc.handler };
     if (!host) {
       roots.push(synthetic);
       continue;
@@ -346,6 +366,7 @@ export function mergeFakeControls(roots: SNode[], fakes: FakeControl[]): void {
       host.ref = fc.id;
       host.box = fc.box;
       host.role = "generic";
+      host.handler = fc.handler;
       continue;
     }
     if (hostText && hostText.includes(fc.text)) {
@@ -400,7 +421,7 @@ export function checkAction(p: Persona, action: ActionName, target?: SNode, hasR
   if (action === "activate") {
     if (!sr) return { ok: false, reason: "`activate` is for screen-reader users. Use `click` (or `tap`)." };
     if (!target) return { ok: false, reason: "`activate` needs the ref of a control from your latest look, e.g. `activate e12`." };
-    if (!INTERACTIVE_ROLES.has(target.role)) {
+    if (!INTERACTIVE_ROLES.has(target.role) && target.handler !== true) {
       return {
         ok: false,
         reason: "Your screen reader announces this as plain text, not as a button or link, so you have no reliable way to activate it (this is the page's fault, not yours).",
@@ -497,6 +518,44 @@ export function missPoint(box: Box, rng: () => number): { x: number; y: number }
     default:
       return { x: box.x - off, y: cy };
   }
+}
+
+/** Characters per second the persona reads (or hears, for screen-reader users). */
+export function readingSpeed(p: Persona): number {
+  if (p.senses.vision === "screen-reader") return 30;
+  const base = { cautious: 12, methodical: 17, explorer: 20, skimmer: 35, impatient: 35 }[p.style];
+  return p.senses.zoom >= 2 || p.senses.blur > 0 ? base * 0.7 : base;
+}
+
+const ACTION_MS: Record<ActionName, number> = {
+  click: 1500,
+  tap: 1300,
+  type: 1000,
+  press: 400,
+  select: 2000,
+  check: 1200,
+  hover: 800,
+  scroll: 800,
+  back: 1000,
+  goto: 3000,
+  wait: 0,
+  activate: 900,
+};
+
+const CHAR_MS = { slow: 450, normal: 220, fast: 110 } as const;
+
+/**
+ * Time the action takes the persona, before the page responds. Budgets run on this persona clock rather
+ * than the wall clock, so a slow or fast AI model does not change how patient the rat is.
+ */
+export function actionCostMs(p: Persona, action: ActionName, typedChars = 0, waitMs = 0): number {
+  const pace = p.style === "cautious" ? 1.5 : p.style === "impatient" || p.style === "skimmer" ? 0.6 : 1;
+  const motor = p.motor.tremor > 0 && (action === "click" || action === "tap") ? 1 + p.motor.tremor : 1;
+  return Math.round(ACTION_MS[action] * pace * motor + typedChars * CHAR_MS[p.motor.typing] + waitMs);
+}
+
+export function readingCostMs(p: Persona, chars: number): number {
+  return Math.round((chars / readingSpeed(p)) * 1000);
 }
 
 export interface BudgetState {

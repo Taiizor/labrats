@@ -4,15 +4,19 @@ import { resolveDevice, type Persona } from "../persona.ts";
 import type { RunMeta } from "../trace.ts";
 import { UserError } from "../util.ts";
 import { BridgeClient, type BridgeOptions } from "./bridge.ts";
-import { DOM_SNAPSHOT_SCRIPT, FOCUS_INFO_SCRIPT } from "./page-scripts.ts";
-import {
-  type Driver,
-  type DriverPage,
-  FAKE_CONTROLS_SCRIPT,
-  type FocusInfo,
-  isLocalHost,
-  navigationAllowed,
-} from "./types.ts";
+import { CONTRAST_SCRIPT, DOM_SNAPSHOT_SCRIPT, FAKE_CONTROLS_SCRIPT, FOCUS_INFO_SCRIPT } from "./page-scripts.ts";
+import { type ContrastIssue, type Driver, type DriverPage, type FocusInfo, isLocalHost, navigationAllowed } from "./types.ts";
+
+/**
+ * page_screenshot brings the tab to the front and captures the visible tab. With several rats in one
+ * browser, two captures at once could grab each other's tab, so captures take turns.
+ */
+let captureQueue: Promise<unknown> = Promise.resolve();
+function serialCapture<T>(fn: () => Promise<T>): Promise<T> {
+  const next = captureQueue.then(fn, fn);
+  captureQueue = next.catch(() => undefined);
+  return next;
+}
 
 /**
  * Drives the user's own browser through browser-mcp (https://github.com/Taiizor/browser-mcp): real
@@ -60,6 +64,8 @@ export class BrowserMcpDriver implements Driver {
 class BmcpPage implements DriverPage {
   private currentUrl = "about:blank";
   private blocked: string[] = [];
+  private errors: { kind: "console-error" | "page-error"; message: string }[] = [];
+  private lastConsoleTs = 0;
 
   constructor(
     private readonly bridge: BridgeClient,
@@ -110,7 +116,23 @@ class BmcpPage implements DriverPage {
   }
 
   drainErrors() {
-    return [];
+    const e = this.errors;
+    this.errors = [];
+    return e;
+  }
+
+  /** Pull console errors for this tab that arrived since the last pull. */
+  private async pullConsoleErrors(): Promise<void> {
+    const r = await this.send<{ logs?: { level: string; text: string; ts?: number }[] }>("console_get", {
+      level: "error",
+      limit: 50,
+    }).catch(() => undefined);
+    for (const log of r?.logs ?? []) {
+      const ts = log.ts ?? 0;
+      if (ts <= this.lastConsoleTs) continue;
+      this.lastConsoleTs = ts;
+      this.errors.push({ kind: "console-error", message: String(log.text).slice(0, 300) });
+    }
   }
 
   drainBlocked() {
@@ -135,8 +157,12 @@ class BmcpPage implements DriverPage {
     return this.js<FakeControl[]>(FAKE_CONTROLS_SCRIPT).catch(() => []);
   }
 
+  async contrastIssues(): Promise<ContrastIssue[]> {
+    return this.js<ContrastIssue[]>(CONTRAST_SCRIPT).catch(() => []);
+  }
+
   async screenshot(path: string): Promise<void> {
-    const r = await this.send<{ dataUrl?: string }>("page_screenshot", {}).catch(() => undefined);
+    const r = await serialCapture(() => this.send<{ dataUrl?: string }>("page_screenshot", {})).catch(() => undefined);
     const data = r?.dataUrl?.replace(/^data:image\/png;base64,/, "");
     if (data) writeFileSync(path, Buffer.from(data, "base64"));
   }
@@ -159,6 +185,13 @@ class BmcpPage implements DriverPage {
 
   async tap(ref: string): Promise<void> {
     await this.click(ref);
+  }
+
+  async dispatchClick(ref: string): Promise<void> {
+    const ok = await this.js<boolean>(
+      `(() => { const el = document.querySelector(${JSON.stringify(this.sel(ref))}); if (!el) return false; el.click(); return true; })()`,
+    );
+    if (!ok) throw new Error(`Element ${ref} is gone.`);
   }
 
   async clickAt(x: number, y: number): Promise<void> {
@@ -229,6 +262,7 @@ class BmcpPage implements DriverPage {
     }
     await this.applyVision();
     await new Promise((r) => setTimeout(r, 300));
+    await this.pullConsoleErrors();
     return Date.now() - start;
   }
 

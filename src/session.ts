@@ -1,22 +1,25 @@
 import { join, relative } from "node:path";
 import {
+  actionCostMs,
   applyTypos,
   budgetState,
   checkAction,
   collectText,
   controlLabel,
+  INTERACTIVE_ROLES,
   isAction,
   mergeFakeControls,
   normalizeSnapshot,
   missesTarget,
   missPoint,
+  readingCostMs,
   type ActionName,
   type Rendered,
   renderSnapshot,
   type SNode,
   SMALL_TARGET_PX,
 } from "./constraints.ts";
-import type { Driver, DriverPage } from "./driver/types.ts";
+import type { Driver, DriverPage, FocusInfo } from "./driver/types.ts";
 import { navigationAllowed } from "./driver/types.ts";
 import { effectiveInput, type Persona, resolveDevice } from "./persona.ts";
 import { sessionDir } from "./paths.ts";
@@ -33,7 +36,8 @@ import { formatDuration, seededRng, shortId, UserError } from "./util.ts";
 
 const TYPING_DELAY = { slow: 120, normal: 40, fast: 0 } as const;
 const SLOW_LOAD_MS = 5000;
-const REF_RE = /^[ec]\d+$/;
+const REF_RE = /^(?:f\d+)?[ec]\d+$/;
+const MAX_CONTRAST_FINDINGS_PER_PAGE = 5;
 
 export interface StartOptions {
   run: RunMeta;
@@ -56,6 +60,12 @@ export class Session {
   private last: Rendered | undefined;
   private readonly seen = new Set<string>();
   private readonly tabHistory: string[] = [];
+  /** Focus cycling in a small loop; `escapeTried` once the rat pressed Escape during the loop. */
+  private cycle: { dialog: boolean; escapeTried: boolean } | undefined;
+  /** Per focused element: does anything change on screen when it gets focus? */
+  private readonly focusSeen = new Map<string, boolean>();
+  /** The persona clock, in ms. Budgets use this, not the wall clock. */
+  private personaMs = 0;
   private ended = false;
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -108,6 +118,7 @@ export class Session {
       throw new UserError(`Could not open ${url}. Is the app running?`);
     }
     const waited = await page.settle();
+    session.personaMs += waited;
     if (waited >= SLOW_LOAD_MS) {
       session.finding("slow-load", "medium", `The first page took ${formatDuration(waited)} to settle on ${persona.device.network}.`);
     }
@@ -139,7 +150,7 @@ export class Session {
     const d = resolveDevice(p);
     const parts = [
       `step ${this.meta.steps}/${p.budget.max_steps}`,
-      `${formatDuration(this.elapsed())}/${p.budget.max_minutes}m`,
+      `${formatDuration(this.personaMs)}/${p.budget.max_minutes}m (persona time)`,
       p.senses.vision === "screen-reader" ? "screen reader" : `screen ${d.viewport.width}x${d.viewport.height}`,
       `input: ${effectiveInput(p)}`,
     ];
@@ -197,7 +208,7 @@ export class Session {
     const keyboard = effectiveInput(p) === "keyboard";
     const focus = keyboard ? await this.page.focusInfo() : null;
     // A sighted keyboard user only knows where focus is if the page draws it. A screen reader announces it.
-    const focusVisible = sr || !focus || focus.indicatorVisible;
+    const focusVisible = sr || !focus || (await this.focusVisible(focus)).visible;
     const nodes = normalizeSnapshot(await this.page.snapshot());
     mergeFakeControls(nodes, await this.page.fakeControls());
     const rendered = renderSnapshot(nodes, {
@@ -207,6 +218,7 @@ export class Session {
       showFocus: focusVisible,
     });
     this.last = rendered;
+    this.personaMs += readingCostMs(p, rendered.text.length);
 
     let shotRel: string | undefined;
     if (!sr) {
@@ -229,15 +241,32 @@ export class Session {
         `${n.role}|${label}|${Math.round(n.box?.x ?? 0)},${Math.round(n.box?.y ?? 0)}`,
       );
     }
-    if (effectiveInput(p) === "keyboard") {
+    if (keyboard) {
       for (const n of rendered.fakeControls) {
         const name = collectText(n);
+        const label = name ? `"${name}"` : "A clickable element";
+        const sure = n.handler === true;
         this.finding(
           "not-a-control",
-          "high",
-          `${name ? `"${name}"` : "A clickable element"} reacts to clicks but is not a button or link, so ${sr ? "a screen reader announces it as plain text and" : "it never gets keyboard focus and"} keyboard users cannot use it.`,
+          sure ? "high" : "medium",
+          sure
+            ? `${label} has a click handler but is not a button or link: it never gets keyboard focus, so keyboard users cannot use it${sr ? ", and a screen reader only says \"clickable\"" : ""}.`
+            : `${label} looks clickable (pointer cursor) but is not a button or link. If it does something on click, keyboard users cannot reach it.`,
           this.target(n),
           `${name}|${Math.round(n.box?.width ?? 0)}x${Math.round(n.box?.height ?? 0)}`,
+        );
+      }
+    }
+    if (!sr) {
+      const low = (await this.page.contrastIssues()).sort((a, b) => a.ratio - b.ratio).slice(0, MAX_CONTRAST_FINDINGS_PER_PAGE);
+      const weakEyes = p.senses.zoom > 1 || p.senses.blur > 0;
+      for (const c of low) {
+        this.finding(
+          "low-contrast",
+          c.ratio < 3 || weakEyes ? "high" : "medium",
+          `${c.placeholder ? "Placeholder" : "Text"} "${c.text}" has a contrast of ${c.ratio}:1 (${c.fg} on ${c.bg}); WCAG AA needs ${c.required}:1.`,
+          { name: c.text, box: c.box },
+          `${c.text}|${c.fg}|${c.bg}`,
         );
       }
     }
@@ -247,6 +276,7 @@ export class Session {
     this.trace.write({
       type: "observe",
       t: this.elapsed(),
+      pt: this.personaMs,
       step: this.meta.steps,
       url: this.page.url(),
       title,
@@ -294,7 +324,7 @@ export class Session {
       throw new UserError(`Unknown action "${actionRaw}". Actions: click, tap, type, press, select, check, hover, scroll, back, goto, wait, activate.`);
     }
     const p = this.persona;
-    const before = budgetState(p, this.meta.steps, this.elapsed());
+    const before = budgetState(p, this.meta.steps, this.personaMs);
     if (before.exhausted) {
       await this.finish("gave_up", before.reason ?? "ran out of patience");
       return `${this.header("Session ended")}\nYou ${before.reason}. The session is over (outcome: gave_up).`;
@@ -393,7 +423,7 @@ export class Session {
           const key = rest[0];
           if (!key) throw new UserError("`press` needs a key, e.g. `press Tab`, `press Enter`, `press Shift+Tab`.");
           await this.page.press(key);
-          if (key === "Tab" || key === "Shift+Tab") await this.trackFocus();
+          if (key === "Tab" || key === "Shift+Tab" || key === "Escape") await this.trackFocus(key);
           break;
         }
         case "select": {
@@ -430,6 +460,12 @@ export class Session {
         }
         case "activate": {
           if (!ref || !node) throw new UserError("`activate` needs the ref of a control from your latest look, e.g. `activate e12`.");
+          if (node.handler === true && !INTERACTIVE_ROLES.has(node.role)) {
+            // Screen readers fire the element's click when you press Enter on "clickable" (no hit-testing).
+            await this.page.dispatchClick(ref);
+            message = "Your screen reader only said \"clickable\"; pressing Enter on it clicked it. Nothing told you what kind of control it was.";
+            break;
+          }
           if (!(await this.page.focus(ref))) {
             result = "error";
             message = "Your screen reader finds it, but it never gets keyboard focus, so pressing Enter does nothing.";
@@ -459,12 +495,15 @@ export class Session {
 
     this.meta.steps++;
     const waited = await this.page.settle();
+    const waitedOnPurpose = action === "wait" ? Math.min(Math.max(Number(rest[0] ?? 2000) || 2000, 100), 15_000) : 0;
+    this.personaMs += actionCostMs(p, action, typed?.length ?? 0, waitedOnPurpose) + waited;
     if (waited >= SLOW_LOAD_MS) {
       this.finding("slow-load", "medium", `The page took ${formatDuration(waited)} to settle after "${action}" on ${p.device.network}.`, undefined, this.pathKey());
     }
     this.trace.write({
       type: "act",
       t: this.elapsed(),
+      pt: this.personaMs,
       step: this.meta.steps,
       action,
       args,
@@ -477,9 +516,10 @@ export class Session {
       urlAfter: this.page.url(),
       typed,
     });
+    this.meta.personaMs = this.personaMs;
     this.trace.writeMeta(this.meta);
 
-    const after = budgetState(p, this.meta.steps, this.elapsed());
+    const after = budgetState(p, this.meta.steps, this.personaMs);
     const resultLine = `result: ${result}${message ? ` — ${message}` : ""}`;
     const observation = await this.observeInner();
     if (after.exhausted) {
@@ -488,18 +528,51 @@ export class Session {
     return `${resultLine}\n${observation}`;
   }
 
-  private async trackFocus(): Promise<void> {
+  /** Whether a sighted user can see where focus is: pixels when the driver can compare, else styles. */
+  private async focusVisible(f: FocusInfo): Promise<{ visible: boolean; measured: boolean }> {
+    const known = this.focusSeen.get(f.key);
+    if (known !== undefined) return { visible: known, measured: true };
+    const changed = this.page.focusChangesPixels ? await this.page.focusChangesPixels() : null;
+    if (changed === null) return { visible: f.indicatorVisible, measured: false };
+    this.focusSeen.set(f.key, changed);
+    return { visible: changed, measured: true };
+  }
+
+  private async trackFocus(key: string): Promise<void> {
+    if (key === "Escape") {
+      if (this.cycle) this.cycle.escapeTried = true;
+      return;
+    }
     const f = await this.page.focusInfo();
     if (!f) return;
-    if (!f.indicatorVisible) {
-      this.finding("focus-invisible", "medium", `Keyboard focus on ${f.description} has no visible outline.`, undefined, `${this.pathKey()}|${f.key}`);
+    const v = await this.focusVisible(f);
+    if (!v.visible) {
+      this.finding(
+        "focus-invisible",
+        "medium",
+        v.measured
+          ? `Nothing on screen changes when ${f.description} gets keyboard focus.`
+          : `Keyboard focus on ${f.description} has no outline or shadow.`,
+        undefined,
+        `${this.pathKey()}|${f.key}`,
+      );
     }
     this.tabHistory.push(f.key);
     if (this.tabHistory.length > 12) this.tabHistory.shift();
     const recent = this.tabHistory.slice(-8);
-    if (recent.length === 8 && new Set(recent).size <= 3) {
-      this.finding("keyboard-trap", "high", `Tab keeps cycling between ${new Set(recent).size} element(s) (around ${f.description}); keyboard users cannot get out.`, undefined, this.pathKey());
+    const loop = new Set(recent).size;
+    // A loop is only a trap if the page has more to offer than the loop, and (in a dialog) Escape fails.
+    const cycling = recent.length === 8 && loop <= 3 && loop < f.tabbables;
+    if (!cycling) {
+      this.cycle = undefined;
+      return;
     }
+    if (!f.inDialog) {
+      this.finding("keyboard-trap", "high", `Tab keeps cycling between ${loop} element(s) (around ${f.description}); keyboard users cannot get out.`, undefined, this.pathKey());
+    } else if (this.cycle?.escapeTried) {
+      this.finding("keyboard-trap", "high", `Focus is held inside a dialog (around ${f.description}) and Escape does not close it.`, undefined, this.pathKey());
+    }
+    this.cycle = { dialog: f.inDialog, escapeTried: this.cycle?.escapeTried ?? false };
   }
 
   note(thought: string): Promise<string> {
@@ -514,7 +587,7 @@ export class Session {
     return this.exclusive(async () => {
       if (this.ended) return `Session ${this.id} had already ended.`;
       await this.finish(outcome, reason);
-      return `${this.header("Session ended")}\noutcome: ${outcome} after ${this.meta.steps} actions in ${formatDuration(this.elapsed())}.`;
+      return `${this.header("Session ended")}\noutcome: ${outcome} after ${this.meta.steps} actions, ${formatDuration(this.personaMs)} of persona time.`;
     });
   }
 
@@ -528,7 +601,8 @@ export class Session {
       this.trace.write({ type: "note", t: this.elapsed(), step: this.meta.steps, thought: `[labrats] last page: ${this.page.url()}` });
     }
     this.collectPageEvents();
-    this.trace.write({ type: "end", t: this.elapsed(), step: this.meta.steps, outcome, reason });
+    this.trace.write({ type: "end", t: this.elapsed(), pt: this.personaMs, step: this.meta.steps, outcome, reason });
+    this.meta.personaMs = this.personaMs;
     this.meta.outcome = outcome;
     this.meta.reason = reason;
     this.meta.endedAt = new Date().toISOString();

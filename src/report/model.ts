@@ -71,6 +71,8 @@ export interface ReportModel {
   quotes: Quote[];
   tasks: { task: string; total: number; success: number; gaveUp: number; stuck: number; other: number }[];
   totals: { rats: number; success: number; gaveUp: number; stuck: number; other: number };
+  /** The same persona on the same task more than once: how often did it make it? */
+  consistency: { persona: string; name: string; emoji: string; task: string; runs: number; success: number; outcomes: string[] }[];
 }
 
 const SEVERITY_WEIGHT: Record<Severity, number> = { high: 3, medium: 2, low: 1 };
@@ -88,6 +90,8 @@ const SUGGESTIONS: Record<Issue["kind"], string> = {
   "blocked-by-overlay": "Something covers the control. Make overlays easy to dismiss (a large close button, Escape, clicking outside) and never cover the primary action.",
   "slow-load": "Cut render-blocking JavaScript and CSS, lazy-load heavy assets and show useful content early. Test with network throttling.",
   "console-error": "Fix the JavaScript error; users never see the console, they only see that something did not work.",
+  "low-contrast":
+    "Darken the text or lighten its background until it reaches 4.5:1 (3:1 for large text). Placeholders count too, and light grey on white rarely passes.",
   "page-error": "An uncaught exception broke part of the page. Fix it and add error handling around the failing code.",
   "dead-end": "Rats reached this page and could not continue.",
   "gave-up-here": "Rats abandoned the task on this page. Read their last thoughts: the cause is usually wording, a hidden next step, or a surprise (fee, error, popup).",
@@ -142,7 +146,7 @@ function summarise(meta: SessionMeta, trace: TraceEvent[]): RatSummary {
     outcome: end?.outcome ?? meta.outcome ?? "in_progress",
     reason: end?.reason ?? meta.reason ?? "",
     steps: meta.steps,
-    durationMs: lastT,
+    durationMs: meta.personaMs ?? lastT,
     frames,
     quotes,
     lastUrl: lastObserve?.url ?? meta.url,
@@ -206,7 +210,10 @@ export function buildModel(runId: string, state: string): ReportModel {
     for (const e of trace) {
       if (e.type === "finding") {
         const target = e.target?.name ?? "";
-        const groupBy = e.kind === "focus-invisible" || e.kind === "slow-load" ? e.kind : `${e.kind}|${normalise(target || e.message)}`;
+        const groupBy =
+          e.kind === "focus-invisible" || e.kind === "slow-load" || e.kind === "low-contrast"
+            ? e.kind
+            : `${e.kind}|${normalise(target || e.message)}`;
         add(
           groupBy,
           {
@@ -313,7 +320,21 @@ export function buildModel(runId: string, state: string): ReportModel {
       return n < 3;
     });
 
-  return { run, rats, issues: issueList, quotes: wall, tasks: [...byTask.values()], totals };
+  const groups = new Map<string, ReportModel["consistency"][number]>();
+  for (const r of rats) {
+    const key = `${r.meta.persona}|${r.meta.task}`;
+    let g = groups.get(key);
+    if (!g) {
+      g = { persona: r.meta.persona, name: r.meta.personaName, emoji: r.meta.emoji, task: r.meta.task, runs: 0, success: 0, outcomes: [] };
+      groups.set(key, g);
+    }
+    g.runs++;
+    if (r.outcome === "success") g.success++;
+    g.outcomes.push(r.outcome);
+  }
+  const consistency = [...groups.values()].filter((g) => g.runs > 1);
+
+  return { run, rats, issues: issueList, quotes: wall, tasks: [...byTask.values()], totals, consistency };
 }
 
 function titleFor(kind: FindingKind, target: string, message: string): string {
@@ -335,6 +356,8 @@ function titleFor(kind: FindingKind, target: string, message: string): string {
       return `${t} is covered by something else`;
     case "slow-load":
       return "Pages are slow on a weak connection";
+    case "low-contrast":
+      return "Text with too little contrast";
     case "console-error":
       return `Console error: ${message.slice(0, 80)}`;
     case "page-error":

@@ -3,7 +3,7 @@
  * js_evaluate) runs exactly the same code.
  */
 
-/** Describe the focused element and whether a focus indicator is drawn. */
+/** Describe the focused element: what it is, whether a focus style is drawn, whether it is in a dialog. */
 export const FOCUS_INFO_SCRIPT = `(() => {
   const el = document.activeElement;
   if (!el || el === document.body || el === document.documentElement) return null;
@@ -20,7 +20,117 @@ export const FOCUS_INFO_SCRIPT = `(() => {
     path.unshift(n.tagName + ":" + i);
     n = n.parentElement;
   }
-  return { key: path.join(">"), description: el.tagName.toLowerCase() + (label ? ' "' + label + '"' : ""), indicatorVisible: outline || shadow };
+  const tabbable = 'a[href],button,input,select,textarea,summary,iframe,[tabindex],[contenteditable="true"]';
+  let tabbables = 0;
+  for (const t of document.querySelectorAll(tabbable)) {
+    if (t.disabled || t.tabIndex < 0 || t.type === "hidden") continue;
+    const r = t.getBoundingClientRect();
+    const st = getComputedStyle(t);
+    if (r.width > 0 && r.height > 0 && st.visibility !== "hidden" && st.display !== "none") tabbables++;
+  }
+  const inDialog = !!el.closest('[role="dialog"],[role="alertdialog"],[aria-modal="true"],dialog[open]');
+  return { key: path.join(">"), description: el.tagName.toLowerCase() + (label ? ' "' + label + '"' : ""),
+    indicatorVisible: outline || shadow, inDialog, tabbables };
+})()`;
+
+/**
+ * Find elements that react to clicks but are not controls, including inside open shadow roots. A click
+ * handler counts when it is inline, an `onclick` property, or a React / Vue `onClick` prop; otherwise a
+ * pointer cursor alone makes an element a suspect (handler: false). Drivers may refine `handler` with
+ * real event listeners. Tagged with data-labrats-ref="c<n>".
+ */
+export const FAKE_CONTROLS_SCRIPT = `(() => {
+  const semantic = '[data-labrats-ref^="e"],a[href],button,summary,label,select,input,textarea,option,[role=button],[role=link],[role=menuitem],[role=tab],[role=checkbox],[role=radio],[role=switch],[role=option],[role=combobox],[role=textbox]';
+  const out = [];
+  let i = 0;
+  const frameworkHandler = (el) => {
+    for (const k of Object.keys(el)) {
+      if (k.startsWith("__reactProps$")) { const p = el[k]; if (p && (p.onClick || p.onMouseDown || p.onPointerDown)) return true; }
+    }
+    const vei = el._vei;
+    return !!(vei && (vei.onClick || vei.onMousedown || vei.onPointerdown));
+  };
+  const visit = (root) => {
+    for (const old of root.querySelectorAll('[data-labrats-ref^="c"]')) old.removeAttribute("data-labrats-ref");
+    for (const el of root.querySelectorAll("*")) {
+      if (el.shadowRoot) visit(el.shadowRoot);
+      if (/^(svg|path|g|use|script|style|template|noscript|html|body)$/i.test(el.tagName)) continue;
+      if (el.closest(semantic)) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === "hidden" || cs.display === "none") continue;
+      const handler = typeof el.onclick === "function" || el.hasAttribute("onclick") || frameworkHandler(el);
+      const pointer = cs.cursor === "pointer";
+      const parent = el.parentElement;
+      const parentPointer = parent && getComputedStyle(parent).cursor === "pointer";
+      if (!handler && !(pointer && !parentPointer)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) continue;
+      const text = (el.getAttribute("aria-label") || el.innerText || el.textContent || "").trim().replace(/\\s+/g, " ").slice(0, 80);
+      if (!handler && !text) continue;
+      const id = "c" + ++i;
+      el.setAttribute("data-labrats-ref", id);
+      out.push({ id, text, box: { x: r.x, y: r.y, width: r.width, height: r.height }, handler });
+    }
+  };
+  if (document.body) visit(document.body);
+  return out;
+})()`;
+
+/**
+ * WCAG 2.x contrast of visible text in the viewport (and of placeholders). The background is the first
+ * opaque background-color up the tree; text over images or gradients is skipped because it cannot be
+ * measured from styles. Disabled controls are exempt, as in WCAG.
+ */
+export const CONTRAST_SCRIPT = `(() => {
+  const parse = (c) => { const m = c.match(/rgba?\\(([^)]+)\\)/); if (!m) return null;
+    const p = m[1].split(/[ ,\\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+  const lum = ({ r, g, b }) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const blend = (top, under) => ({ r: top.r * top.a + under.r * (1 - top.a), g: top.g * top.a + under.g * (1 - top.a), b: top.b * top.a + under.b * (1 - top.a), a: 1 });
+  const background = (el) => {
+    const layers = [];
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (cs.backgroundImage && cs.backgroundImage !== "none") return null;
+      const c = parse(cs.backgroundColor);
+      if (c && c.a > 0) { layers.push(c); if (c.a >= 1) break; }
+    }
+    let bg = { r: 255, g: 255, b: 255, a: 1 };
+    for (const l of layers.reverse()) bg = blend(l, bg);
+    return bg;
+  };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const hex = ({ r, g, b }) => "#" + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+  const vw = innerWidth, vh = innerHeight, out = [], seen = new Set();
+  const check = (el, text, color, placeholder) => {
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0 || r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= vw) return;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === "hidden" || parseFloat(cs.opacity) === 0 || el.closest("[disabled],[aria-disabled=true]")) return;
+    const fg0 = parse(color), bg = background(el);
+    if (!fg0 || !bg) return;
+    const fg = fg0.a < 1 ? blend(fg0, bg) : fg0;
+    const size = parseFloat(cs.fontSize), bold = parseInt(cs.fontWeight, 10) >= 700;
+    const required = size >= 24 || (bold && size >= 18.66) ? 3 : 4.5;
+    const value = ratio(fg, bg);
+    const key = text + "|" + Math.round(value * 100);
+    if (value >= required || seen.has(key)) return;
+    seen.add(key);
+    out.push({ text: text.slice(0, 80), ratio: Math.round(value * 100) / 100, required, fg: hex(fg), bg: hex(bg),
+      box: { x: r.x, y: r.y, width: r.width, height: r.height }, placeholder });
+  };
+  const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
+  for (let t = walker.nextNode(); t && out.length < 40; t = walker.nextNode()) {
+    const text = t.textContent.replace(/\\s+/g, " ").trim();
+    const el = t.parentElement;
+    if (!text || !el || /^(SCRIPT|STYLE|NOSCRIPT|OPTION)$/.test(el.tagName)) continue;
+    check(el, text, getComputedStyle(el).color, false);
+  }
+  for (const input of document.querySelectorAll("input[placeholder],textarea[placeholder]")) {
+    if (input.value || out.length >= 40) continue;
+    check(input, input.placeholder, getComputedStyle(input, "::placeholder").color, true);
+  }
+  return out;
 })()`;
 
 /**
@@ -93,6 +203,15 @@ export const DOM_SNAPSHOT_SCRIPT = `(() => {
     if (/^H[1-6]$/.test(el.tagName)) node.level = Number(el.tagName[1]);
     if (document.activeElement === el) node.active = true;
     if (getComputedStyle(el).cursor === "pointer") node.cursor = "pointer";
+    if (!INTERACTIVE.has(r) && (node.cursor === "pointer" || typeof el.onclick === "function" || el.hasAttribute("onclick"))) {
+      let handler = typeof el.onclick === "function" || el.hasAttribute("onclick");
+      for (const k of Object.keys(el)) {
+        if (k.startsWith("__reactProps$") && el[k] && el[k].onClick) handler = true;
+      }
+      if (el._vei && el._vei.onClick) handler = true;
+      node.handler = handler;
+      node.cursor = "pointer";
+    }
     if (INTERACTIVE.has(r) || node.cursor === "pointer") {
       node.ref = "e" + ++next;
       el.setAttribute("data-labrats-ref", node.ref);

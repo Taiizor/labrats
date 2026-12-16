@@ -1,43 +1,36 @@
-import type { FakeControl, SNode } from "../constraints.ts";
+import type { Box, FakeControl, SNode } from "../constraints.ts";
+import type { Persona } from "../persona.ts";
+import type { RunMeta } from "../trace.ts";
 
-/** Runs in the page. Shared by all drivers so they detect fake controls identically. */
-export const FAKE_CONTROLS_SCRIPT = `(() => {
-  for (const el of document.querySelectorAll('[data-labrats-ref^="c"]')) el.removeAttribute("data-labrats-ref");
-  const semantic = '[data-labrats-ref],a[href],button,summary,label,select,input,textarea,option,[role=button],[role=link],[role=menuitem],[role=tab],[role=checkbox],[role=radio],[role=switch],[role=option],[role=combobox],[role=textbox]';
-  const out = [];
-  let i = 0;
-  for (const el of document.body ? document.body.querySelectorAll("*") : []) {
-    if (/^(svg|path|g|use|script|style|template|noscript)$/i.test(el.tagName)) continue;
-    if (el.closest(semantic)) continue;
-    const cs = getComputedStyle(el);
-    if (cs.visibility === "hidden" || cs.display === "none") continue;
-    const handler = typeof el.onclick === "function" || el.hasAttribute("onclick");
-    const pointer = cs.cursor === "pointer";
-    const parentPointer = el.parentElement && getComputedStyle(el.parentElement).cursor === "pointer";
-    if (!handler && !(pointer && !parentPointer)) continue;
-    const r = el.getBoundingClientRect();
-    if (r.width <= 0 || r.height <= 0) continue;
-    const id = "c" + ++i;
-    el.setAttribute("data-labrats-ref", id);
-    const text = (el.getAttribute("aria-label") || el.innerText || el.textContent || "").trim().replace(/\\s+/g, " ").slice(0, 80);
-    out.push({ id, text, box: { x: r.x, y: r.y, width: r.width, height: r.height } });
-  }
-  return out;
-})()`;
-
-/** Locator selector for a ref: `e<n>` from the accessibility snapshot, `c<n>` for tagged fake controls. */
+/**
+ * Locator selector for a ref: `e<n>` (or `f<n>e<n>` inside an iframe) from the accessibility snapshot,
+ * `c<n>` for tagged fake controls.
+ */
 export function refSelector(ref: string): string {
   return ref.startsWith("c") ? `[data-labrats-ref="${ref}"]` : `aria-ref=${ref}`;
 }
-import type { Persona } from "../persona.ts";
-import type { RunMeta } from "../trace.ts";
 
 export interface FocusInfo {
   /** Stable-ish key for the focused element, used to detect focus loops. */
   key: string;
   description: string;
-  /** Whether a focus indicator (outline or box-shadow) is drawn. */
+  /** Style heuristic: an outline or box-shadow is drawn. Drivers that can compare pixels refine this. */
   indicatorVisible: boolean;
+  /** Focus is inside a dialog (role=dialog, aria-modal or an open <dialog>). */
+  inDialog: boolean;
+  /** Number of visible, keyboard-reachable elements on the page. */
+  tabbables: number;
+}
+
+/** Visible text whose contrast against its background is below WCAG AA. */
+export interface ContrastIssue {
+  text: string;
+  ratio: number;
+  required: number;
+  fg: string;
+  bg: string;
+  box: Box;
+  placeholder: boolean;
 }
 
 export interface PageEvents {
@@ -63,6 +56,11 @@ export interface DriverPage extends PageEvents {
   click(ref: string): Promise<void>;
   tap(ref: string): Promise<void>;
   clickAt(x: number, y: number): Promise<void>;
+  /**
+   * Fire a click on the element itself, without pointer hit-testing: what a screen reader does when the
+   * user presses Enter on something announced as "clickable". Overlays do not block it.
+   */
+  dispatchClick(ref: string): Promise<void>;
   hover(ref: string): Promise<void>;
   /**
    * Type into the element with `ref` (clicking it first), or into whatever has focus when `ref` is
@@ -79,6 +77,13 @@ export interface DriverPage extends PageEvents {
   /** Wait for the page to settle after an action. Resolves to the time it took in ms. */
   settle(): Promise<number>;
   focusInfo(): Promise<FocusInfo | null>;
+  /**
+   * Compare how the focused element looks with and without focus. Resolves to whether anything changes
+   * on screen, or null when the driver cannot tell (callers then fall back to `indicatorVisible`).
+   */
+  focusChangesPixels?(): Promise<boolean | null>;
+  /** Visible text in the viewport that fails WCAG AA contrast. */
+  contrastIssues(): Promise<ContrastIssue[]>;
   /** Saves the recording when the run records video. Returns its path. */
   close(videoPath?: string): Promise<string | undefined>;
 }

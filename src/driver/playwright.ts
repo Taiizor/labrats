@@ -6,15 +6,17 @@ import { resolveDevice, type Persona } from "../persona.ts";
 import type { RunMeta } from "../trace.ts";
 import { UserError } from "../util.ts";
 import {
+  type ContrastIssue,
   type Driver,
   type DriverPage,
-  FAKE_CONTROLS_SCRIPT,
   type FocusInfo,
   navigationAllowed,
   refSelector,
   submitAllowed,
 } from "./types.ts";
-import { FOCUS_INFO_SCRIPT } from "./page-scripts.ts";
+import { CONTRAST_SCRIPT, FAKE_CONTROLS_SCRIPT, FOCUS_INFO_SCRIPT } from "./page-scripts.ts";
+
+const CLICK_EVENTS = new Set(["click", "mousedown", "mouseup", "pointerdown", "pointerup", "touchstart", "touchend"]);
 
 const STATE_CHANGING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -63,6 +65,7 @@ export class PlaywrightDriver implements Driver {
       hasTouch: device.hasTouch,
       locale: persona.locale,
       reducedMotion: "no-preference",
+      storageState: run.storageState,
       recordVideo: run.video ? { dir: join(dir, "video-tmp"), size: device.viewport } : undefined,
     });
     const script = visionInitScript(persona);
@@ -172,7 +175,84 @@ class PwPage implements DriverPage {
   }
 
   async fakeControls(): Promise<FakeControl[]> {
-    return this.page.evaluate(FAKE_CONTROLS_SCRIPT).then((r) => r as FakeControl[]).catch(() => []);
+    const found = await this.page
+      .evaluate(FAKE_CONTROLS_SCRIPT)
+      .then((r) => r as FakeControl[])
+      .catch(() => [] as FakeControl[]);
+    // A pointer cursor alone is only a suspect. Ask the browser whether a click listener is attached.
+    const suspects = found.filter((f) => !f.handler).slice(0, 25);
+    if (suspects.length === 0) return found;
+    const cdp = await this.context.newCDPSession(this.page).catch(() => undefined);
+    if (!cdp) return found;
+    try {
+      for (const f of suspects) {
+        const { result } = (await cdp.send("Runtime.evaluate", {
+          expression: `(() => { const find = (root) => { const el = root.querySelector('[data-labrats-ref="${f.id}"]'); if (el) return el; for (const h of root.querySelectorAll("*")) if (h.shadowRoot) { const x = find(h.shadowRoot); if (x) return x; } return null; }; return find(document); })()`,
+        })) as { result: { objectId?: string } };
+        if (!result.objectId) continue;
+        const { listeners } = (await cdp.send("DOMDebugger.getEventListeners", { objectId: result.objectId })) as {
+          listeners: { type: string }[];
+        };
+        if (listeners.some((l) => CLICK_EVENTS.has(l.type))) f.handler = true;
+      }
+    } catch {
+      // keep the heuristic answer
+    } finally {
+      await cdp.detach().catch(() => undefined);
+    }
+    return found;
+  }
+
+  async contrastIssues(): Promise<ContrastIssue[]> {
+    return this.page
+      .evaluate(CONTRAST_SCRIPT)
+      .then((r) => r as ContrastIssue[])
+      .catch(() => []);
+  }
+
+  async focusChangesPixels(): Promise<boolean | null> {
+    const box = await this.page
+      .evaluate(() => {
+        const el = document.activeElement;
+        if (!el || el === document.body || el === document.documentElement || el.tagName === "IFRAME") return null;
+        const r = el.getBoundingClientRect();
+        return { x: r.x, y: r.y, w: r.width, h: r.height, vw: innerWidth, vh: innerHeight };
+      })
+      .catch(() => null);
+    if (!box) return null;
+    const pad = 6;
+    const x = Math.max(0, box.x - pad);
+    const y = Math.max(0, box.y - pad);
+    const width = Math.min(box.vw, box.x + box.w + pad) - x;
+    const height = Math.min(box.vh, box.y + box.h + pad) - y;
+    if (width < 2 || height < 2) return null;
+    const shot = () =>
+      this.page.screenshot({ clip: { x, y, width, height }, animations: "disabled", caret: "hide", scale: "css", timeout: 5000 });
+    try {
+      const focused = await shot();
+      await this.page.evaluate(() => {
+        const w = window as unknown as { __labratsRefocus?: HTMLElement };
+        w.__labratsRefocus = document.activeElement as HTMLElement;
+        w.__labratsRefocus.blur();
+      });
+      const unfocused = await shot();
+      // Give focus back. Keyboard-driven focus keeps :focus-visible, so fall back to Shift+Tab, Tab.
+      const restored = await this.page.evaluate(() => {
+        const w = window as unknown as { __labratsRefocus?: HTMLElement };
+        const el = w.__labratsRefocus;
+        delete w.__labratsRefocus;
+        if (!el) return true;
+        el.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
+        return el.matches(":focus-visible");
+      });
+      if (!restored) {
+        await this.page.keyboard.press("Shift+Tab");
+        await this.page.keyboard.press("Tab");
+      }
+      return !focused.equals(unfocused);
+    } catch {
+      return null;
+    }
   }
 
   private ref(ref: string) {
@@ -193,6 +273,10 @@ class PwPage implements DriverPage {
 
   async tap(ref: string): Promise<void> {
     await this.ref(ref).tap();
+  }
+
+  async dispatchClick(ref: string): Promise<void> {
+    await this.ref(ref).dispatchEvent("click");
   }
 
   async clickAt(x: number, y: number): Promise<void> {

@@ -38,6 +38,7 @@ function fakePrimary(opts: { honest: boolean }) {
         } else if (d.authed && typeof msg.id === "string") {
           received.push(msg);
           if (msg.action === "tab_create") ws.send(JSON.stringify({ id: msg.id, ok: true, result: { id: 42 } }));
+          else if (msg.action === "perm_list") ws.send(JSON.stringify({ id: msg.id, ok: true, result: { disabled: ["js_evaluate", "cookies_get"] } }));
           else ws.send(JSON.stringify({ id: msg.id, ok: false, error: "Permission disabled in extension: " + msg.action }));
         }
       },
@@ -70,6 +71,24 @@ describe("browser-mcp bridge client", () => {
     await expect(c.connect()).rejects.toThrow(/not the browser-mcp bridge/);
     expect(p.received).toHaveLength(0);
   });
+
+  test("doctor names the actions switched off in the extension", async () => {
+    const p = fakePrimary({ honest: true });
+    servers.push(p.server);
+    process.env.BROWSER_MCP_PORT = String(p.port);
+    process.env.BROWSER_MCP_HOME = p.home;
+    try {
+      const { runDoctor } = await import("../src/doctor.ts");
+      const checks = await runDoctor({ browserMcp: true });
+      const bmcp = checks.find((c) => c.name === "browser-mcp")!;
+      expect(bmcp.ok).toBe(false);
+      expect(bmcp.detail).toContain("js_evaluate");
+      expect(bmcp.detail).not.toContain("cookies_get");
+    } finally {
+      delete process.env.BROWSER_MCP_PORT;
+      delete process.env.BROWSER_MCP_HOME;
+    }
+  }, 60_000);
 
   test("explains a missing bridge", async () => {
     const c = new BridgeClient({ port: 1, home: mkdtempSync(join(tmpdir(), "labrats-none-")) });

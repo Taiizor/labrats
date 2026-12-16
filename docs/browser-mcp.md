@@ -1,0 +1,49 @@
+# Driving your own browser with browser-mcp (experimental)
+
+The default driver starts a clean Chromium for every rat. For flows behind a login, labrats can instead
+drive **your own Chrome or Edge** (your profile, your sessions) through
+[browser-mcp](https://github.com/Taiizor/browser-mcp).
+
+## How it differs from the default driver
+
+| | Playwright (default) | browser-mcp |
+|---|---|---|
+| Logins | `--storage-state` file | whatever you are logged into |
+| Accessibility tree | Chromium's own | approximated from the DOM |
+| Blocks form submissions on other hosts | yes, unless `--allow-submit` | cannot; refuses non-local sites without `--allow-submit` |
+| Fake-button detection | inline, React/Vue props and real event listeners | inline and React/Vue props only |
+| Focus visibility | pixel comparison | outline / box-shadow styles |
+| Several rats at once | yes, isolated contexts | yes, one tab each; screenshots take turns |
+| Replay video (`--video`) | yes | no |
+
+## Try it
+
+1. Install browser-mcp and its extension, start your MCP client once so the bridge is running, and keep
+   the browser open.
+2. In the extension popup, switch on everything labrats needs. `js_evaluate` is in the **Power**
+   category. Then check:
+
+   ```sh
+   labrats doctor --browser-mcp
+   ```
+
+   It names any action that is still switched off.
+3. Run the demo shop and send one rat through it:
+
+   ```sh
+   labrats demo &
+   labrats run start --url http://127.0.0.1:4173 --task "Buy the blue teapot" --driver browser-mcp
+   labrats session start --persona grandma
+   ```
+
+   A new tab opens in your browser. Follow it with `labrats act …` as usual, then `labrats report`.
+
+## What to check (and report back)
+
+- The tab gets the persona's viewport (grandma: 853×533 at 150% zoom) and network throttling.
+- `observe` lists the same controls as the default driver for the demo shop
+  (`clickable "Add to cart"`, `button "0"`, the promo modal).
+- Screenshots in `.labrats/runs/<run>/sessions/<id>/shots/` show the rat's tab, not another one.
+- `labrats end` closes the tab and removes the throttling.
+
+Use a test account. On a real site, rats click and type for real.
