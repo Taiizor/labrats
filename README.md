@@ -283,6 +283,8 @@ noticing friction than at explaining its root cause. Known limits:
   React or Vue to a plain `div` without a pointer cursor is missed; text over images or gradients is not
   contrast-checked.
 - An AI run is not deterministic: run important flows more than once and read the consistency section.
+- Antivirus web protection (Kaspersky, for example) can inject its own script into the pages the rats
+  see. labrats blocks what that script sends out, but anything it adds to the page, the rats see too.
 
 Use labrats to catch the obvious before people hit it, and confirm what matters with real people.
 

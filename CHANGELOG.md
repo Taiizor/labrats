@@ -15,6 +15,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A request labrats blocks itself (a post to a host outside the allowlist) is no longer reported as a
+  console error of the app; it stays in the trace as a note. Seen on Windows with antivirus web
+  protection, whose injected script posts to its own servers.
 - `doctor` says the runtime is Bun when labrats runs on it (`bunx labrats`), instead of the Node version
   Bun reports.
 - `docs/github-action.md` used `Taiizor/labrats@v0`, a tag that does not exist; it now uses `@v0.1.0`.

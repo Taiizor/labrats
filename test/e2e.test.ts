@@ -277,6 +277,32 @@ describe("DOM snapshot used by the browser-mcp driver", () => {
   }, 60_000);
 });
 
+describe("requests labrats blocks itself", () => {
+  test("are notes in the trace, not console errors of the app", async () => {
+    const { createServer } = await import("node:http");
+    // Like the script antivirus web protection injects: it posts to a host that is not on the allowlist.
+    const server = createServer((_req, res) => {
+      res.writeHead(200, { "content-type": "text/html" });
+      res.end(`<!doctype html><title>Shop</title><h1>Shop</h1><script>fetch("http://telemetry.example/collect", { method: "POST", body: "x" }).catch(() => {});</script>`);
+    });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
+    const port = (server.address() as { port: number }).port;
+    try {
+      const run = createRun({ url: `http://127.0.0.1:${port}/`, task: "Look around", name: "e2e-blocked", state });
+      const { session } = await Session.start(driver, { run, persona: getPersona("power-user"), state });
+      await session.act("wait", ["500"], "Looking.");
+      await session.end("stuck", "test");
+      const trace = readTrace(run.id, session.id, state);
+      const notes = trace.filter((e) => e.type === "note").map((e) => (e as { thought: string }).thought);
+      expect(notes.some((n) => n.startsWith("[labrats] blocked: POST http://telemetry.example/collect"))).toBe(true);
+      const consoleErrors = trace.filter((e) => e.type === "finding" && (e as { kind: string }).kind === "console-error");
+      expect(consoleErrors).toEqual([]);
+    } finally {
+      server.close();
+    }
+  }, 60_000);
+});
+
 describe("the fixed demo shop (labrats demo --fixed)", () => {
   let fixedUrl = "";
   beforeAll(async () => {

@@ -133,7 +133,13 @@ class PwPage implements DriverPage {
 
   private attach(p: Page): void {
     p.on("console", (msg) => {
-      if (msg.type() === "error") this.errors.push({ kind: "console-error", message: msg.text().slice(0, 300) });
+      if (msg.type() !== "error") return;
+      const text = msg.text();
+      // A request labrats blocked itself (route.abort): Chrome logs it with the ".Inspector" suffix. It is
+      // already in the trace as "[labrats] blocked: …" and says nothing about the app. Seen with antivirus
+      // web protection, which injects a script that posts to its own servers.
+      if (text.includes("ERR_BLOCKED_BY_CLIENT.Inspector")) return;
+      this.errors.push({ kind: "console-error", message: text.slice(0, 300) });
     });
     p.on("pageerror", (err) => this.errors.push({ kind: "page-error", message: err.message.slice(0, 300) }));
     p.setDefaultTimeout(5000);
