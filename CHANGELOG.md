@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format follows
 
 - A logo (a white lab rat whose tail ends in a mouse cursor) and a social preview image in
   `docs/media/`; HTML reports use the logo as their tab icon.
+- Rats are told when their browser downloads a file ("Your browser downloaded \"logo.svg\"."), as a person
+  sees the download bar; downloads are kept in the trace.
 - GitHub Action: `version` also takes the path to an `npm pack` tarball, and a self-test workflow runs
   the Action against the demo shop with the real Claude API when the Action or `labrats auto` changes.
 

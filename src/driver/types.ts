@@ -38,6 +38,8 @@ export interface PageEvents {
   drainErrors(): { kind: "console-error" | "page-error"; message: string }[];
   /** Navigations the allowlist blocked since the last call. */
   drainBlocked(): string[];
+  /** Files the browser downloaded since the last call (file names), where the driver can see them. */
+  drainDownloads?(): string[];
 }
 
 /** One persona's browser tab. Everything a session needs, nothing persona-specific. */

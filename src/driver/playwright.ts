@@ -100,6 +100,7 @@ export class PlaywrightDriver implements Driver {
 
 class PwPage implements DriverPage {
   private errors: { kind: "console-error" | "page-error"; message: string }[] = [];
+  private downloads: string[] = [];
   private blocked: string[] = [];
 
   constructor(
@@ -132,6 +133,8 @@ class PwPage implements DriverPage {
   }
 
   private attach(p: Page): void {
+    // A person sees the browser's download bar; the rat is told the file name.
+    p.on("download", (d) => this.downloads.push(d.suggestedFilename()));
     p.on("console", (msg) => {
       if (msg.type() !== "error") return;
       const text = msg.text();
@@ -167,6 +170,12 @@ class PwPage implements DriverPage {
     const b = this.blocked;
     this.blocked = [];
     return b;
+  }
+
+  drainDownloads() {
+    const d = this.downloads;
+    this.downloads = [];
+    return d;
   }
 
   url(): string {

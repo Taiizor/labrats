@@ -514,6 +514,12 @@ export class Session {
 
     this.meta.steps++;
     const waited = await this.page.settle();
+    const downloads = this.page.drainDownloads?.() ?? [];
+    if (downloads.length) {
+      const said = `Your browser downloaded ${downloads.map((d) => `"${d}"`).join(", ")}.`;
+      message = message ? `${message} ${said}` : said;
+      for (const d of downloads) this.trace.write({ type: "note", t: this.elapsed(), step: this.meta.steps, thought: `[labrats] downloaded: ${d}` });
+    }
     const waitedOnPurpose = action === "wait" ? Math.min(Math.max(Number(rest[0] ?? 2000) || 2000, 100), 15_000) : 0;
     this.personaMs += actionCostMs(p, action, typed?.length ?? 0, waitedOnPurpose) + waited;
     if (waited >= SLOW_LOAD_MS) {

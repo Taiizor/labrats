@@ -303,6 +303,34 @@ describe("requests labrats blocks itself", () => {
   }, 60_000);
 });
 
+describe("downloads", () => {
+  test("the rat is told what its browser downloaded", async () => {
+    const { createServer } = await import("node:http");
+    const server = createServer((req, res) => {
+      if (req.url === "/logo-dark.svg") {
+        res.writeHead(200, { "content-type": "image/svg+xml" });
+        res.end('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>');
+        return;
+      }
+      res.writeHead(200, { "content-type": "text/html" });
+      res.end(`<!doctype html><title>Brand kit</title><h1>Brand kit</h1><a href="/logo-dark.svg" download>Logo SVG</a>`);
+    });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
+    const port = (server.address() as { port: number }).port;
+    try {
+      const run = createRun({ url: `http://127.0.0.1:${port}/`, task: "Download the logo", name: "e2e-download", state });
+      const { session, text } = await Session.start(driver, { run, persona: getPersona("power-user"), state });
+      const t = await session.act("click", [refOf(text, /link "Logo SVG"/)], "The logo.");
+      expect(t).toContain('Your browser downloaded "logo-dark.svg".');
+      await session.end("success", "Got it.");
+      const notes = readTrace(run.id, session.id, state).filter((e) => e.type === "note").map((e) => (e as { thought: string }).thought);
+      expect(notes).toContain("[labrats] downloaded: logo-dark.svg");
+    } finally {
+      server.close();
+    }
+  }, 60_000);
+});
+
 describe("the fixed demo shop (labrats demo --fixed)", () => {
   let fixedUrl = "";
   beforeAll(async () => {
