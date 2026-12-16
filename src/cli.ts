@@ -49,6 +49,12 @@ Logins
   auth save --url <login url> [--out <file>]   log in by hand in a visible browser; saves .labrats/auth/default.json
   run start ... --storage-state .labrats/auth/default.json   every rat starts logged in
 
+Without an agent (CI): Claude plays every rat through the Claude API
+  auto --url <url> --task <t> [--personas grandma,screen-reader,...] [--model claude-opus-5-5]
+       [--effort low|medium|high|xhigh|max] [--parallel 3] [--no-images] [--fail-under <percent>]
+       [--storage-state <file>] [--allow-host a,b] [--allow-submit] [--no-gif] [--single-file]
+       Credentials: ANTHROPIC_API_KEY, or \`ant auth login\` on your own machine.
+
 Personas & setup
   personas [list|show <id>|brief <id>]   built-in rats plus your own in .labrats/personas/*.yaml
   init                                   add an example persona to .labrats/personas/
@@ -77,6 +83,7 @@ const BOOLEAN_FLAGS = new Set([
   "browser-mcp",
   "single-file",
   "with-deps",
+  "no-images",
 ]);
 
 function out(json: boolean, text: string, data?: unknown): void {
@@ -282,6 +289,42 @@ async function main(argv: string[]): Promise<void> {
       const { saveAuth } = await import("./auth.ts");
       const file = await saveAuth(requireArg(flagString(flags, "url"), "auth save --url <login url>"), state, flagString(flags, "out"));
       out(json, `Saved the logged-in session to ${file}.\nIt contains session cookies: keep it out of git (labrats ignores .labrats/auth/).\nUse it: labrats run start --url <url> --storage-state ${file}`, { path: file });
+      return;
+    }
+
+    case "auto": {
+      const { DEFAULT_MODEL, DEFAULT_PERSONAS, runAuto } = await import("./auto.ts");
+      const { buildReport } = await import("./report/build.ts");
+      const effort = (flagString(flags, "effort") ?? "medium") as "low" | "medium" | "high" | "xhigh" | "max";
+      if (!["low", "medium", "high", "xhigh", "max"].includes(effort)) throw new UserError("--effort must be low, medium, high, xhigh or max.");
+      const result = await runAuto({
+        url: requireArg(flagString(flags, "url"), "auto --url <url> --task <task>"),
+        task: requireArg(flagString(flags, "task"), "auto --url <url> --task <task>"),
+        personas: (flagString(flags, "personas") ?? DEFAULT_PERSONAS.join(",")).split(",").map((s) => s.trim()).filter(Boolean),
+        model: flagString(flags, "model") ?? DEFAULT_MODEL,
+        effort,
+        parallel: Number(flagString(flags, "parallel") ?? 3) || 3,
+        images: flags["no-images"] !== true,
+        name: flagString(flags, "name"),
+        storageState: flagString(flags, "storage-state"),
+        allowHosts: flagString(flags, "allow-host")?.split(",").map((s) => s.trim()).filter(Boolean),
+        allowSubmit: flags["allow-submit"] === true,
+        state,
+        log: json ? undefined : (line) => process.stderr.write(`${line}\n`),
+      });
+      const report = await buildReport(result.run.id, state, { gif: flags["no-gif"] !== true, singleFile: flags["single-file"] === true });
+      const u = result.usage;
+      const success = result.rats.filter((r) => r.outcome === "success").length;
+      const tokens = `tokens: ${u.input_tokens} input, ${u.cache_read_input_tokens} cache read, ${u.cache_creation_input_tokens} cache write, ${u.output_tokens} output (${u.requests} requests)`;
+      out(json, `${report.summary}\n${tokens}`, { ...result, report });
+      const failUnder = flagString(flags, "fail-under");
+      if (failUnder !== undefined) {
+        const pct = (success / Math.max(result.rats.length, 1)) * 100;
+        if (pct < Number(failUnder)) {
+          process.stderr.write(`labrats: ${pct.toFixed(0)}% of rats made it, below --fail-under ${failUnder}%\n`);
+          process.exitCode = 1;
+        }
+      }
       return;
     }
 

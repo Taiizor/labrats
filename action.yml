@@ -1,0 +1,133 @@
+name: labrats
+description: Send AI lab rats (synthetic users with enforced limits) through your web app and post where they got stuck.
+author: Taiizor
+branding:
+  icon: users
+  color: purple
+
+inputs:
+  url:
+    description: URL of the running app (start it in an earlier step).
+    required: true
+  task:
+    description: What the rats should try to do, as a user's goal ("Buy the blue teapot").
+    required: true
+  anthropic-api-key:
+    description: Claude API key. Claude plays each rat through the Claude API.
+    required: true
+  personas:
+    description: Comma-separated persona ids.
+    default: grandma,screen-reader,keyboard-only,impatient-teen
+  model:
+    description: Claude model id.
+    default: claude-opus-5-5
+  effort:
+    description: low, medium, high, xhigh or max.
+    default: medium
+  parallel:
+    description: Rats running at the same time.
+    default: "3"
+  fail-under:
+    description: Fail the job when fewer than this percentage of rats succeed. Empty to never fail.
+    default: ""
+  storage-state:
+    description: Playwright storage-state file so rats start logged in.
+    default: ""
+  allow-submit:
+    description: Let rats submit forms on a non-local host ("true" or "false").
+    default: "false"
+  comment:
+    description: Post (or update) a comment with the summary on the pull request.
+    default: "true"
+  version:
+    description: labrats version from npm.
+    default: latest
+  github-token:
+    description: Token used to comment on the pull request.
+    default: ${{ github.token }}
+
+outputs:
+  success-rate:
+    description: Percentage of rats that made it.
+    value: ${{ steps.run.outputs.success-rate }}
+  report-dir:
+    description: Directory with index.html, report.md and findings.json.
+    value: ${{ steps.run.outputs.report-dir }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+
+    - name: Install labrats and Chromium
+      shell: bash
+      env:
+        LABRATS_VERSION: ${{ inputs.version }}
+      run: |
+        npm install -g "labrats@${LABRATS_VERSION}"
+        if [ "$RUNNER_OS" = "Linux" ]; then labrats install-browser --with-deps; else labrats install-browser; fi
+
+    - name: Send in the rats
+      id: run
+      shell: bash
+      env:
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
+        URL: ${{ inputs.url }}
+        TASK: ${{ inputs.task }}
+        PERSONAS: ${{ inputs.personas }}
+        MODEL: ${{ inputs.model }}
+        EFFORT: ${{ inputs.effort }}
+        PARALLEL: ${{ inputs.parallel }}
+        STORAGE_STATE: ${{ inputs.storage-state }}
+        ALLOW_SUBMIT: ${{ inputs.allow-submit }}
+      run: |
+        args=(auto --url "$URL" --task "$TASK" --personas "$PERSONAS" --model "$MODEL" --effort "$EFFORT" \
+          --parallel "$PARALLEL" --single-file --json)
+        [ -n "$STORAGE_STATE" ] && args+=(--storage-state "$STORAGE_STATE")
+        [ "$ALLOW_SUBMIT" = "true" ] && args+=(--allow-submit)
+        labrats "${args[@]}" > "$RUNNER_TEMP/labrats.json"
+        node -e '
+          const r = require(process.argv[1]);
+          const ok = r.rats.filter((x) => x.outcome === "success").length;
+          const rate = Math.round((ok / Math.max(r.rats.length, 1)) * 100);
+          const dir = require("path").dirname(r.report.html);
+          require("fs").appendFileSync(process.env.GITHUB_OUTPUT, `success-rate=${rate}\nreport-dir=${dir}\n`);
+          const u = r.usage;
+          require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+            require("fs").readFileSync(r.report.markdown, "utf8") +
+            `\n\n_Tokens: ${u.input_tokens} input, ${u.cache_read_input_tokens} cache read, ${u.cache_creation_input_tokens} cache write, ${u.output_tokens} output._\n`);
+        ' "$RUNNER_TEMP/labrats.json"
+
+    - name: Upload the report
+      uses: actions/upload-artifact@v4
+      with:
+        name: labrats-report
+        path: ${{ steps.run.outputs.report-dir }}
+
+    - name: Comment on the pull request
+      if: inputs.comment == 'true' && github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR: ${{ github.event.pull_request.number }}
+        REPORT_DIR: ${{ steps.run.outputs.report-dir }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        body="$RUNNER_TEMP/labrats-comment.md"
+        { cat "$REPORT_DIR/report.md"; echo; echo "[Full report and replays]($RUN_URL) (artifact \`labrats-report\`)"; } > "$body"
+        gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --body-file "$body" \
+          || gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file "$body"
+
+    - name: Check the success rate
+      if: inputs.fail-under != ''
+      shell: bash
+      env:
+        RATE: ${{ steps.run.outputs.success-rate }}
+        MIN: ${{ inputs.fail-under }}
+      run: |
+        if [ "$RATE" -lt "$MIN" ]; then
+          echo "::error::Only ${RATE}% of rats made it (minimum ${MIN}%)."
+          exit 1
+        fi

@@ -595,6 +595,11 @@ export class Session {
     return this.ended;
   }
 
+  /** Absolute path of the screenshot from the latest look, for drivers of the rat's mind that can see images. */
+  get lastScreenshot(): string | undefined {
+    return this.lastShot ? join(this.dir, this.lastShot) : undefined;
+  }
+
   private async finish(outcome: Outcome, reason: string): Promise<void> {
     this.ended = true;
     if (outcome !== "success" && this.last) {

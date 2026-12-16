@@ -1,0 +1,54 @@
+# labrats in CI
+
+`labrats auto` lets Claude play every rat through the Claude API, so it runs without an interactive
+agent: in CI, on a schedule, or before a release.
+
+```sh
+ANTHROPIC_API_KEY=... npx labrats auto --url http://localhost:3000 --task "Buy the blue teapot" \
+  --personas grandma,screen-reader,keyboard-only --fail-under 60
+```
+
+On your own machine you can sign in with `ant auth login` instead of setting a key.
+
+- **Model:** `claude-opus-5-5` by default (`--model`), effort `medium` (`--effort`). Requests opt into
+  Anthropic's server-side fallback, so a declined request is retried on the recommended model.
+- **What Claude sees:** the same text the rats see, plus the screenshot of each look for sighted rats
+  (`--no-images` sends text only; cheaper, but colour and layout problems go unnoticed).
+- **Cost:** the conversation is cached as it grows, and token use is printed at the end and written to
+  `.labrats/runs/<run>/auto.json` and to each session's `usage.json`.
+- **Exit code:** with `--fail-under <percent>`, `auto` exits 1 when fewer rats succeed.
+
+## GitHub Action
+
+```yaml
+name: User test
+on: pull_request
+
+jobs:
+  labrats:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci && npm run build
+      - run: npm start & npx wait-on http://localhost:3000
+      - uses: Taiizor/labrats@v0
+        with:
+          url: http://localhost:3000
+          task: Buy the blue teapot
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          fail-under: 60
+```
+
+The action installs labrats from npm, sends the rats, uploads the report (HTML, Markdown, findings and
+replays) as the `labrats-report` artifact, writes the summary to the job summary, comments it on the pull
+request (updating its earlier comment), and fails the job under `fail-under`.
+
+Inputs: `url`, `task`, `anthropic-api-key` (required); `personas`, `model`, `effort`, `parallel`,
+`fail-under`, `storage-state`, `allow-submit`, `comment`, `version`, `github-token`. Outputs:
+`success-rate`, `report-dir`.
+
+The action needs labrats on npm (see [RELEASING.md](../RELEASING.md)). AI rats vary from run to run: gate
+on a margin you have seen hold over several runs, not on a single result.

@@ -39,7 +39,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "bun build src/cli.ts --target=node --outfile dist/cli.js --external playwright-core",
+    "build": "bun build src/cli.ts --target=node --outfile dist/cli.js --external playwright-core --external @anthropic-ai/sdk",
     "dev": "bun run src/cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
@@ -47,6 +47,7 @@
     "prepublishOnly": "bun run typecheck && bun test && bun run build && node scripts/smoke.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
     "playwright-core": "^1.63.0"
   },
   "devDependencies": {

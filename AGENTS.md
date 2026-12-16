@@ -23,6 +23,8 @@ node scripts/smoke.mjs   # end-to-end check of dist/cli.js on plain Node (what n
 - `src/daemon.ts` / `src/client.ts` — loopback, token-authenticated RPC that keeps browsers alive.
 - `src/report/` — `model.ts` (aggregation), `build.ts` (HTML/MD/JSON), `frames.ts` (captioned GIFs),
   `compare.ts` (before/after).
+- `src/auto.ts` — `labrats auto`: Claude API loop (Anthropic TypeScript SDK) playing each rat in-process;
+  `action.yml` wraps it as a GitHub Action.
 - `src/auth.ts` (storage-state login capture), `src/doctor.ts` (environment checks), `src/skills.ts`
   (skill install targets per agent).
 - `personas/*.yaml` — built-in rats. `skills/*/SKILL.md` — agent skills. `examples/demo-shop/` — traps.

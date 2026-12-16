@@ -1,0 +1,158 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import Anthropic from "@anthropic-ai/sdk";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { runAuto } from "../src/auto.ts";
+import { serveDemo } from "../src/demo.ts";
+import { buildReport } from "../src/report/build.ts";
+
+/**
+ * A stand-in for the Claude API that plays scripted rats: it reads the latest tool result, finds the
+ * refs it needs and answers with tool_use blocks, so the whole loop runs without a key or network.
+ */
+type Body = {
+  system: string;
+  messages: { role: string; content: string | { type: string; content?: unknown; text?: string }[] }[];
+  fallbacks?: unknown;
+  output_config?: { effort?: string };
+  cache_control?: { type: string };
+  tools: { name: string; strict?: boolean }[];
+};
+
+function lastPerception(body: Body): string {
+  for (let i = body.messages.length - 1; i >= 0; i--) {
+    const m = body.messages[i]!;
+    if (m.role !== "user") continue;
+    if (typeof m.content === "string") return m.content;
+    const texts: string[] = [];
+    for (const b of m.content) {
+      if (b.type === "text" && b.text) texts.push(b.text);
+      if (b.type === "tool_result") {
+        const c = b.content;
+        if (typeof c === "string") texts.push(c);
+        else if (Array.isArray(c)) for (const x of c as { type: string; text?: string }[]) if (x.type === "text" && x.text) texts.push(x.text);
+      }
+    }
+    if (texts.length) return texts.join("\n");
+  }
+  return "";
+}
+
+const ref = (text: string, pattern: RegExp) => text.split("\n").find((l) => pattern.test(l))?.match(/\[((?:f\d+)?[ec]\d+)\]/)?.[1] ?? null;
+
+function reply(content: unknown[], stop: string) {
+  return Response.json({
+    id: `msg_${Math.random().toString(36).slice(2)}`,
+    type: "message",
+    role: "assistant",
+    model: "claude-opus-5-5",
+    content,
+    stop_reason: stop,
+    stop_sequence: null,
+    usage: { input_tokens: 100, output_tokens: 20, cache_creation_input_tokens: 10, cache_read_input_tokens: 50 },
+  });
+}
+
+const act = (action: string, r: string | null, value: string | null, thought: string) => ({
+  type: "tool_use",
+  id: `toolu_${Math.random().toString(36).slice(2)}`,
+  name: "act",
+  input: { action, ref: r, value, replace: null, thought },
+});
+const call = (name: string, input: unknown) => ({ type: "tool_use", id: `toolu_${Math.random().toString(36).slice(2)}`, name, input });
+
+const requests: { headers: Headers; body: Body }[] = [];
+let api: ReturnType<typeof Bun.serve>;
+let url = "";
+const state = mkdtempSync(join(tmpdir(), "labrats-auto-"));
+
+beforeAll(async () => {
+  url = await serveDemo(0);
+  api = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    async fetch(req) {
+      const body = (await req.json()) as Body;
+      requests.push({ headers: req.headers, body });
+      const seen = lastPerception(body);
+      const turn = body.messages.filter((m) => m.role === "assistant").length;
+      if (body.system.includes("Elif")) {
+        // A careful buyer: look, dismiss the popup, open the teapot, add it, done.
+        if (turn === 0) return reply([call("observe", {})], "tool_use");
+        if (turn === 1) return reply([act("click", ref(seen, /no thanks/), null, "Close this popup.")], "tool_use");
+        if (turn === 2) return reply([act("click", ref(seen, /link "Blue Teapot"/), null, "The blue teapot.")], "tool_use");
+        if (turn === 3) return reply([act("click", ref(seen, /clickable "Add to cart"/), null, "Add it.")], "tool_use");
+        return reply([call("end", { outcome: "success", reason: "It is in my basket." })], "tool_use");
+      }
+      if (body.system.includes("Selin")) {
+        // Talks instead of acting once (gets nudged), then gives up.
+        if (turn === 0) return reply([act("press", null, "Tab", "Tabbing in.")], "tool_use");
+        if (turn === 1) return reply([{ type: "text", text: "I am thinking about it." }], "end_turn");
+        return reply([call("end", { outcome: "stuck", reason: "I cannot see where the focus is." })], "tool_use");
+      }
+      return Response.json({
+        id: "msg_refusal",
+        type: "message",
+        role: "assistant",
+        model: "claude-opus-5-5",
+        content: [],
+        stop_reason: "refusal",
+        stop_sequence: null,
+        stop_details: { type: "refusal", category: null, explanation: "test" },
+        usage: { input_tokens: 10, output_tokens: 0 },
+      });
+    },
+  });
+});
+
+afterAll(() => api.stop());
+
+describe("labrats auto", () => {
+  test("plays each rat through the Claude API and records usage", async () => {
+    const client = new Anthropic({ apiKey: "test-key", baseURL: `http://127.0.0.1:${api.port}`, maxRetries: 0 });
+    const result = await runAuto({
+      url,
+      task: "Add the blue teapot to your basket",
+      personas: ["power-user", "keyboard-only", "grandma"],
+      model: "claude-opus-5-5",
+      effort: "medium",
+      parallel: 2,
+      images: true,
+      name: "auto-mock",
+      state,
+      client,
+    });
+
+    const by = Object.fromEntries(result.rats.map((r) => [r.persona, r]));
+    expect(by["power-user"]?.outcome).toBe("success");
+    expect(by["keyboard-only"]?.outcome).toBe("stuck");
+    expect(by.grandma?.outcome).toBe("error");
+    expect(by.grandma?.reason).toContain("declined");
+
+    // 5 turns for the buyer, 3 for the keyboard rat (one nudge), 1 refused request.
+    expect(result.usage.requests).toBe(9);
+    expect(result.usage.cache_read_input_tokens).toBe(8 * 50);
+
+    const first = requests[0]!;
+    expect(first.headers.get("anthropic-beta")).toContain("server-side-fallback-2026-07-01");
+    expect(first.body.fallbacks).toBe("default");
+    expect(first.body.output_config?.effort).toBe("medium");
+    expect(first.body.cache_control?.type).toBe("ephemeral");
+    expect(first.body.tools.every((t) => t.strict === true)).toBe(true);
+
+    // Sighted rats get screenshots; the conversation grows append-only.
+    const buyer = requests.filter((r) => r.body.system.includes("Elif"));
+    expect(JSON.stringify(buyer.at(-1)!.body.messages)).toContain('"type":"image"');
+    expect(buyer.at(-1)!.body.messages.length).toBe(9);
+    const kbd = requests.filter((r) => r.body.system.includes("Selin"));
+    expect(JSON.stringify(kbd.at(-1)!.body.messages)).toContain("Stay in the test");
+
+    expect(existsSync(join(state, "runs", "auto-mock", "auto.json"))).toBe(true);
+    const usage = JSON.parse(readFileSync(join(state, "runs", "auto-mock", "sessions", by["power-user"]!.sessionId!, "usage.json"), "utf8"));
+    expect(usage.requests).toBe(5);
+
+    const report = await buildReport("auto-mock", state, { gif: false });
+    expect(readFileSync(report.markdown, "utf8")).toContain("1 made it");
+  }, 120_000);
+});

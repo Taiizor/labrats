@@ -74,6 +74,19 @@ Chromium build that matches it.
 **What it costs.** Each rat is a full agent run. In our runs one rat used about 65–85k tokens for a task of
 6–20 actions, so 5 rats are roughly 400k tokens. Start with 3 rats if you are on a usage limit.
 
+## Without an agent: CI and scheduled runs
+
+`labrats auto` lets Claude play every rat through the Claude API, in parallel, with the screenshots of each
+look. It needs `ANTHROPIC_API_KEY` (or `ant auth login` on your own machine), prints the token use, and
+with `--fail-under 60` exits 1 when fewer than 60% of the rats make it.
+
+```sh
+npx labrats auto --url http://localhost:3000 --task "Buy the blue teapot" --personas grandma,screen-reader,keyboard-only
+```
+
+There is a GitHub Action that runs it on pull requests and comments the summary:
+[docs/github-action.md](docs/github-action.md).
+
 ## What you get
 
 `.labrats/runs/<run>/report/`
@@ -172,6 +185,9 @@ listens on 127.0.0.1 only, requires a per-run token, and exits when idle.
   test with them yet. Reports welcome.
 - **browser-mcp driver:** tested against a simulated bridge and its DOM snapshot against real Chromium,
   not yet with the extension itself ([how to try it](docs/browser-mcp.md)).
+- **`labrats auto` and the GitHub Action:** the agent loop is tested end to end against a simulated Claude
+  API (tool calls, screenshots, refusals, token accounting) and the Action's script locally; neither has
+  run against the real Claude API or on GitHub yet.
 
 ## Be honest about what this is
 
