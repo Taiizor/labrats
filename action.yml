@@ -40,7 +40,7 @@ inputs:
     description: Post (or update) a comment with the summary on the pull request.
     default: "true"
   version:
-    description: labrats version from npm.
+    description: labrats version from npm, or the path to a tarball made by `npm pack` (to try unreleased code).
     default: latest
   github-token:
     description: Token used to comment on the pull request.
@@ -66,7 +66,10 @@ runs:
       env:
         LABRATS_VERSION: ${{ inputs.version }}
       run: |
-        npm install -g "labrats@${LABRATS_VERSION}"
+        case "$LABRATS_VERSION" in
+          *.tgz) npm install -g "$LABRATS_VERSION" ;;
+          *) npm install -g "labrats@${LABRATS_VERSION}" ;;
+        esac
         if [ "$RUNNER_OS" = "Linux" ]; then labrats install-browser --with-deps; else labrats install-browser; fi
 
     - name: Send in the rats

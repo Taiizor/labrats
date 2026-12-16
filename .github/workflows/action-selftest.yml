@@ -1,0 +1,75 @@
+name: Action self-test
+
+# Runs this repository's GitHub Action (action.yml) against the demo shop with the real Claude API, using
+# labrats built from this commit, whenever the Action or the engine behind it changes. Two rats at low
+# effort, about a dollar a run. Needs the ANTHROPIC_API_KEY repository secret; skipped without it (as on
+# pull requests from forks). The demo shop is built to fail rats, so the run is not gated on their
+# success: it checks that the Action ran, reported and commented.
+
+on:
+  pull_request:
+    paths: ["action.yml", "src/auto.ts", ".github/workflows/action-selftest.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: action-selftest-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Look for the API key
+        id: key
+        env:
+          KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No ANTHROPIC_API_KEY secret: the Action self-test is skipped."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.key.outputs.present == 'true'
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: steps.key.outputs.present == 'true'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.key.outputs.present == 'true'
+        with:
+          node-version: 22
+      - name: Pack this commit and start the demo shop
+        id: pack
+        if: steps.key.outputs.present == 'true'
+        run: |
+          bun install --frozen-lockfile
+          tgz="$(npm pack --silent | tail -1)"
+          echo "tgz=$PWD/$tgz" >> "$GITHUB_OUTPUT"
+          node dist/cli.js demo --port 4173 > "$RUNNER_TEMP/demo.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
+          curl -sf http://127.0.0.1:4173/ > /dev/null
+      - name: Run the Action
+        id: rats
+        if: steps.key.outputs.present == 'true'
+        uses: ./
+        with:
+          url: http://127.0.0.1:4173
+          task: Buy the blue teapot
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          personas: keyboard-only,impatient-teen
+          effort: low
+          version: ${{ steps.pack.outputs.tgz }}
+      - name: Check what the Action produced
+        if: steps.key.outputs.present == 'true'
+        env:
+          RATE: ${{ steps.rats.outputs.success-rate }}
+          DIR: ${{ steps.rats.outputs.report-dir }}
+        run: |
+          echo "Success rate: ${RATE}%"
+          [[ "$RATE" =~ ^[0-9]+$ ]]
+          for f in index.html report.md findings.json; do test -s "$DIR/$f"; done
+          node -e 'const f = require(process.argv[1]); if (f.rats.length !== 2) { console.error(`expected 2 rats, got ${f.rats.length}`); process.exit(1); }' "$DIR/findings.json"
