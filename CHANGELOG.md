@@ -10,9 +10,12 @@ All notable changes to this project are documented here. The format follows
 
 - A logo (a white lab rat whose tail ends in a mouse cursor) and a social preview image in
   `docs/media/`; HTML reports use the logo as their tab icon.
+- GitHub Action: `version` also takes the path to an `npm pack` tarball, and a self-test workflow runs
+  the Action against the demo shop with the real Claude API when the Action or `labrats auto` changes.
 
 ### Fixed
 
+- `docs/github-action.md` used `Taiizor/labrats@v0`, a tag that does not exist; it now uses `@v0.1.0`.
 - `auth save` writes the saved session (it holds cookies) readable by its owner only.
 - `report --open` on Windows no longer goes through `cmd`, which could read characters such as `&` in
   the report's path as commands.
