@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
 ### Added
 
 - A voice-control rat (`voice-control`, Lavinia): it can only click what answers to the words on it. A
@@ -154,6 +156,7 @@ First release.
 - A deliberately flawed demo shop, and `labrats demo --fixed`: the same shop with every trap fixed,
   for before/after runs (`examples/demo-shop-fixed/`).
 
-[Unreleased]: https://github.com/Taiizor/labrats/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/Taiizor/labrats/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Taiizor/labrats/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/Taiizor/labrats/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Taiizor/labrats/releases/tag/v0.1.0

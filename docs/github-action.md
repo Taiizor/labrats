@@ -73,7 +73,7 @@ Inputs: `url`, `task`, `anthropic-api-key` (required); `personas`, `model`, `eff
 `repeat`, `fail-under`, `baseline`, `fail-on-regression`, `storage-state`, `allow-submit`, `comment`, `version` (empty: the labrats version the
 action was released with; or an npm version; or the path to a tarball from `npm pack`), `github-token`. Outputs: `success-rate`, `report-dir`, `regressed`.
 
-Use a release tag such as `@v0.1.1`, `@v0` for the latest 0.x release, or pin the action to a release's
+Use a release tag such as `@v0.2.0`, `@v0` for the latest 0.x release, or pin the action to a release's
 commit SHA. `repeat`, `baseline` and `fail-on-regression` need labrats 0.2.0 or later (see the
 [changelog](../CHANGELOG.md)); 0.1.1 ignores them with a warning.
 
