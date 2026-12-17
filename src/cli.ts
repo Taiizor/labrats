@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { call, callIfRunning } from "./client.ts";
 import { runDaemon, VERSION } from "./daemon.ts";
@@ -290,8 +290,13 @@ async function main(argv: string[]): Promise<void> {
       const dir = projectPersonasDir(state);
       mkdirSync(dir, { recursive: true });
       const target = join(dir, "my-customer.yaml");
-      // readFileSync rather than cpSync: Yarn's Plug'n'Play patches it to read from the package's zip archive.
-      if (!existsSync(target)) writeFileSync(target, readFileSync(join(BUILTIN_PERSONAS_DIR, "skeptical-buyer.yaml")));
+      // Created only if missing, in one step ("wx") rather than check-then-write. readFileSync rather than
+      // cpSync: Yarn's Plug'n'Play patches it to read from the package's zip archive.
+      try {
+        writeFileSync(target, readFileSync(join(BUILTIN_PERSONAS_DIR, "skeptical-buyer.yaml")), { flag: "wx" });
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+      }
       ensureStateGitignore(state);
       out(json, `Added ${target}. Edit it (change the id!) to describe one of your real customers.`, { path: target });
       return;

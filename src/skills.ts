@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { SKILLS_DIR } from "./paths.ts";
@@ -41,10 +41,11 @@ export function skillsTargets(target: string, global: boolean): string[] {
  */
 function copyDir(from: string, to: string): void {
   mkdirSync(to, { recursive: true });
-  for (const name of readdirSync(from)) {
-    const src = join(from, name);
-    const dest = join(to, name);
-    if (statSync(src).isDirectory()) copyDir(src, dest);
+  // The entry's type comes with the listing: no separate stat that could disagree with the read.
+  for (const entry of readdirSync(from, { withFileTypes: true })) {
+    const src = join(from, entry.name);
+    const dest = join(to, entry.name);
+    if (entry.isDirectory()) copyDir(src, dest);
     else writeFileSync(dest, readFileSync(src));
   }
 }
