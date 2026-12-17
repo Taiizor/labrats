@@ -43,7 +43,8 @@ All notable changes to this project are documented here. The format follows
 - Skills, from a test on a live shop in another language: `user-test` takes a first look in a throwaway
   run, says where a task ends when the real end (payment, sign-up) is off limits, adapts the rats to an
   app in another language, and sets apart what the test itself caused (blocked requests, bot checks).
-  Rats never create accounts, type passwords or pay, and do not see the app other than through labrats.
+  On a live site rats never create accounts, type passwords or pay (on a test app such as `labrats demo`
+  they may, with made-up details), and they do not see the app other than through labrats.
   Commands name the runner of each package manager (`pnpm dlx`, `yarn dlx`, `bunx`, `deno run -A`), all
   of which `scripts/runners.ts` ran a session with; CI runs it through each on Linux.
 - `goto` only reaches addresses the rat has met (where it started, pages it was on, links it perceived),
@@ -56,6 +57,8 @@ All notable changes to this project are documented here. The format follows
   session opened on one that lost the race was gone at its first action ("No live session"), and that
   daemon kept its browser running. One daemon now serves a state folder (`daemon.lock`); the others exit,
   and every client uses the one that serves. A lock left by a daemon that died is taken over.
+- A control with no name that a rat failed on twice was reported by its ref (`Repeated failed attempts on
+  "e131"`), which changes with every look. It is now told by its role: "on a checkbox with no label".
 - `skills install` and `init` failed under Yarn's Plug'n'Play (`yarn dlx labrats`): `cpSync` cannot read
   the package's zip archive. They copy with plain reads and writes now.
 - `skills install --target` with an unknown name (a typo such as `claud` for `claude`) installed the skills into a

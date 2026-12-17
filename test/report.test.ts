@@ -72,6 +72,7 @@ const CHECKBOX = { kind: "unlabeled-control" as const, message: "A checkbox has 
 const CONTRAST = { kind: "low-contrast" as const, message: "Text with too little contrast: 2.1:1." };
 const SCROLL = { action: "scroll", args: ["down"] };
 const MISSED_PAY = { action: "click", args: ["e5"], target: { name: "Pay" }, result: "missed" as const, message: "You missed it." };
+const missedBox = (ref: string) => ({ action: "click", args: [ref], target: { role: "checkbox" }, result: "missed" as const, message: "Your click landed next to it." });
 
 describe("pathOf", () => {
   test("a hash route is a page of its own, an in-page anchor is not", () => {
@@ -112,6 +113,15 @@ describe("buildModel", () => {
     expect(m.issues.map((i) => i.id)).toEqual(m.issues.map((_, n) => `L${String(n + 1).padStart(2, "0")}`));
     for (let n = 1; n < m.issues.length; n++) expect(m.issues[n - 1]!.score).toBeGreaterThanOrEqual(m.issues[n]!.score);
     expect(m.consistency).toEqual([]);
+  });
+});
+
+describe("failed actions", () => {
+  test("a control with no name is told by its role, not by a ref that changes with every look", () => {
+    const id = run("unnamed");
+    rat(id, "grandma", "gave_up", { acts: [missedBox("e131"), missedBox("e140")] });
+    const titles = buildModel(id, state).issues.filter((i) => i.kind === "failed-action").map((i) => i.title);
+    expect(titles).toEqual(["Repeated failed attempts on a checkbox with no label"]);
   });
 });
 

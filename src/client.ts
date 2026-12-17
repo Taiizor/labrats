@@ -61,7 +61,17 @@ export async function ensureDaemon(state: string): Promise<DaemonInfo> {
   while (Date.now() < deadline) {
     await new Promise((r) => setTimeout(r, 150));
     const info = readInfo(state);
-    if (info && (await alive(info))) return info;
+    if (info && (await alive(info))) {
+      // Ours lost: stop it, or it would take the folder over as soon as the winner stops.
+      if (child.pid && info.pid !== child.pid) {
+        try {
+          process.kill(child.pid);
+        } catch {
+          // Already gone.
+        }
+      }
+      return info;
+    }
   }
   throw new Error(`The labrats daemon did not start. See ${join(state, "daemon.log")}.`);
 }

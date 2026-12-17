@@ -60,7 +60,9 @@ npx labrats act <session> activate e7 --thought "Add to basket, finally."   # sc
 - stuck: there is no way forward for this persona.
 
 Never create an account, type a password or pay. At the end the task names, `note` whether the persona
-would go on, and why, before you end. A CAPTCHA or bot check is not yours to solve: note it, end with stuck.
+would go on, and why, before you end. Only if you were told the app is a test app (such as `labrats demo`),
+go ahead as the persona would, with made-up details: an email at example.com, the test card
+4111 1111 1111 1111. A CAPTCHA or bot check is not yours to solve: note it, end with stuck.
 
 ```sh
 npx labrats end <session> --outcome gave_up --reason "It only says 'Invalid input' and I don't know which box is wrong."

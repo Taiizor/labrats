@@ -87,6 +87,11 @@ URLs: you only know what the persona perceives.
 8. Reply with: outcome, the main obstacle, and one sentence in the persona's voice.
 ```
 
+On a local or test app where finishing harms no one (such as `labrats demo`), replace step 6 with: "6. This
+is a test app: if the persona goes ahead, fill in forms as they would, with made-up details (an email at
+example.com, the test card 4111 1111 1111 1111). A CAPTCHA or bot check is not yours to solve: note it and
+end with stuck."
+
 If you have the `persona-session` skill, the subagent should follow it too.
 
 ## 6. Report

@@ -284,7 +284,10 @@ export function buildModel(runId: string, state: string): ReportModel {
           target || undefined,
         );
       } else if (e.type === "act" && (e.result === "error" || e.result === "missed" || e.result === "blocked")) {
-        const target = e.target?.name ?? e.args.join(" ");
+        // A control with no name is told by its role: a ref such as "e131" means nothing in a report.
+        const role = e.target?.role;
+        const unnamed = role ? `${/^[aeiou]/i.test(role) ? "an" : "a"} ${role} with no label` : undefined;
+        const target = e.target?.name || unnamed || e.args.join(" ");
         const k = `${e.action}|${target}`;
         failedOn.set(k, (failedOn.get(k) ?? 0) + 1);
         if ((failedOn.get(k) ?? 0) === 2) {
@@ -294,7 +297,7 @@ export function buildModel(runId: string, state: string): ReportModel {
               id: "",
               kind: "failed-action",
               severity: "medium",
-              title: `Repeated failed attempts on "${target}"`,
+              title: e.target?.name || !unnamed ? `Repeated failed attempts on "${target}"` : `Repeated failed attempts on ${unnamed}`,
               detail: e.message ?? `${e.action} failed`,
             },
             meta,
