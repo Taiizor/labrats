@@ -344,6 +344,10 @@ async function main(argv: string[]): Promise<void> {
       const success = result.rats.filter((r) => r.outcome === "success").length;
       const tokens = `tokens: ${u.input_tokens} input, ${u.cache_read_input_tokens} cache read, ${u.cache_creation_input_tokens} cache write, ${u.output_tokens} output (${u.requests} requests)`;
       out(json, `${report.summary}\n${tokens}`, { ...result, report });
+      if (result.rats.length > 0 && result.rats.every((r) => r.outcome === "error")) {
+        process.stderr.write(`labrats: every rat ended in an error, so nothing was tested. The first: ${result.rats[0]!.reason}\n`);
+        process.exitCode = 1;
+      }
       const failUnder = flagString(flags, "fail-under");
       if (failUnder !== undefined) {
         const pct = (success / Math.max(result.rats.length, 1)) * 100;

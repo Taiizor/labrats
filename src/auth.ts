@@ -1,9 +1,9 @@
-import { chmodSync, mkdirSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { launchBrowser } from "./driver/playwright.ts";
 import { ensureStateGitignore } from "./trace.ts";
-import { UserError } from "./util.ts";
+import { UserError, writePrivateFile } from "./util.ts";
 
 /**
  * Open a visible browser at `url`, let the user log in by hand, then save cookies and localStorage as a
@@ -40,9 +40,10 @@ export async function saveAuth(url: string, state: string, out?: string): Promis
         done();
       });
     });
-    await context.storageState({ path: target });
     // It holds session cookies: readable by the owner only, like the daemon's token file.
-    chmodSync(target, 0o600);
+    if (!writePrivateFile(target, JSON.stringify(await context.storageState(), undefined, 2))) {
+      process.stderr.write(`Saved, but could not limit ${target} to your account: other accounts on this computer may read its cookies.\n`);
+    }
     return target;
   } finally {
     await browser.close().catch(() => undefined);

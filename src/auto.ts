@@ -31,6 +31,28 @@ export function apiErrorReason(message: string, status?: number): string {
   );
 }
 
+/**
+ * Before any browser starts: a free call (the model's details) that fails at once when there are no
+ * credentials, they are refused, or the API cannot be reached; every rat would fail the same way. Any other
+ * answer (a proxy without the Models API, say) is left to the run itself.
+ */
+export async function checkCredentials(client: { models: Pick<Anthropic["models"], "retrieve"> }, model: string): Promise<void> {
+  try {
+    await client.models.retrieve(model, {}, { maxRetries: 1, timeout: 30_000 });
+  } catch (err) {
+    if (err instanceof Anthropic.CredentialsError) {
+      throw new UserError("labrats auto needs Claude API credentials: run `ant auth login`, or set ANTHROPIC_API_KEY.");
+    }
+    if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) {
+      throw new UserError(`The Claude API turned the credentials down (${err.status}: ${err.message}). Check ANTHROPIC_API_KEY, or run \`ant auth login\` again.`);
+    }
+    if (err instanceof Anthropic.APIConnectionError) throw new UserError(apiErrorReason(err.message));
+    if (err instanceof Anthropic.APIError) return;
+    // Not even a request went out: the client's set-up (a profile, a config file) is broken.
+    throw new UserError(`Could not set up the Claude API client: ${(err as Error).message}`);
+  }
+}
+
 export interface AutoOptions {
   url: string;
   task: string;
@@ -295,6 +317,7 @@ export async function runAuto(opts: AutoOptions): Promise<AutoResult> {
   if (!Number.isInteger(repeat) || repeat < 1 || repeat > 20) throw new UserError("--repeat must be a whole number from 1 to 20.");
   const personas = opts.personas.map((id) => getPersona(id, opts.state));
   const client = opts.client ?? new Anthropic({ maxRetries: 4 });
+  await checkCredentials(client, opts.model);
   const run = createRun({
     url: opts.url,
     task: opts.task,

@@ -8,7 +8,7 @@ import type { Driver } from "./driver/types.ts";
 import { getPersona } from "./persona.ts";
 import { Session } from "./session.ts";
 import { OUTCOMES, type Outcome, readRun } from "./trace.ts";
-import { UserError } from "./util.ts";
+import { UserError, writePrivateFile } from "./util.ts";
 
 export const VERSION: string = pkg.version;
 
@@ -242,7 +242,10 @@ export async function runDaemon(state: string): Promise<void> {
     return;
   }
   const info: DaemonInfo = { pid: process.pid, port: address.port, token, version: VERSION, startedAt: new Date().toISOString() };
-  writeFileSync(daemonFile(state), JSON.stringify(info), { mode: 0o600 });
+  // The token lets whoever reads it drive the rats' browsers.
+  if (!writePrivateFile(daemonFile(state), JSON.stringify(info))) {
+    console.log(`labrats daemon ${process.pid}: could not limit ${daemonFile(state)} to your account; other accounts on this computer may read its token.`);
+  }
 
   setInterval(() => {
     const idle = Date.now() - lastActivity;

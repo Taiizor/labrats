@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { apiErrorReason, runAuto } from "../src/auto.ts";
+import { apiErrorReason, checkCredentials, runAuto } from "../src/auto.ts";
 import { serveDemo } from "../src/demo.ts";
 import { buildReport } from "../src/report/build.ts";
 import { listSessions } from "../src/trace.ts";
@@ -74,6 +74,8 @@ beforeAll(async () => {
     port: 0,
     hostname: "127.0.0.1",
     async fetch(req) {
+      // The credentials check before the run: the model's details.
+      if (req.method === "GET") return Response.json({ type: "model", id: "claude-opus-5-5", display_name: "Claude Opus 5.5", created_at: "2026-01-01T00:00:00Z" });
       const body = (await req.json()) as Body;
       requests.push({ headers: req.headers, body });
       const seen = lastPerception(body);
@@ -179,4 +181,26 @@ describe("labrats auto", () => {
     const report = await buildReport("auto-repeat", state, { gif: false });
     expect(readFileSync(report.markdown, "utf8")).toContain("2/2 made it");
   }, 120_000);
+});
+
+describe("credentials", () => {
+  const failing = (err: Error) => ({ models: { retrieve: () => Promise.reject(err) } }) as unknown as Parameters<typeof checkCredentials>[0];
+
+  test("no credentials, refused ones or an unreachable API stop the run before any browser starts", async () => {
+    await expect(checkCredentials(failing(new Anthropic.CredentialsError("Could not resolve authentication method.")), "claude-opus-5-5")).rejects.toThrow(
+      "labrats auto needs Claude API credentials: run `ant auth login`, or set ANTHROPIC_API_KEY.",
+    );
+    await expect(checkCredentials(failing(new Anthropic.AuthenticationError(401, { type: "error" }, "invalid x-api-key", new Headers())), "claude-opus-5-5")).rejects.toThrow(
+      "The Claude API turned the credentials down (401",
+    );
+    await expect(checkCredentials(failing(new Anthropic.APIConnectionError({ message: "unable to verify: SELF_SIGNED_CERT_IN_CHAIN" })), "claude-opus-5-5")).rejects.toThrow(
+      "NODE_USE_SYSTEM_CA=1",
+    );
+    await expect(checkCredentials(failing(new Error("failed to parse config file")), "claude-opus-5-5")).rejects.toThrow("Could not set up the Claude API client");
+  });
+
+  test("any other answer is left to the run, such as a proxy without the Models API", async () => {
+    await expect(checkCredentials(failing(new Anthropic.NotFoundError(404, { type: "error" }, "not found", new Headers())), "claude-opus-5-5")).resolves.toBeUndefined();
+    await expect(checkCredentials({ models: { retrieve: () => Promise.resolve({}) } } as unknown as Parameters<typeof checkCredentials>[0], "claude-opus-5-5")).resolves.toBeUndefined();
+  });
 });

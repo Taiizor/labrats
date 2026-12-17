@@ -1,4 +1,8 @@
+import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
+import { chmodSync, rmSync, writeFileSync } from "node:fs";
+import { userInfo } from "node:os";
+import { join } from "node:path";
 
 /** Deterministic PRNG (mulberry32) so a persona's typos and missed clicks replay identically. */
 export function seededRng(seed: string): () => number {
@@ -92,3 +96,56 @@ export function uniqueFileName(name: string, taken: (candidate: string) => boole
 }
 
 export class UserError extends Error {}
+
+/** Windows' own tools by full path, so a program of the same name elsewhere on PATH is never run. */
+function windowsTool(name: string): string {
+  return process.env.SystemRoot ? join(process.env.SystemRoot, "System32", `${name}.exe`) : name;
+}
+
+let userSid: string | null | undefined;
+function currentUserSid(): string | undefined {
+  if (userSid === undefined) {
+    try {
+      const out = execFileSync(windowsTool("whoami"), ["/user", "/fo", "csv", "/nh"], { encoding: "utf8", windowsHide: true, timeout: 10_000 });
+      userSid = /"(S-1-[0-9-]+)"/.exec(out)?.[1] ?? null;
+    } catch {
+      userSid = null;
+    }
+  }
+  return userSid ?? undefined;
+}
+
+/**
+ * Let only the current user read and write `file`. POSIX: mode 600. Windows ignores the mode, and a new file
+ * there takes its folder's access list (outside the user profile it often lets every signed-in user read
+ * it), so the inherited entries are dropped and only the current user is granted access. False when that
+ * could not be done (icacls failed, or the file system has no access lists).
+ */
+export function restrictToOwner(file: string): boolean {
+  if (process.platform !== "win32") {
+    chmodSync(file, 0o600);
+    return true;
+  }
+  const sid = currentUserSid();
+  const user = userInfo().username;
+  const who = sid ? `*${sid}` : process.env.USERDOMAIN ? `${process.env.USERDOMAIN}\\${user}` : user;
+  try {
+    execFileSync(windowsTool("icacls"), [file, "/inheritance:r", "/grant:r", `${who}:F`], { stdio: "ignore", windowsHide: true, timeout: 10_000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Write a file that holds a secret (the daemon's token, session cookies). It is made anew and closed to other
+ * users before the secret goes in; making it anew ("wx") means it is never someone else's file left in its place.
+ * Returns whether the file could be closed to other users (see restrictToOwner).
+ */
+export function writePrivateFile(file: string, content: string): boolean {
+  rmSync(file, { force: true });
+  writeFileSync(file, "", { mode: 0o600, flag: "wx" });
+  const ok = restrictToOwner(file);
+  writeFileSync(file, content);
+  return ok;
+}

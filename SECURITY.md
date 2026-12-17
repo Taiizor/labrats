@@ -24,7 +24,8 @@ Advisory and credit the reporter (unless anonymity is requested).
 ## What labrats does to stay safe
 
 - **Daemon:** listens on `127.0.0.1` only, refuses requests that carry an `Origin` header (web pages), and
-  requires a random per-run token stored in `.labrats/daemon.json` (file mode 0600).
+  requires a random per-run token stored in `.labrats/daemon.json`, which only your account can read (mode
+  0600; on Windows an access list with your account alone). Login files from `auth save` are kept the same way.
 - **Navigation allowlist:** rats only navigate to the run's host, `localhost` and hosts passed with
   `--allow-host`.
 - **Submissions:** with the default driver, POST/PUT/PATCH/DELETE requests to non-local hosts are blocked
