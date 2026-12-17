@@ -49,21 +49,23 @@ The `fix-friction` skill turns the report into code changes, then sends the same
 seeds, through again. `labrats compare` shows what changed:
 
 ```text
-Before: 2/5 made it · After: 5/5 made it
+Before: 2/5 made it · After: 4/5 made it
 
 | Rat                              | Before       | After      |    |
 |----------------------------------|--------------|------------|----|
 | 👵 Sofonisba, 72                 | 🏳️ gave up   | ✅ made it | ⬆️ |
 | 🦯 Donatello, 38 (blind)         | ✅ made it   | ✅ made it |    |
-| 📱 Raphael, 16                   | 🏳️ gave up   | ✅ made it | ⬆️ |
+| 📱 Raphael, 16                   | 🏳️ gave up   | 🏳️ gave up |    |
 | ⌨️ Leonardo, 33 (keyboard only)  | 🪤 got stuck | ✅ made it | ⬆️ |
 | 🎨 Botticelli, 29 (deuteranopia) | ✅ made it   | ✅ made it |    |
 
-Resolved (12) · Still there (1) · New (0)
+Resolved (11) · Still there (2) · New (0)
 ```
 
-The one still there is real: on the fixed checkout, Sofonisba noticed it never asks for an address, and
-Raphael asked why it wants a phone number.
+Raphael still gave up, and the report says why. On a bumpy bus he fat-fingered the card number twice.
+When he finally got 16 digits in, the red error was still there, because the fixed checkout only checks
+again when you press Pay, and the error box had pushed Pay off his screen. He ran out of patience first.
+That is the next fix: check the card as you type.
 
 The fixed shop ships with labrats (`npx labrats demo --fixed`). To see what each fix took, diff
 [`examples/demo-shop`](examples/demo-shop) against [`examples/demo-shop-fixed`](examples/demo-shop-fixed).
