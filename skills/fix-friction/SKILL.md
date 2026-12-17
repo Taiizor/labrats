@@ -52,5 +52,7 @@ npx labrats report
 npx labrats compare <run> <run>-after     # which rats now make it, which issues are resolved or new
 ```
 
-Tell the user before/after plainly ("Before: 1/5 made it. After: 4/5.") and list what still fails.
+Rats you did not send again show as "not re-run", and issues only they hit as "Not re-checked": do not
+call those fixed. Tell the user before/after plainly ("Before: 1/5 made it. After: 4/5.") and list what
+still fails.
 Never claim a fix worked if the rat still failed.

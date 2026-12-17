@@ -15,10 +15,21 @@ const ICON: Record<RatSummary["outcome"], string> = {
 export interface Comparison {
   before: ReportModel["totals"];
   after: ReportModel["totals"];
-  rats: { emoji: string; name: string; task: string; before: string[]; after: string[]; change: "better" | "worse" | "same" }[];
+  rats: {
+    emoji: string;
+    name: string;
+    task: string;
+    before: string[];
+    after: string[];
+    /** False when the after run did not send this rat again (re-running only the affected rats). */
+    rerun: boolean;
+    change: "better" | "worse" | "same";
+  }[];
   resolved: Issue[];
   remaining: Issue[];
   introduced: Issue[];
+  /** Gone from the after run, but some of the rats that hit them were not sent again. */
+  unchecked: Issue[];
   markdown: string;
   path: string;
 }
@@ -59,25 +70,46 @@ export function compareRuns(beforeId: string, afterId: string, state: string): C
       task: base.task,
       before: x?.outcomes ?? [],
       after: y?.outcomes ?? [],
-      change: sa > sb ? "better" : sa < sb ? "worse" : "same",
+      rerun: Boolean(y),
+      // A rat that was not sent again did not get worse.
+      change: !y ? "same" : sa > sb ? "better" : sa < sb ? "worse" : "same",
     });
   }
 
+  // Re-running only the affected rats is the normal way to check a fix: an issue counts as resolved only
+  // if every rat that hit it went through again.
+  const rerunPersonas = new Set(after.rats.map((r) => r.meta.persona));
+  const partial = rats.some((r) => !r.rerun);
   const beforeKeys = new Set(before.issues.map(issueKey));
   const afterKeys = new Set(after.issues.map(issueKey));
-  const resolved = before.issues.filter((i) => !afterKeys.has(issueKey(i)));
+  const gone = before.issues.filter((i) => !afterKeys.has(issueKey(i)));
+  const resolved = gone.filter((i) => i.rats.every((r) => rerunPersonas.has(r.id)));
+  const unchecked = gone.filter((i) => !i.rats.every((r) => rerunPersonas.has(r.id)));
   const remaining = after.issues.filter((i) => beforeKeys.has(issueKey(i)));
   const introduced = after.issues.filter((i) => !beforeKeys.has(issueKey(i)));
 
   const fmt = (o: string[]) => (o.length ? o.map((x) => ICON[x as RatSummary["outcome"]] ?? x).join(", ") : "—");
+  let headline = `**Before:** ${before.totals.success}/${before.totals.rats} made it · **After:** ${after.totals.success}/${after.totals.rats} made it`;
+  if (partial) {
+    const again = rats.filter((r) => r.rerun && r.before.length);
+    const ok = (o: string[]) => o.filter((x) => x === "success").length;
+    const sum = (f: (r: Comparison["rats"][number]) => number) => again.reduce((n, r) => n + f(r), 0);
+    headline =
+      `Re-ran ${again.length} of ${b.size} rats; the rest were not sent again. ` +
+      `**Before:** ${sum((r) => ok(r.before))}/${sum((r) => r.before.length)} made it · ` +
+      `**After:** ${sum((r) => ok(r.after))}/${sum((r) => r.after.length)} made it`;
+  }
   const lines = [
     `# 🐀 labrats: ${beforeId} → ${afterId}`,
     "",
-    `**Before:** ${before.totals.success}/${before.totals.rats} made it · **After:** ${after.totals.success}/${after.totals.rats} made it`,
+    headline,
     "",
     "| Rat | Before | After | |",
     "|---|---|---|---|",
-    ...rats.map((r) => `| ${r.emoji} ${r.name} | ${fmt(r.before)} | ${fmt(r.after)} | ${r.change === "better" ? "⬆️" : r.change === "worse" ? "⬇️" : ""} |`),
+    ...rats.map(
+      (r) =>
+        `| ${r.emoji} ${r.name} | ${fmt(r.before)} | ${r.rerun ? fmt(r.after) : "— not re-run"} | ${r.change === "better" ? "⬆️" : r.change === "worse" ? "⬇️" : ""} |`,
+    ),
     "",
   ];
   const list = (title: string, issues: Issue[]) => {
@@ -87,12 +119,13 @@ export function compareRuns(beforeId: string, afterId: string, state: string): C
   list(`Resolved (${resolved.length})`, resolved);
   list(`Still there (${remaining.length})`, remaining);
   list(`New (${introduced.length})`, introduced);
-  if (!resolved.length && !remaining.length && !introduced.length) lines.push("No issues before or after.", "");
+  list(`Not re-checked (${unchecked.length}): some of these rats were not sent again`, unchecked);
+  if (!resolved.length && !remaining.length && !introduced.length && !unchecked.length) lines.push("No issues before or after.", "");
 
   const markdown = `${lines.join("\n")}\n`;
   const dir = join(runDir(afterId, state), "report");
   mkdirSync(dir, { recursive: true });
   const path = join(dir, `compare-${beforeId}.md`);
   writeFileSync(path, markdown);
-  return { before: before.totals, after: after.totals, rats, resolved, remaining, introduced, markdown, path };
+  return { before: before.totals, after: after.totals, rats, resolved, remaining, introduced, unchecked, markdown, path };
 }

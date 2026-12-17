@@ -218,6 +218,32 @@ describe("report extras", () => {
     expect(c.resolved.some((i) => i.title.includes("Buy"))).toBe(true);
     expect(c.markdown).toContain("**Before:** 0/2 made it · **After:** 1/1 made it");
   }, 90_000);
+
+  test("compare after re-running only the affected rat: the others are not worse, their issues not resolved", async () => {
+    const page = (ok: boolean) =>
+      `data:text/html,${encodeURIComponent(ok ? "<h1>Pay</h1><button>Pay</button>" : "<h1>Pay</h1><div style='cursor:pointer' onclick='1'>Pay</div>")}`;
+    const before = createRun({ url, task: "Pay", name: "part-before", state });
+    const kb = await Session.start(driver, { run: before, persona: getPersona("keyboard-only"), path: page(false), state });
+    await kb.session.end("stuck", "Pay is not reachable.");
+    const gm = await Session.start(driver, { run: before, persona: getPersona("grandma"), path: page(true), state });
+    await gm.session.end("gave_up", "Too many words for me.");
+    const after = createRun({ url, task: "Pay", name: "part-after", state });
+    const again = await Session.start(driver, { run: after, persona: getPersona("keyboard-only"), path: page(true), state });
+    await again.session.end("success", "Paid.");
+
+    const { compareRuns } = await import("../src/report/compare.ts");
+    const c = compareRuns("part-before", "part-after", state);
+    const grandma = c.rats.find((r) => r.name.startsWith("Sofonisba"));
+    expect(grandma?.rerun).toBe(false);
+    expect(grandma?.change).toBe("same");
+    expect(c.markdown).toContain("Re-ran 1 of 2 rats");
+    expect(c.markdown).toContain("**Before:** 0/1 made it · **After:** 1/1 made it");
+    expect(c.markdown).toContain("— not re-run");
+    expect(c.unchecked.length).toBeGreaterThan(0);
+    expect(c.unchecked.every((i) => i.rats.some((r) => r.id === "grandma"))).toBe(true);
+    expect(c.resolved.length).toBeGreaterThan(0);
+    expect(c.resolved.every((i) => i.rats.every((r) => r.id === "keyboard-only"))).toBe(true);
+  }, 90_000);
 });
 
 describe("where rats struggled", () => {

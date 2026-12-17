@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 - The built-in rats are named after Renaissance artists, like four famous turtles: Leonardo, Raphael,
   Donatello, Michelangelo, Botticelli, Titian, Giotto, Caravaggio, Brunelleschi, Tintoretto, Sofonisba and
   Artemisia. Persona ids (`grandma`, `screen-reader`, …) are unchanged.
+- The fixed demo shop checks a flagged checkout field again as you type, so its error goes away as soon as
+  it is right. A re-run showed a phone rat giving up because the card error stayed after he fixed it.
 
 ### Added
 
@@ -29,6 +31,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `compare` after re-running only the affected rats, as the `fix-friction` skill does: rats that were not
+  sent again showed as worse and their issues as resolved. They now show as "not re-run", the headline
+  counts only the rats that went again, and their issues are listed as "Not re-checked".
 - A sighted persona whose reading budget ran out lost every control further down the screen, so links it
   could see in the screenshot had no ref. It now skims on: headings and controls stay usable, text is
   skipped. Lines it already read (a sticky menu) no longer use up the budget on every look.

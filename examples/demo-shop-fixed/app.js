@@ -149,31 +149,41 @@ function checkout() {
       <div class="summary">${summaryRows(t)}</div>
       <button class="primary" type="submit">Pay ${euro(t.total)}</button>
     </form>`;
-  document.getElementById("f").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const f = e.target;
-    const bad = [];
-    for (const [k, field] of Object.entries(FIELDS)) {
-      const input = f.elements[k];
-      const good = field.test(input.value);
-      input.setAttribute("aria-invalid", String(!good));
-      document.getElementById(`${k}-error`)?.remove();
-      if (!good) {
-        // Fixed: each error says what is wrong, next to the field, in words and not only in colour.
-        input.insertAdjacentHTML("afterend", `<p class="field-error" id="${k}-error">${esc(field.message)}</p>`);
-        bad.push(k);
-      }
-      const hint = document.getElementById(`${k}-hint`) ? `${k}-hint` : "";
-      const describedBy = [hint, good ? "" : `${k}-error`].filter(Boolean).join(" ");
-      if (describedBy) input.setAttribute("aria-describedby", describedBy);
-      else input.removeAttribute("aria-describedby");
-    }
-    const err = document.getElementById("err");
+  const f = document.getElementById("f");
+  const err = document.getElementById("err");
+  // Marks one field good or bad, with its error next to it, in words and not only in colour.
+  const mark = (k) => {
+    const input = f.elements[k];
+    const good = FIELDS[k].test(input.value);
+    input.setAttribute("aria-invalid", String(!good));
+    document.getElementById(`${k}-error`)?.remove();
+    if (!good) input.insertAdjacentHTML("afterend", `<p class="field-error" id="${k}-error">${esc(FIELDS[k].message)}</p>`);
+    const hint = document.getElementById(`${k}-hint`) ? `${k}-hint` : "";
+    const describedBy = [hint, good ? "" : `${k}-error`].filter(Boolean).join(" ");
+    if (describedBy) input.setAttribute("aria-describedby", describedBy);
+    else input.removeAttribute("aria-describedby");
+    return good;
+  };
+  const summarize = (bad) => {
     err.hidden = bad.length === 0;
+    err.innerHTML = bad.length
+      ? `<h2>Please check ${bad.length === 1 ? "1 field" : `${bad.length} fields`}</h2><ul>${bad
+          .map((k) => `<li><a href="#${k}" onclick="document.getElementById('${k}').focus();return false;">${esc(FIELDS[k].message)}</a></li>`)
+          .join("")}</ul>`
+      : "";
+  };
+  // Fixed (second round): a field that was flagged is checked again as you type, so the red error goes away
+  // as soon as it is right and the Pay button moves back up, instead of waiting for the next press of Pay.
+  f.addEventListener("input", (e) => {
+    const k = e.target.name;
+    if (!FIELDS[k] || e.target.getAttribute("aria-invalid") !== "true") return;
+    if (mark(k)) summarize(Object.keys(FIELDS).filter((x) => f.elements[x].getAttribute("aria-invalid") === "true"));
+  });
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const bad = Object.keys(FIELDS).filter((k) => !mark(k));
+    summarize(bad);
     if (bad.length) {
-      err.innerHTML = `<h2>Please check ${bad.length === 1 ? "1 field" : `${bad.length} fields`}</h2><ul>${bad
-        .map((k) => `<li><a href="#${k}" onclick="document.getElementById('${k}').focus();return false;">${esc(FIELDS[k].message)}</a></li>`)
-        .join("")}</ul>`;
       err.focus();
       return;
     }
