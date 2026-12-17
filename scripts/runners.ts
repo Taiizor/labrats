@@ -68,7 +68,8 @@ try {
   await run("act", "act", s.sessionId, "click", refOf(s.text, /no thanks/), "--thought", "Dismiss the popup.");
   await run("end", "end", s.sessionId, "--outcome", "gave_up", "--reason", "Runner test.");
   check(existsSync((await run("report", "report", "--no-gif")).json), "findings.json written");
-  await run("skills install", "skills", "install", "--target", "./agent-skills");
+  // An absolute folder: a command may change directory first (`cd "$PROJ" && bunx labrats`).
+  await run("skills install", "skills", "install", "--target", join(cwd, "agent-skills"));
   check(existsSync(join(cwd, "agent-skills", "user-test", "SKILL.md")), "skills copied");
   await run("init", "init");
   check(existsSync(join(cwd, ".labrats", "personas", "my-customer.yaml")), "example persona copied");

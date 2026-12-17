@@ -54,8 +54,8 @@ bun scripts/benchmark-bad.ts     # when changing a check: what it catches on W3C
 bun scripts/runners.ts "pnpm --package=$PWD/labrats-x.y.z.tgz dlx labrats"   # a session through a package runner
 ```
 
-CI runs the same on Linux, macOS and Windows, a Node 20 smoke test, and the browser-mcp test against the
-real extension.
+CI runs the same on Linux, macOS and Windows, a Node 20 smoke test, the browser-mcp test against the
+real extension, and `scripts/runners.ts` through npx, pnpm, Yarn, Bun and Deno.
 
 ## Change Rules
 

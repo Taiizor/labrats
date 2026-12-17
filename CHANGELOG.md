@@ -38,7 +38,7 @@ All notable changes to this project are documented here. The format follows
   app in another language, and sets apart what the test itself caused (blocked requests, bot checks).
   Rats never create accounts, type passwords or pay, and do not see the app other than through labrats.
   Commands name the runner of each package manager (`pnpm dlx`, `yarn dlx`, `bunx`, `deno run -A`), all
-  of which `scripts/runners.ts` ran a session with.
+  of which `scripts/runners.ts` ran a session with; CI runs it through each on Linux.
 - `goto` only reaches addresses the rat has met (where it started, pages it was on, links it perceived),
   unless the persona types URLs (`types_urls: true`, only `power-user` among the built-in rats). "Do not
   guess URLs" used to be a rule in the prompt only.
