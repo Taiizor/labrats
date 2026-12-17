@@ -65,7 +65,18 @@ Resolved (11) · Still there (2) · New (0)
 Raphael still gave up, and the report says why. On a bumpy bus he fat-fingered the card number twice.
 When he finally got 16 digits in, the red error was still there, because the fixed checkout only checks
 again when you press Pay, and the error box had pushed Pay off his screen. He ran out of patience first.
-That is the next fix: check the card as you type.
+
+So the checkout now checks a field again as you type, and only Raphael went through again:
+
+```text
+Re-ran 1 of 5 rats; the rest were not sent again. Before: 0/1 made it · After: 1/1 made it
+
+| 📱 Raphael, 16 | 🏳️ gave up | ✅ made it | ⬆️ |
+```
+
+He made it, but one run is one sample: this time his typo kept the card at 16 digits, so he never saw
+the error at all. The shop took a card number that fails the checksum, and an email with a typo in it,
+without a word. That is the next fix.
 
 The fixed shop ships with labrats (`npx labrats demo --fixed`). To see what each fix took, diff
 [`examples/demo-shop`](examples/demo-shop) against [`examples/demo-shop-fixed`](examples/demo-shop-fixed).
