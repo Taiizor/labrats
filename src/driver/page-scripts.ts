@@ -5,6 +5,13 @@
 
 /** Describe the focused element: what it is, whether a focus style is drawn, whether it is in a dialog. */
 export const FOCUS_INFO_SCRIPT = `(() => {
+  // Remember the last key press and the last element to get focus, so FOCUS_LOST_SCRIPT can tell focus
+  // the page threw away from focus that left the page.
+  if (!window.__labratsFocus) {
+    const w = (window.__labratsFocus = { keyAt: 0, last: null });
+    window.addEventListener("keydown", () => { w.keyAt = performance.now(); }, true);
+    window.addEventListener("focus", (e) => { if (e.target instanceof Element) w.last = { el: e.target, at: performance.now() }; }, true);
+  }
   const el = document.activeElement;
   if (!el || el === document.body || el === document.documentElement) return null;
   const cs = getComputedStyle(el);
@@ -232,4 +239,33 @@ export const DOM_SNAPSHOT_SCRIPT = `(() => {
     return [node];
   };
   return document.body ? walk(document.body) : [];
+})()`;
+
+/**
+ * A function (as source) from an element to the text a sighted person reads on it: its rendered text, or
+ * the value of an `<input type="submit|button|reset">`. Called by both drivers on one element.
+ */
+export const VISIBLE_TEXT_FN = `(el) => {
+  const text = (el.innerText || "").replace(/\\s+/g, " ").trim();
+  if (text) return text;
+  if (el instanceof HTMLInputElement && /^(submit|button|reset)$/.test(el.type)) return el.value || "";
+  return "";
+}`;
+
+/**
+ * After a key press: the element that got focus from it but no longer has it, while nothing else does.
+ * That is focus the page threw away (`onfocus="blur()"`, WCAG failure F55), not focus that left the page.
+ * Null otherwise. Relies on the watcher FOCUS_INFO_SCRIPT installs.
+ */
+export const FOCUS_LOST_SCRIPT = `(() => {
+  const w = window.__labratsFocus;
+  if (!w || !w.last || w.last.at < w.keyAt) return null;
+  const el = w.last.el;
+  const now = document.activeElement;
+  if (!el.isConnected || el === now || el.contains(now)) return null;
+  if (now && now !== document.body && now !== document.documentElement) return null;
+  const img = el.querySelector && el.querySelector("img[alt]");
+  const label = el.getAttribute("aria-label") || (el.innerText || "").trim().replace(/\\s+/g, " ").slice(0, 60) ||
+    (img && img.getAttribute("alt")) || el.getAttribute("title") || "";
+  return el.tagName.toLowerCase() + (label ? ' "' + label + '"' : "");
 })()`;

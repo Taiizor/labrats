@@ -1,6 +1,7 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { runDir } from "../paths.ts";
+import { UserError } from "../util.ts";
 import { buildModel, type Issue, type RatSummary, type ReportModel } from "./model.ts";
 
 const ICON: Record<RatSummary["outcome"], string> = {
@@ -41,8 +42,60 @@ export interface Comparison {
   introduced: Issue[];
   /** Gone from the after run, but some of the rats that hit them were not sent again. */
   unchecked: Issue[];
+  /**
+   * Why the after run counts as worse, one line each; empty when it does not. Two things count: clearly
+   * fewer rats making it (unlikely to be luck), and a new high-severity barrier labrats measured itself.
+   */
+  regressions: string[];
   markdown: string;
   path: string;
+}
+
+/** What compare needs from one run: read from its traces, or from a report's findings.json (a CI artifact). */
+interface Side {
+  id: string;
+  totals: ReportModel["totals"];
+  rats: { persona: string; task: string; emoji: string; name: string; outcome: string }[];
+  issues: Issue[];
+  /** Where the comparison is written when this is the after run. */
+  reportDir: string;
+}
+
+/** Issues drawn from what the rats did or said, rather than measured by labrats: never a regression alone. */
+const JUDGED: ReadonlySet<Issue["kind"]> = new Set(["gave-up-here", "failed-action", "struggle"]);
+
+function findingsFile(ref: string): string | undefined {
+  const file = ref.endsWith(".json") ? ref : join(ref, "findings.json");
+  return existsSync(file) && statSync(file).isFile() ? resolve(file) : undefined;
+}
+
+/** A run id, or the path of a findings.json or of the report folder that holds one. */
+function loadSide(ref: string, state: string): Side {
+  const file = findingsFile(ref);
+  if (!file) {
+    const m = buildModel(ref, state);
+    return {
+      id: ref,
+      totals: m.totals,
+      rats: m.rats.map((r) => ({ persona: r.meta.persona, task: r.meta.task, emoji: r.meta.emoji, name: r.meta.personaName, outcome: r.outcome })),
+      issues: m.issues,
+      reportDir: join(runDir(ref, state), "report"),
+    };
+  }
+  let f: { run?: { id?: string }; totals?: Side["totals"]; rats?: Partial<Side["rats"][number]>[]; issues?: Issue[] };
+  try {
+    f = JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    throw new UserError(`${file} is not valid JSON.`);
+  }
+  if (!f.totals || !Array.isArray(f.rats) || !Array.isArray(f.issues)) throw new UserError(`${file} is not a labrats findings.json.`);
+  return {
+    id: f.run?.id ?? basename(dirname(file)),
+    totals: f.totals,
+    rats: f.rats.map((r) => ({ persona: r.persona ?? "?", task: r.task ?? "", emoji: r.emoji ?? "🐀", name: r.name ?? r.persona ?? "?", outcome: r.outcome ?? "in_progress" })),
+    issues: f.issues,
+    reportDir: dirname(file),
+  };
 }
 
 const issueKey = (i: Issue) => `${i.kind}|${i.title.toLowerCase()}`;
@@ -95,16 +148,21 @@ function chanceLine(c: Chance): string | undefined {
   return undefined;
 }
 
-/** Before/after: which rats now make it, which issues went away, which are new. */
-export function compareRuns(beforeId: string, afterId: string, state: string): Comparison {
-  const before = buildModel(beforeId, state);
-  const after = buildModel(afterId, state);
+/**
+ * Before/after: which rats now make it, which issues went away, which are new. Each side is a run id, or a
+ * findings.json (or the report folder holding it), such as the report artifact of an earlier CI run.
+ */
+export function compareRuns(beforeRef: string, afterRef: string, state: string): Comparison {
+  const before = loadSide(beforeRef, state);
+  const after = loadSide(afterRef, state);
+  const beforeId = before.id;
+  const afterId = after.id;
 
-  const group = (m: ReportModel) => {
+  const group = (m: Side) => {
     const g = new Map<string, { emoji: string; name: string; task: string; outcomes: string[] }>();
     for (const r of m.rats) {
-      const key = `${r.meta.persona}|${r.meta.task}`;
-      const e = g.get(key) ?? { emoji: r.meta.emoji, name: r.meta.personaName, task: r.meta.task, outcomes: [] };
+      const key = `${r.persona}|${r.task}`;
+      const e = g.get(key) ?? { emoji: r.emoji, name: r.name, task: r.task, outcomes: [] };
       e.outcomes.push(r.outcome);
       g.set(key, e);
     }
@@ -133,7 +191,7 @@ export function compareRuns(beforeId: string, afterId: string, state: string): C
 
   // Re-running only the affected rats is the normal way to check a fix: an issue counts as resolved only
   // if every rat that hit it went through again.
-  const rerunPersonas = new Set(after.rats.map((r) => r.meta.persona));
+  const rerunPersonas = new Set(after.rats.map((r) => r.persona));
   const partial = rats.some((r) => !r.rerun);
   const beforeKeys = new Set(before.issues.map(issueKey));
   const afterKeys = new Set(after.issues.map(issueKey));
@@ -162,12 +220,21 @@ export function compareRuns(beforeId: string, afterId: string, state: string): C
       `**After:** ${chance.after.success}/${chance.after.total} made it`;
   }
   const luck = chanceLine(chance);
+  const regressions: string[] = [];
+  const rate = (x: Chance["before"]) => (x.total ? x.success / x.total : 0);
+  if (chance.verdict === "likely-real" && rate(chance.after) < rate(chance.before)) {
+    regressions.push(`Fewer rats made it: ${chance.before.success}/${chance.before.total} before, ${chance.after.success}/${chance.after.total} after.`);
+  }
+  for (const i of introduced) {
+    if (i.severity === "high" && !JUDGED.has(i.kind)) regressions.push(`New barrier: ${i.title} (${i.rats.map((r) => r.emoji).join("")}).`);
+  }
   const lines = [
     `# 🐀 labrats: ${beforeId} → ${afterId}`,
     "",
     headline,
     "",
     ...(luck ? [luck, ""] : []),
+    ...(regressions.length ? [`## ⚠️ Regressions (${regressions.length})`, "", ...regressions.map((r) => `- ${r}`), ""] : []),
     "| Rat | Before | After | |",
     "|---|---|---|---|",
     ...rats.map(
@@ -187,9 +254,8 @@ export function compareRuns(beforeId: string, afterId: string, state: string): C
   if (!resolved.length && !remaining.length && !introduced.length && !unchecked.length) lines.push("No issues before or after.", "");
 
   const markdown = `${lines.join("\n")}\n`;
-  const dir = join(runDir(afterId, state), "report");
-  mkdirSync(dir, { recursive: true });
-  const path = join(dir, `compare-${beforeId}.md`);
+  mkdirSync(after.reportDir, { recursive: true });
+  const path = join(after.reportDir, `compare-${beforeId.replace(/[^A-Za-z0-9._-]/g, "_")}.md`);
   writeFileSync(path, markdown);
-  return { before: before.totals, after: after.totals, chance, rats, resolved, remaining, introduced, unchecked, markdown, path };
+  return { before: before.totals, after: after.totals, chance, rats, resolved, remaining, introduced, unchecked, regressions, markdown, path };
 }

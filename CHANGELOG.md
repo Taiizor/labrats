@@ -8,13 +8,41 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- A voice-control rat (`voice-control`, Lavinia): it can only click what answers to the words on it. A
+  control whose accessible name does not contain its visible label (WCAG 2.5.3), or a `div` posing as a
+  button, does not answer; the rat falls back to the mouse grid, which costs it 15 s of patience, and the
+  report gets a `label-not-in-name` finding.
+- A `focus-lost` finding: an element that throws keyboard focus away as it arrives (`onfocus="blur()"`,
+  WCAG failure F55). The keyboard rat used to be told that focus had gone past the end of the page.
+- `scripts/cost-experiment.ts` plays the same rats with cheaper `auto` settings (`--effort low`, no
+  screenshots) and compares each with the default: success rate (could the difference be luck?), issues
+  found in common, and tokens per rat.
+- `scripts/benchmark-bad.ts` measures labrats' own checks on W3C's Before and After Demonstration and
+  writes [docs/benchmark.md](docs/benchmark.md): 17 of the 69 documented failures caught (17 of the 20 it
+  has a check for), 1 false alarm on the repaired pages. Its first run (5 caught, 13 different false alarms)
+  found the two problems fixed here: `focus-lost` and the label rule below.
+- `compare` takes a report folder or `findings.json` (such as a CI artifact) on either side, lists
+  regressions, and `--fail-on-regression` exits 1 on one: clearly fewer rats making it, or a new
+  high-severity barrier labrats measured itself. The Action's `baseline` input compares a pull request with
+  the latest report from that branch and fails on a regression (`fail-on-regression`).
+
 - `labrats auto --repeat <n>` (and the Action's `repeat` input) plays each persona n times, each round
   with its own seed, so a result is a rate rather than one try.
 - `compare` says whether a change in how many rats made it could be luck (two-sided Fisher's exact test,
   also in `--json` as `chance`), and shows a rat that went more than once as "3/5 made it".
 
+### Changed
+
+- `goto` only reaches addresses the rat has met (where it started, pages it was on, links it perceived),
+  unless the persona types URLs (`types_urls: true`, only `power-user` among the built-in rats). "Do not
+  guess URLs" used to be a rule in the prompt only.
+
 ### Fixed
 
+- `auto`: when antivirus web protection or a company proxy inspects HTTPS (`SELF_SIGNED_CERT_IN_CHAIN`),
+  the rat's error says to run with `NODE_USE_SYSTEM_CA=1` or `NODE_EXTRA_CA_CERTS`.
+- A control labelled "W3C" or "Q&A" was reported as having no meaningful label: a label now needs two
+  letters, not two letters in a row.
 - Downloads: the rat was told where a file was saved before it was completely on disk (on Windows,
   opening it right away failed with `EBUSY`), and a second file with the same name replaced the first.
   An action now waits for its downloads (up to 10 s; a bigger file is reported as still downloading, and

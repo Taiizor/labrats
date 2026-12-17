@@ -17,6 +17,9 @@ On your own machine you can sign in with `ant auth login` instead of setting a k
 - **Cost:** the conversation is cached as it grows, and token use is printed at the end and written to
   `.labrats/runs/<run>/auto.json` and to each session's `usage.json`.
 - **Exit code:** with `--fail-under <percent>`, `auto` exits 1 when fewer rats succeed.
+- **Compare:** `labrats compare <before> <after> --fail-on-regression` exits 1 when clearly fewer rats
+  make it (Fisher's exact test, p < 0.05) or when labrats measured a new high-severity barrier. Either side
+  can be a run id or a report folder (`findings.json`), such as the report artifact of an earlier CI run.
 - **Repeats:** `--repeat 3` plays each persona three times (three times the tokens), each time with its
   own seed. The report's Consistency section shows how often each one made it, and `labrats compare`
   says whether a change between two runs could be luck.
@@ -25,7 +28,10 @@ On your own machine you can sign in with `ant auth login` instead of setting a k
 
 ```yaml
 name: User test
-on: pull_request
+on:
+  pull_request:
+  push:
+    branches: [main] # the baseline that pull requests are compared with
 
 jobs:
   labrats:
@@ -33,6 +39,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+      actions: read # to download the baseline report from main
     steps:
       - uses: actions/checkout@v7
       - run: npm ci && npm run build
@@ -42,16 +49,25 @@ jobs:
           url: http://localhost:3000
           task: Buy the blue teapot
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
-          fail-under: 60
+          baseline: main
 ```
 
 The action installs labrats from npm, sends the rats, uploads the report (HTML, Markdown, findings and
 replays) as the `labrats-report` artifact, writes the summary to the job summary, comments it on the pull
 request (updating its earlier comment), and fails the job under `fail-under`.
 
+With `baseline: main`, a pull request is compared with the newest report this workflow uploaded on
+`main`: the comparison goes into the job summary and the comment, and the job fails on a regression
+(`fail-on-regression`, on by default). A regression is either clearly fewer rats making it, unlikely to
+be luck, or a new high-severity barrier that labrats measured itself (a missing label, a fake button, a
+keyboard trap...). New places where rats gave up or struggled are listed but do not fail the job on their
+own: they come from the rats' judgement and vary from run to run. Until `main` has a report there is
+nothing to compare with, and the step says so. This gates on change rather than on a fixed bar, so it
+copes with AI rats varying from run to run; `repeat: 3` makes the test sharper.
+
 Inputs: `url`, `task`, `anthropic-api-key` (required); `personas`, `model`, `effort`, `parallel`,
-`repeat`, `fail-under`, `storage-state`, `allow-submit`, `comment`, `version` (empty: the labrats version the
-action was released with; or an npm version; or the path to a tarball from `npm pack`), `github-token`. Outputs: `success-rate`, `report-dir`.
+`repeat`, `fail-under`, `baseline`, `fail-on-regression`, `storage-state`, `allow-submit`, `comment`, `version` (empty: the labrats version the
+action was released with; or an npm version; or the path to a tarball from `npm pack`), `github-token`. Outputs: `success-rate`, `report-dir`, `regressed`.
 
 Use a release tag such as `@v0.1.1`, `@v0` for the latest 0.x release, or pin the action to a release's
 commit SHA.

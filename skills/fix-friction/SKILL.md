@@ -25,6 +25,8 @@ For each of the top issues, locate the code: search for the visible text in `tar
 | `unlabeled-control` | visible text or `aria-label` that says what it does (`aria-label="Cart, 2 items"`) |
 | `focus-invisible` | restore outlines; style `:focus-visible` |
 | `keyboard-trap`, `blocked-by-overlay` | dialogs close on Escape, have a real close button, return focus |
+| `focus-lost` | never move focus away on focus (`onfocus="blur()"`) |
+| `label-not-in-name` | the accessible name must contain the visible label; fix or drop the `aria-label` |
 | `small-target` | at least 24×24 px hit area (44×44 on touch) |
 | `slow-load` | remove render-blocking scripts, lazy-load heavy assets |
 | `gave-up-here` | read the rats' reasons: wording, hidden next step, vague errors, surprise costs |

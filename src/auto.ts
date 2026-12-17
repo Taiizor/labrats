@@ -18,6 +18,19 @@ export const DEFAULT_MODEL = "claude-opus-5-5";
 export const DEFAULT_PERSONAS = ["grandma", "screen-reader", "keyboard-only", "impatient-teen"];
 const MAX_NUDGES = 2;
 
+const TLS_INSPECTED = /SELF_SIGNED_CERT|UNABLE_TO_GET_ISSUER_CERT|UNABLE_TO_VERIFY_LEAF_SIGNATURE|CERT_UNTRUSTED/;
+
+/** The reason a rat ends with when the Claude API fails, with the way out when HTTPS is being inspected. */
+export function apiErrorReason(message: string, status?: number): string {
+  const reason = `Claude API error${status ? ` ${status}` : ""}: ${message}`;
+  if (!TLS_INSPECTED.test(message)) return reason;
+  return (
+    `${reason}. Something on this machine (antivirus web protection or a company proxy) inspects HTTPS with its own ` +
+    "certificate. Run with NODE_USE_SYSTEM_CA=1 so the certificates your system trusts are used, or point " +
+    "NODE_EXTRA_CA_CERTS at that certificate."
+  );
+}
+
 export interface AutoOptions {
   url: string;
   task: string;
@@ -268,7 +281,7 @@ async function playRat(
     if (!outcome) await finish("error", "The run hit its turn limit before the rat finished.");
   } catch (err) {
     const message =
-      err instanceof Anthropic.APIError ? `Claude API error ${err.status ?? ""}: ${err.message}` : `Unexpected error: ${(err as Error).message}`;
+      err instanceof Anthropic.APIError ? apiErrorReason(err.message, err.status) : `Unexpected error: ${(err as Error).message}`;
     await finish("error", message).catch(() => undefined);
   }
 

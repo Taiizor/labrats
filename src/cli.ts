@@ -44,7 +44,11 @@ Sessions (one per rat)
 Results
   report [run] [--open] [--no-gif] [--single-file]   HTML + Markdown + findings.json in .labrats/runs/<run>/report/
                                     --single-file also writes one HTML file with every image inside
-  compare <before-run> [after-run]  which rats now make it, which issues were resolved or are new
+  compare <before> [after] [--fail-on-regression]
+                                    which rats now make it, which issues were resolved or are new. Each side
+                                    is a run id or a report folder / findings.json (e.g. a CI artifact).
+                                    --fail-on-regression exits 1 when clearly fewer rats make it, or when
+                                    labrats measured a new high-severity barrier
 
 Logins
   auth save --url <login url> [--out <file>]   log in by hand in a visible browser; saves .labrats/auth/default.json
@@ -87,6 +91,7 @@ const BOOLEAN_FLAGS = new Set([
   "with-deps",
   "no-images",
   "fixed",
+  "fail-on-regression",
 ]);
 
 function out(json: boolean, text: string, data?: unknown): void {
@@ -239,10 +244,14 @@ async function main(argv: string[]): Promise<void> {
 
     case "compare": {
       const { compareRuns } = await import("./report/compare.ts");
-      const before = requireArg(sub, "compare <before-run> [after-run]");
+      const before = requireArg(sub, "compare <before> [after] [--fail-on-regression]");
       const after = rest[0] ?? currentRunId(state);
       const c = compareRuns(before, after, state);
       out(json, `${c.markdown}\nSaved to ${c.path}`, c);
+      if (flags["fail-on-regression"] === true && c.regressions.length) {
+        process.stderr.write(`labrats: ${c.regressions.length} regression${c.regressions.length === 1 ? "" : "s"}:\n${c.regressions.map((r) => `  ${r}`).join("\n")}\n`);
+        process.exitCode = 1;
+      }
       return;
     }
 

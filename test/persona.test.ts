@@ -22,6 +22,12 @@ describe("personas", () => {
     expect(effectiveInput(loadPersonas("/nonexistent-labrats-state").get("screen-reader")!)).toBe("keyboard");
   });
 
+  test("the voice-control rat speaks, and only the power user types addresses", () => {
+    const all = loadPersonas("/nonexistent-labrats-state");
+    expect(effectiveInput(all.get("voice-control")!)).toBe("voice");
+    expect([...all.values()].filter((p) => p.types_urls).map((p) => p.id)).toEqual(["power-user"]);
+  });
+
   test("invalid personas explain what is wrong", () => {
     expect(() => parsePersona("id: Bad Id\nname: x\nbio: y", "x.yaml")).toThrow(/id must be lowercase/);
     expect(() => parsePersona("id: ok\nname: x\nbio: y\nsenses: { zoom: 9 }", "x.yaml")).toThrow(/senses.zoom/);

@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runAuto } from "../src/auto.ts";
+import { apiErrorReason, runAuto } from "../src/auto.ts";
 import { serveDemo } from "../src/demo.ts";
 import { buildReport } from "../src/report/build.ts";
 import { listSessions } from "../src/trace.ts";
@@ -110,6 +110,13 @@ beforeAll(async () => {
 afterAll(() => api.stop());
 
 describe("labrats auto", () => {
+  test("an API error says how to get past HTTPS inspection when that is the cause", () => {
+    expect(apiErrorReason("Overloaded", 529)).toBe("Claude API error 529: Overloaded");
+    const tls = apiErrorReason("Connection to api.anthropic.com failed: SELF_SIGNED_CERT_IN_CHAIN");
+    expect(tls).toStartWith("Claude API error: Connection");
+    expect(tls).toContain("NODE_USE_SYSTEM_CA=1");
+  });
+
   test("plays each rat through the Claude API and records usage", async () => {
     const client = new Anthropic({ apiKey: "test-key", baseURL: `http://127.0.0.1:${api.port}`, maxRetries: 0 });
     const result = await runAuto({

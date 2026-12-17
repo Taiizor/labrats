@@ -1,8 +1,10 @@
 import { afterAll, describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sessionDir } from "../src/paths.ts";
+import { buildReport } from "../src/report/build.ts";
 import { chanceOf, compareRuns, fisherExact } from "../src/report/compare.ts";
 import { buildModel, pathOf } from "../src/report/model.ts";
 import { createRun, type FindingKind, type Outcome, type TraceEvent, TraceWriter } from "../src/trace.ts";
@@ -166,6 +168,68 @@ describe("compareRuns", () => {
     const c = compareRuns(before, after, state);
     expect(c.chance.verdict).toBe("no-change");
     expect(c.markdown).not.toContain("luck");
+  });
+});
+
+describe("regressions", () => {
+  test("clearly fewer rats making it, or a new measured high barrier, is a regression; a new place to give up is not", () => {
+    const before = run("reg-before");
+    const after = run("reg-after");
+    for (let i = 1; i <= 6; i++) {
+      rat(before, "grandma", "success", { seed: `grandma:${TASK}#${i}` });
+      rat(after, "grandma", "gave_up", {
+        seed: `grandma:${TASK}#${i}`,
+        reason: "Where is the button?",
+        findings: [{ kind: "label-not-in-name", message: '"Pay" is named "Submit form" in the code.', target: "Pay" }],
+      });
+    }
+    const c = compareRuns(before, after, state);
+    expect(c.regressions).toEqual(["Fewer rats made it: 6/6 before, 0/6 after.", 'New barrier: "Pay" does not answer to its own label (👵).']);
+    expect(c.introduced.some((i) => i.kind === "gave-up-here")).toBe(true); // new, but judged from the rats: not a regression by itself
+    expect(c.markdown).toContain("## ⚠️ Regressions (2)");
+  });
+
+  test("a small dip that could be luck is not a regression", () => {
+    const before = run("dip-before");
+    const after = run("dip-after");
+    rat(before, "grandma", "success");
+    rat(before, "screen-reader", "success");
+    rat(after, "grandma", "gave_up");
+    rat(after, "screen-reader", "success");
+    const c = compareRuns(before, after, state);
+    expect(c.chance.verdict).toBe("could-be-chance");
+    expect(c.regressions).toEqual([]);
+    expect(c.markdown).not.toContain("Regressions");
+  });
+
+  test("the baseline can be a report folder from another machine (a CI artifact), with the same result", async () => {
+    const before = run("art-before");
+    const after = run("art-after");
+    rat(before, "grandma", "gave_up", { findings: [CHECKBOX] });
+    rat(before, "screen-reader", "success", { findings: [CONTRAST] });
+    rat(after, "grandma", "success");
+    rat(after, "screen-reader", "success", { findings: [CONTRAST] });
+    const report = await buildReport(before, state, { gif: false });
+    const reportDir = join(state, "runs", before, "report");
+    const byId = compareRuns(before, after, state);
+    for (const ref of [reportDir, report.json]) {
+      const byFile = compareRuns(ref, after, state);
+      expect(byFile.chance).toEqual(byId.chance);
+      expect(byFile.resolved.map((i) => i.title)).toEqual(byId.resolved.map((i) => i.title));
+      expect(byFile.remaining.map((i) => i.title)).toEqual(byId.remaining.map((i) => i.title));
+      expect(byFile.markdown).toBe(byId.markdown); // emoji and names included
+    }
+    expect(() => compareRuns(join(state, "nope"), after, state)).toThrow('No run "');
+  });
+
+  test("labrats compare --fail-on-regression exits 1 and says why", () => {
+    const cli = join(import.meta.dir, "..", "src", "cli.ts");
+    const env = { ...process.env, LABRATS_HOME: state };
+    const bad = spawnSync(process.execPath, [cli, "compare", "reg-before", "reg-after", "--fail-on-regression"], { env, encoding: "utf8" });
+    expect(bad.status).toBe(1);
+    expect(bad.stderr).toContain("2 regressions");
+    const fine = spawnSync(process.execPath, [cli, "compare", "dip-before", "dip-after", "--fail-on-regression"], { env, encoding: "utf8" });
+    expect(fine.status).toBe(0);
   });
 });
 

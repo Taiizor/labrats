@@ -13,6 +13,8 @@ export type FindingKind =
   | "not-focusable"
   | "focus-invisible"
   | "keyboard-trap"
+  | "label-not-in-name"
+  | "focus-lost"
   | "small-target"
   | "blocked-by-overlay"
   | "slow-load"

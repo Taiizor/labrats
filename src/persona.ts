@@ -17,6 +17,8 @@ export const PersonaSchema = z.object({
   style: z.enum(["cautious", "impatient", "explorer", "skimmer", "methodical"]).default("methodical"),
   /** Behaviour notes the agent playing this persona must follow. */
   traits: z.array(z.string()).default([]),
+  /** Types web addresses into the browser bar. Without it, `goto` only reaches addresses the persona has met. */
+  types_urls: z.boolean().default(false),
   senses: z
     .object({
       /** `screen`: sees the page (screenshot + visible elements). `screen-reader`: hears the accessibility tree only. */
@@ -30,7 +32,8 @@ export const PersonaSchema = z.object({
     .prefault({}),
   motor: z
     .object({
-      input: z.enum(["mouse", "touch", "keyboard"]).default("mouse"),
+      /** `voice`: speech recognition (Dragon, Voice Control, Voice Access): says what it sees, "click Add to cart". */
+      input: z.enum(["mouse", "touch", "keyboard", "voice"]).default("mouse"),
       typing: z.enum(["slow", "normal", "fast"]).default("normal"),
       /** Probability per typed character of hitting a neighbouring key. */
       typo_rate: z.number().min(0).max(0.5).default(0),
@@ -134,7 +137,7 @@ export function resolveDevice(p: Persona): ResolvedDevice {
 }
 
 /** Screen-reader users navigate with the keyboard, whatever the YAML says. */
-export function effectiveInput(p: Persona): "mouse" | "touch" | "keyboard" {
+export function effectiveInput(p: Persona): "mouse" | "touch" | "keyboard" | "voice" {
   return p.senses.vision === "screen-reader" ? "keyboard" : p.motor.input;
 }
 
@@ -146,7 +149,10 @@ export function personaBrief(p: Persona): string {
     `Style: ${p.style}.`,
     ...p.traits.map((t) => `- ${t}`),
     `Device: ${p.device.type} (${d.window.width}x${d.window.height}${p.senses.zoom > 1 ? `, zoom ${Math.round(p.senses.zoom * 100)}%` : ""}), network: ${p.device.network}.`,
-    `You use: ${effectiveInput(p)}${p.senses.vision === "screen-reader" ? " with a screen reader (you cannot see the screen)" : ""}.`,
+    effectiveInput(p) === "voice"
+      ? 'You use: voice control. You say what you see ("click Add to cart", "press Tab") and dictate text; you never touch a mouse or keyboard.'
+      : `You use: ${effectiveInput(p)}${p.senses.vision === "screen-reader" ? " with a screen reader (you cannot see the screen)" : ""}.`,
+    ...(p.types_urls ? [] : ["You do not type web addresses: you get around with what is on the page."]),
     `Patience: about ${p.budget.max_steps} actions or ${p.budget.max_minutes} minutes, then you give up.`,
   ];
   return lines.join("\n");

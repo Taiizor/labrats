@@ -80,9 +80,9 @@ export function controlLabel(node: SNode): string {
   return (node.name || node.text || collectText({ ...node, name: undefined, text: undefined })).trim();
 }
 
-/** A label like "0", "×" or "→" tells nobody what the control does. */
+/** A label like "0", "×" or "→" tells nobody what the control does; "W3C" or "Q&A" does. */
 export function labelIsUnclear(label: string): boolean {
-  return !/\p{L}{2,}/u.test(label);
+  return (label.match(/\p{L}/gu) ?? []).length < 2;
 }
 
 export interface RenderOptions {
@@ -465,6 +465,12 @@ export function checkAction(p: Persona, action: ActionName, target?: SNode, hasR
     return { ok: true, action };
   }
 
+  if (input === "voice") {
+    // Every command is spoken; what a spoken click reaches is decided against the page (see `voiceClick`).
+    if (action === "tap") return { ok: true, action: "click" };
+    return { ok: true, action };
+  }
+
   if (input === "touch") {
     if (action === "hover") return { ok: false, reason: "There is no hover on a touchscreen." };
     if (action === "click") return { ok: true, action: "tap" };
@@ -474,6 +480,63 @@ export function checkAction(p: Persona, action: ActionName, target?: SNode, hasR
   if (action === "tap") return { ok: true, action: "click" };
   if (action === "type" && !hasRef) return { ok: true, action };
   return { ok: true, action };
+}
+
+/** The address bar's form of a URL: an empty `#` is the same page. */
+export function addressKey(url: string): string {
+  try {
+    const href = new URL(url).href;
+    return href.endsWith("#") ? href.slice(0, -1) : href;
+  } catch {
+    return url;
+  }
+}
+
+/**
+ * May the persona `goto` this address? Anyone can open an address they have met: the page they started on,
+ * a page they were on, a link they saw or heard. Typing one they never met is a guess, which only personas
+ * who type addresses (`types_urls`) make.
+ */
+export function checkGoto(p: Persona, url: string, known: ReadonlySet<string>): { ok: true } | { ok: false; reason: string } {
+  if (p.types_urls || known.has(addressKey(url))) return { ok: true };
+  return {
+    ok: false,
+    reason: "You don't type web addresses you have never seen. You get around with what is on the page (links, buttons, menus) and `back`.",
+  };
+}
+
+/** Controls whose visible label is the text inside them: what a voice user reads off the screen and says. */
+const SPOKEN_LABEL_ROLES = new Set(["button", "link", "menuitem", "menuitemcheckbox", "menuitemradio", "tab", "option", "treeitem"]);
+
+/** Words as speech recognition hears them: lower case, no punctuation or symbols. */
+export function spokenForm(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+export type VoiceClick = { ok: true; said: string } | { ok: false; said?: string; why: "no-words" | "not-a-control" | "label-not-in-name" };
+
+/** A spoken click that found nothing falls back to the mouse grid: about five more commands. */
+export const VOICE_GRID_MS = 15_000;
+
+/**
+ * What a voice-control user's "click <what they see>" reaches. Voice software (Dragon, Voice Control, Voice
+ * Access) matches the words against the accessible names of real controls, so a control whose name does
+ * not contain its visible label (WCAG 2.5.3 Label in Name), or that is no control at all, does not answer.
+ * Undefined for controls labelled from outside (fields, checkboxes): the check does not apply to them.
+ * `visibleText` null means the driver could not read it: a real control is then taken at its name.
+ */
+export function voiceClick(target: SNode, visibleText: string | null): VoiceClick | undefined {
+  const control = INTERACTIVE_ROLES.has(target.role);
+  if (control && !SPOKEN_LABEL_ROLES.has(target.role)) return undefined;
+  const visible = (visibleText ?? (control ? controlLabel(target) : collectText(target))).replace(/\s+/g, " ").trim();
+  const said = spokenForm(visible);
+  if (!said) return { ok: false, why: "no-words" };
+  if (!control) return { ok: false, said: visible, why: "not-a-control" };
+  if (!` ${spokenForm(target.name ?? "")} `.includes(` ${said} `)) return { ok: false, said: visible, why: "label-not-in-name" };
+  return { ok: true, said: visible };
 }
 
 const KEY_ROWS = ["`1234567890-=", "qwertyuiop[]", "asdfghjkl;'", "zxcvbnm,./"];

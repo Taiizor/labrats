@@ -4,7 +4,7 @@ import { resolveDevice, type Persona } from "../persona.ts";
 import type { RunMeta } from "../trace.ts";
 import { UserError } from "../util.ts";
 import { BridgeClient, type BridgeOptions } from "./bridge.ts";
-import { CONTRAST_SCRIPT, DOM_SNAPSHOT_SCRIPT, FAKE_CONTROLS_SCRIPT, FOCUS_INFO_SCRIPT } from "./page-scripts.ts";
+import { CONTRAST_SCRIPT, DOM_SNAPSHOT_SCRIPT, FAKE_CONTROLS_SCRIPT, FOCUS_INFO_SCRIPT, FOCUS_LOST_SCRIPT, VISIBLE_TEXT_FN } from "./page-scripts.ts";
 import { type ContrastIssue, type Driver, type DriverPage, type FocusInfo, isLocalHost, navigationAllowed } from "./types.ts";
 
 /**
@@ -285,6 +285,12 @@ class BmcpPage implements DriverPage {
     await this.click(ref);
   }
 
+  async visibleText(ref: string): Promise<string | null> {
+    return this.js<string | null>(
+      `(() => { const el = document.querySelector(${this.selLiteral(ref)}); return el ? (${VISIBLE_TEXT_FN})(el) : null; })()`,
+    ).catch(() => null);
+  }
+
   async focus(ref: string): Promise<boolean> {
     await this.send("dom_focus", { selector: this.sel(ref) });
     return this.js<boolean>(
@@ -325,6 +331,10 @@ class BmcpPage implements DriverPage {
 
   async focusInfo(): Promise<FocusInfo | null> {
     return this.js<FocusInfo | null>(FOCUS_INFO_SCRIPT).catch(() => null);
+  }
+
+  async focusThrownAway(): Promise<string | null> {
+    return this.js<string | null>(FOCUS_LOST_SCRIPT).catch(() => null);
   }
 
   async close(): Promise<string | undefined> {

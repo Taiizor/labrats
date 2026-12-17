@@ -17,7 +17,9 @@ import {
   refSelector,
   submitAllowed,
 } from "./types.ts";
-import { CONTRAST_SCRIPT, FAKE_CONTROLS_SCRIPT, FOCUS_INFO_SCRIPT } from "./page-scripts.ts";
+import { CONTRAST_SCRIPT, FAKE_CONTROLS_SCRIPT, FOCUS_INFO_SCRIPT, FOCUS_LOST_SCRIPT, VISIBLE_TEXT_FN } from "./page-scripts.ts";
+
+const visibleTextOf = new Function("el", `return (${VISIBLE_TEXT_FN})(el);`) as (el: Element) => string;
 
 const CLICK_EVENTS = new Set(["click", "mousedown", "mouseup", "pointerdown", "pointerup", "touchstart", "touchend"]);
 
@@ -411,6 +413,12 @@ class PwPage implements DriverPage {
     await this.ref(ref).click();
   }
 
+  async visibleText(ref: string): Promise<string | null> {
+    return this.ref(ref)
+      .evaluate(visibleTextOf)
+      .catch(() => null);
+  }
+
   async focus(ref: string): Promise<boolean> {
     const loc = this.ref(ref);
     await loc.focus();
@@ -437,6 +445,13 @@ class PwPage implements DriverPage {
     return this.page
       .evaluate(FOCUS_INFO_SCRIPT)
       .then((r) => r as FocusInfo | null)
+      .catch(() => null);
+  }
+
+  async focusThrownAway(): Promise<string | null> {
+    return this.page
+      .evaluate(FOCUS_LOST_SCRIPT)
+      .then((r) => (typeof r === "string" ? r : null))
       .catch(() => null);
   }
 

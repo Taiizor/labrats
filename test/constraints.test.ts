@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
   actionCostMs,
+  addressKey,
   applyTypos,
   budgetState,
   checkAction,
+  checkGoto,
   labelIsUnclear,
   mergeFakeControls,
   missesTarget,
@@ -13,6 +15,7 @@ import {
   readingKey,
   renderSnapshot,
   type SNode,
+  voiceClick,
 } from "../src/constraints.ts";
 import { getPersona, PersonaSchema } from "../src/persona.ts";
 import { seededRng } from "../src/util.ts";
@@ -61,6 +64,9 @@ describe("renderSnapshot", () => {
     expect(r.unlabeled.map((n) => n.ref)).toEqual(["e2"]);
     expect(labelIsUnclear("0")).toBe(true);
     expect(labelIsUnclear("Cart")).toBe(false);
+    expect(labelIsUnclear("W3C")).toBe(false); // a false alarm on W3C's own site, found by scripts/benchmark-bad.ts
+    expect(labelIsUnclear("×")).toBe(true);
+    expect(labelIsUnclear("→ 2")).toBe(true);
   });
 
   test("reading budget truncates and drops unread refs", () => {
@@ -253,5 +259,48 @@ describe("motor and patience", () => {
     expect(budgetState(p, 2, 1000).exhausted).toBe(false);
     expect(budgetState(p, 3, 1000).exhausted).toBe(true);
     expect(budgetState(p, 0, 61_000).exhausted).toBe(true);
+  });
+});
+
+describe("goto", () => {
+  const shop = "http://shop.test/";
+  const known = new Set([addressKey(shop), addressKey(`${shop}#/product/blue-teapot`)]);
+
+  test("a persona only opens addresses it has met, unless it types URLs", () => {
+    const grandma = getPersona("grandma");
+    expect(checkGoto(grandma, `${shop}#`, known).ok).toBe(true); // an empty # is the same page
+    expect(checkGoto(grandma, `${shop}#/product/blue-teapot`, known).ok).toBe(true);
+    const guess = checkGoto(grandma, `${shop}#/checkout`, known);
+    expect(guess.ok).toBe(false);
+    expect(guess.ok ? "" : guess.reason).toContain("never seen");
+    expect(checkGoto(getPersona("power-user"), `${shop}#/checkout`, known).ok).toBe(true);
+    expect(checkGoto(persona({ types_urls: true }), "http://elsewhere.test/admin", new Set()).ok).toBe(true);
+  });
+});
+
+describe("voice control", () => {
+  test("every command is spoken: clicks, taps and hovers are allowed", () => {
+    const voice = getPersona("voice-control");
+    expect(checkAction(voice, "tap", undefined, true)).toEqual({ ok: true, action: "click" });
+    expect(checkAction(voice, "hover", undefined, true).ok).toBe(true);
+    expect(checkAction(voice, "activate", undefined, true).ok).toBe(false);
+  });
+
+  test("a spoken click reaches a control only if its name contains the words on it", () => {
+    expect(voiceClick({ role: "button", name: "Add to cart, Blue Teapot" }, "Add to cart")).toEqual({ ok: true, said: "Add to cart" });
+    expect(voiceClick({ role: "button", name: "Cart, 2 items" }, "🛒 Cart (2)")).toMatchObject({ ok: true });
+    expect(voiceClick({ role: "button", name: "Put the teapot in your basket" }, "Add to cart")).toEqual({
+      ok: false,
+      said: "Add to cart",
+      why: "label-not-in-name",
+    });
+    // Whole words: "art" is not in "Cart".
+    expect(voiceClick({ role: "button", name: "Cart" }, "art")).toMatchObject({ ok: false, why: "label-not-in-name" });
+    expect(voiceClick({ role: "button", name: "Close" }, "×")).toEqual({ ok: false, why: "no-words" });
+    expect(voiceClick({ role: "generic", cursor: "pointer", text: "Add to cart" }, "Add to cart")).toMatchObject({ ok: false, why: "not-a-control" });
+    // Fields and checkboxes are labelled from outside: not judged here.
+    expect(voiceClick({ role: "textbox", name: "Email" }, "")).toBeUndefined();
+    // A driver that cannot read the visible text: a real control is taken at its name.
+    expect(voiceClick({ role: "link", name: "Blue Teapot" }, null)).toEqual({ ok: true, said: "Blue Teapot" });
   });
 });

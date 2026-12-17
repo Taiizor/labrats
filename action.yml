@@ -33,6 +33,12 @@ inputs:
   fail-under:
     description: Fail the job when fewer than this percentage of rats succeed. Empty to never fail.
     default: ""
+  baseline:
+    description: Branch to compare with (for example main). The report of the latest run of this workflow there is the baseline, so the workflow must also run on that branch. Needs the actions read permission. Empty for no comparison.
+    default: ""
+  fail-on-regression:
+    description: With a baseline, fail the job when clearly fewer rats make it than on the baseline (unlikely to be luck), or when labrats measured a new high-severity barrier.
+    default: "true"
   storage-state:
     description: Playwright storage-state file so rats start logged in.
     default: ""
@@ -56,6 +62,9 @@ outputs:
   report-dir:
     description: Directory with index.html, report.md and findings.json.
     value: ${{ steps.run.outputs.report-dir }}
+  regressed:
+    description: '"true" when the comparison with the baseline found regressions, "false" when it found none, empty without a comparison.'
+    value: ${{ steps.compare.outputs.regressed }}
 
 runs:
   using: composite
@@ -110,6 +119,39 @@ runs:
             `\n\n_Tokens: ${u.input_tokens} input, ${u.cache_read_input_tokens} cache read, ${u.cache_creation_input_tokens} cache write, ${u.output_tokens} output._\n`);
         ' "$RUNNER_TEMP/labrats.json"
 
+    - name: Compare with the baseline
+      id: compare
+      if: inputs.baseline != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        BASELINE: ${{ inputs.baseline }}
+      run: |
+        if [ "$GITHUB_REF_NAME" = "$BASELINE" ]; then
+          echo "This run is on $BASELINE: it is the baseline, there is nothing to compare it with."
+          exit 0
+        fi
+        # The newest report this workflow uploaded on the baseline branch (a run can fail before uploading one).
+        workflow=$(basename "${GITHUB_WORKFLOW_REF%@*}")
+        dir="$RUNNER_TEMP/labrats-baseline"
+        found=""
+        for id in $(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$workflow" --branch "$BASELINE" --status completed --limit 10 --json databaseId --jq '.[].databaseId'); do
+          if gh run download "$id" --repo "$GITHUB_REPOSITORY" --name labrats-report --dir "$dir" > /dev/null 2>&1; then found=$id; break; fi
+        done
+        if [ -z "$found" ]; then
+          echo "::notice::No labrats report from $BASELINE yet, so there is nothing to compare with. There will be once this workflow has run on $BASELINE."
+          exit 0
+        fi
+        echo "Baseline: run $found on $BASELINE."
+        run_id=$(node -p "require(process.argv[1]).run.id" "$RUNNER_TEMP/labrats.json")
+        labrats compare "$dir" "$run_id" --json > "$RUNNER_TEMP/labrats-compare.json"
+        node -e '
+          const c = require(process.argv[1]);
+          const fs = require("fs");
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "\n\n" + c.markdown + "\n");
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `markdown=${c.path}\nregressed=${c.regressions.length > 0}\n`);
+        ' "$RUNNER_TEMP/labrats-compare.json"
+
     - name: Upload the report
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
@@ -123,10 +165,16 @@ runs:
         GH_TOKEN: ${{ inputs.github-token }}
         PR: ${{ github.event.pull_request.number }}
         REPORT_DIR: ${{ steps.run.outputs.report-dir }}
+        COMPARE_MD: ${{ steps.compare.outputs.markdown }}
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       run: |
         body="$RUNNER_TEMP/labrats-comment.md"
-        { cat "$REPORT_DIR/report.md"; echo; echo "[Full report and replays]($RUN_URL) (artifact \`labrats-report\`)"; } > "$body"
+        {
+          cat "$REPORT_DIR/report.md"
+          if [ -n "$COMPARE_MD" ] && [ -f "$COMPARE_MD" ]; then echo; cat "$COMPARE_MD"; fi
+          echo
+          echo "[Full report and replays]($RUN_URL) (artifact \`labrats-report\`)"
+        } > "$body"
         gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --body-file "$body" \
           || gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file "$body"
 
@@ -141,3 +189,12 @@ runs:
           echo "::error::Only ${RATE}% of rats made it (minimum ${MIN}%)."
           exit 1
         fi
+
+    - name: Check for regressions
+      if: inputs.baseline != '' && inputs.fail-on-regression == 'true' && steps.compare.outputs.regressed == 'true'
+      shell: bash
+      env:
+        BASELINE: ${{ inputs.baseline }}
+      run: |
+        echo "::error::labrats found regressions compared with $BASELINE: see the comparison in the job summary."
+        exit 1

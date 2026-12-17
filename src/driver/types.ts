@@ -85,6 +85,8 @@ export interface DriverPage extends PageEvents {
   press(key: string): Promise<void>;
   select(ref: string, option: string): Promise<void>;
   check(ref: string): Promise<void>;
+  /** The text a sighted person reads on `ref` (not its accessible name); null when it cannot be read. */
+  visibleText?(ref: string): Promise<string | null>;
   /** Move keyboard focus to `ref`. Resolves to whether focus actually landed there. */
   focus(ref: string): Promise<boolean>;
   scroll(deltaY: number): Promise<void>;
@@ -92,6 +94,11 @@ export interface DriverPage extends PageEvents {
   /** Wait for the page to settle after an action. Resolves to the time it took in ms. */
   settle(): Promise<number>;
   focusInfo(): Promise<FocusInfo | null>;
+  /**
+   * Right after a key press that left nothing focused: the element the page took focus away from as soon as
+   * it arrived (`onfocus="blur()"`), or null when focus simply left the page.
+   */
+  focusThrownAway?(): Promise<string | null>;
   /**
    * Compare how the focused element looks with and without focus. Resolves to whether anything changes
    * on screen, or null when the driver cannot tell (callers then fall back to `indicatorVisible`).

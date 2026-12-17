@@ -1,9 +1,11 @@
 import { join, relative } from "node:path";
 import {
   actionCostMs,
+  addressKey,
   applyTypos,
   budgetState,
   checkAction,
+  checkGoto,
   collectText,
   controlLabel,
   INTERACTIVE_ROLES,
@@ -20,6 +22,9 @@ import {
   renderSnapshot,
   type SNode,
   SMALL_TARGET_PX,
+  VOICE_GRID_MS,
+  type VoiceClick,
+  voiceClick,
 } from "./constraints.ts";
 import type { Driver, DriverPage, FocusInfo } from "./driver/types.ts";
 import { navigationAllowed } from "./driver/types.ts";
@@ -72,8 +77,12 @@ export class Session {
   private personaMs = 0;
   /** The last key pressed, to tell "focus left the page" from "focus was never in it". */
   private lastKey: string | undefined;
+  /** What the page threw focus away from on the last key press (`onfocus="blur()"`), if it did. */
+  private focusThrown: string | undefined;
   /** Lines this persona has already read: a second look costs a glance, not a re-read. */
   private readonly readLines = new Set<string>();
+  /** Addresses this persona has met (pages it was on, links it perceived): what `goto` may reach. */
+  private readonly knownUrls = new Set<string>();
   private ended = false;
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -117,6 +126,7 @@ export class Session {
     };
     const page = await driver.newPage(persona, run, dir);
     const session = new Session(page, persona, run, dir, meta);
+    session.knownUrls.add(addressKey(url));
     session.trace.writeMeta(meta);
     session.trace.write({ type: "start", t: 0, persona: persona.id, task, url, seed, viewport: device.viewport });
     try {
@@ -229,6 +239,15 @@ export class Session {
     });
     this.last = rendered;
     this.personaMs += readingCostMs(p, freshReadingChars(rendered.text, this.readLines)) + GLANCE_MS;
+    this.knownUrls.add(addressKey(this.page.url()));
+    for (const n of rendered.refs.values()) {
+      if (n.role !== "link" || typeof n.url !== "string") continue;
+      try {
+        this.knownUrls.add(addressKey(new URL(n.url, this.page.url()).href));
+      } catch {
+        // Not an address (javascript:, malformed): nothing to remember.
+      }
+    }
 
     let shotRel: string | undefined;
     if (!sr) {
@@ -300,7 +319,9 @@ export class Session {
     ];
     if (keyboard) {
       const where = !focus
-        ? this.lastKey === "Tab" || this.lastKey === "Shift+Tab"
+        ? this.focusThrown
+          ? `(focus landed on ${this.focusThrown}, and the page took it away at once: nothing has focus now)`
+          : this.lastKey === "Tab" || this.lastKey === "Shift+Tab"
           ? "(focus went past the end of the page, into the browser's own controls — press Tab again to come back in)"
           : "(nothing has focus — press Tab to move into the page)"
         : focusVisible
@@ -354,12 +375,7 @@ export class Session {
 
     const check = checkAction(p, actionRaw, node, ref !== undefined);
     const urlBefore = this.page.url();
-    if (!check.ok) {
-      const counts = check.finding !== undefined;
-      if (counts) {
-        this.meta.steps++;
-        this.finding("not-a-control", "high", `"${node ? collectText(node) : ref}" looks clickable but is not a button or link, so a screen reader cannot activate it.`, this.target(node, ref), `${this.pathKey()}|${ref}`);
-      }
+    const deny = (reason: string): string => {
       this.trace.write({
         type: "act",
         t: this.elapsed(),
@@ -369,32 +385,60 @@ export class Session {
         thought,
         target: this.target(node, ref),
         result: "denied",
-        message: check.reason,
+        message: reason,
         shot: this.lastShot,
         urlBefore,
         urlAfter: urlBefore,
       });
       this.trace.writeMeta(this.meta);
-      return `Not possible for you: ${check.reason}`;
+      return `Not possible for you: ${reason}`;
+    };
+    if (!check.ok) {
+      if (check.finding !== undefined) {
+        this.meta.steps++;
+        this.finding("not-a-control", "high", `"${node ? collectText(node) : ref}" looks clickable but is not a button or link, so a screen reader cannot activate it.`, this.target(node, ref), `${this.pathKey()}|${ref}`);
+      }
+      return deny(check.reason);
+    }
+    if (check.action === "goto" && rest[0]) {
+      let address: string | undefined;
+      try {
+        address = new URL(rest[0], this.page.url()).toString();
+      } catch {
+        address = undefined; // not a URL: `goto` itself says so below
+      }
+      const g = address ? checkGoto(p, address, this.knownUrls) : undefined;
+      if (g && !g.ok) return deny(g.reason);
     }
 
     const action: ActionName = check.action;
+    const voice = effectiveInput(p) === "voice";
+    /** Persona time on top of the action's own cost, such as a voice user's detour through the mouse grid. */
+    let extraMs = 0;
     const shot = this.lastShot;
     let result: "ok" | "error" | "missed" | "blocked" = "ok";
     let message = "";
     let typed: string | undefined;
     this.lastKey = undefined;
+    this.focusThrown = undefined;
 
     try {
       switch (action) {
         case "click":
         case "tap": {
           if (!ref) throw new UserError(`\`${action}\` needs a ref, e.g. \`${action} e12\`.`);
+          if (voice && node) {
+            const spoken = voiceClick(node, (await this.page.visibleText?.(ref)) ?? null);
+            if (spoken && !spoken.ok) {
+              extraMs += VOICE_GRID_MS;
+              message = this.voiceFallback(spoken, node, ref);
+            }
+          }
           if (node?.box && missesTarget(node.box, p.motor.tremor, this.rng)) {
             const pt = missPoint(node.box, this.rng);
             await this.page.clickAt(pt.x, pt.y);
             result = "missed";
-            message = `Your ${action} landed next to it: the target is only ${Math.round(node.box.width)}×${Math.round(node.box.height)} px.`;
+            message = `${message ? `${message} ` : ""}Your ${action} landed next to it: the target is only ${Math.round(node.box.width)}×${Math.round(node.box.height)} px.`;
             this.finding(
               "small-target",
               "medium",
@@ -411,6 +455,10 @@ export class Session {
         }
         case "hover":
           if (!ref) throw new UserError("`hover` needs a ref.");
+          if (voice) {
+            extraMs += VOICE_GRID_MS;
+            message = `Pointing at something by voice takes the mouse grid ("mouse grid, 7, 3, move mouse"): ${VOICE_GRID_MS / 1000} seconds of extra commands.`;
+          }
           await this.page.hover(ref);
           break;
         case "type": {
@@ -533,7 +581,7 @@ export class Session {
     if (downloading.length) said.push(`Your browser is still downloading ${downloading.map((d) => `"${d.name}"`).join(", ")}.`);
     if (said.length) message = [message, ...said].filter(Boolean).join(" ");
     const waitedOnPurpose = action === "wait" ? Math.min(Math.max(Number(rest[0] ?? 2000) || 2000, 100), 15_000) : 0;
-    this.personaMs += actionCostMs(p, action, typed?.length ?? 0, waitedOnPurpose) + waited;
+    this.personaMs += actionCostMs(p, action, typed?.length ?? 0, waitedOnPurpose) + waited + extraMs;
     if (waited >= SLOW_LOAD_MS) {
       this.finding("slow-load", "medium", `The page took ${formatDuration(waited)} to settle after "${action}" on ${p.device.network}.`, undefined, this.pathKey());
     }
@@ -565,6 +613,25 @@ export class Session {
     return `${resultLine}\n${observation}`;
   }
 
+  /** A spoken click that found nothing: say why, record the barrier, and fall back to the mouse grid. */
+  private voiceFallback(v: Extract<VoiceClick, { ok: false }>, node: SNode, ref: string): string {
+    const grid = `You fell back to the mouse grid ("mouse grid, 7, 3, click"): ${VOICE_GRID_MS / 1000} seconds of extra commands.`;
+    if (v.why === "no-words") return `There are no words on it to say. ${grid}`;
+    const target = { ...this.target(node, ref), name: v.said };
+    if (v.why === "not-a-control") {
+      this.finding("not-a-control", "high", `"${v.said}" looks like a button but is not one, so voice control cannot click it by name.`, target, `${this.pathKey()}|${ref}`);
+      return `You said "click ${v.said}", but voice software only knows real buttons and links, and this is not one. ${grid}`;
+    }
+    this.finding(
+      "label-not-in-name",
+      "high",
+      `"${v.said}" is named "${node.name ?? ""}" in the code, so saying "click ${v.said}" does nothing (WCAG 2.5.3 Label in Name).`,
+      target,
+      `${this.pathKey()}|${ref}`,
+    );
+    return `You said "click ${v.said}", but nothing on the page answers to those words. ${grid}`;
+  }
+
   /** Whether a sighted user can see where focus is: pixels when the driver can compare, else styles. */
   private async focusVisible(f: FocusInfo): Promise<{ visible: boolean; measured: boolean }> {
     const known = this.focusSeen.get(f.key);
@@ -581,7 +648,20 @@ export class Session {
       return;
     }
     const f = await this.page.focusInfo();
-    if (!f) return;
+    if (!f) {
+      const thrown = await this.page.focusThrownAway?.();
+      if (thrown) {
+        this.focusThrown = thrown;
+        this.finding(
+          "focus-lost",
+          "high",
+          `${thrown} throws keyboard focus away as soon as it gets it, so keyboard users can neither see nor use it.`,
+          { name: thrown },
+          `${this.pathKey()}|${thrown}`,
+        );
+      }
+      return;
+    }
     const v = await this.focusVisible(f);
     if (!v.visible) {
       this.finding(

@@ -104,6 +104,8 @@ not by the prompt:
 | 🐌 Slow 3G | is told the network is slow | gets real network and CPU throttling, and the waiting counts against its patience |
 | 🤲 Shaky hands | — | misses targets smaller than 24 px, reproducibly (seeded) |
 | 👵 Clumsy typing | — | makes seeded neighbour-key slips: in the run above "Sofonisba Rossi" came out as "Sofonisba Rlssi" |
+| 🎙️ Voice control | — | can only click what answers to the words on it: a button that reads "Add to cart" but is named "Submit" in code does not answer, and the slow mouse grid costs it patience |
+| 🧭 Every rat but the power user | is told not to guess URLs | `goto` only reaches addresses it has seen (a link, a page it was on); only the power user types URLs |
 
 Patience runs on a **persona clock** (reading speed, how long each action takes the persona, real page
 waits), not on how fast your AI model thinks. Your agent plays each rat's mind: it thinks aloud, gets
@@ -132,6 +134,14 @@ $ labrats act keyboard-only-3f2a click c1 --thought "There's the button."
 Not possible for you: You only use the keyboard. Move focus with `press Tab` / `press Shift+Tab`,
 then `press Enter` or `press Space`.
 ```
+
+### How much do its own checks catch?
+
+On W3C's [Before and After Demonstration](https://www.w3.org/WAI/demos/bad/), scripted rats with no AI
+caught 17 of the 69 WCAG failures W3C documents on the inaccessible pages (17 of the 20 that labrats has a
+check for), with 1 false alarm on the repaired pages. The rest (alt text, page titles, headings, language,
+markup) is for markup checkers, or for a rat's own judgement, which this does not count. Details:
+[docs/benchmark.md](docs/benchmark.md), made by `bun scripts/benchmark-bad.ts`.
 
 ## How it works
 
@@ -175,7 +185,8 @@ times, so a result is a rate rather than one try (and costs three times the toke
 npx labrats auto --url http://localhost:3000 --task "Buy the blue teapot" --personas grandma,screen-reader,keyboard-only
 ```
 
-There is a GitHub Action that runs it on pull requests and comments the summary:
+There is a GitHub Action that runs it on pull requests, comments the summary and, with `baseline: main`,
+fails the pull request when it makes things clearly worse than `main`:
 [docs/github-action.md](docs/github-action.md).
 
 ## What you get
@@ -228,6 +239,7 @@ with [browser-mcp](docs/browser-mcp.md) (experimental).
 | 👀 | `skimmer` | Tintoretto, 35 | reads 700 characters per screen, 15 actions |
 | ⌨️ | `keyboard-only` | Leonardo, 33 | no mouse |
 | 🤲 | `shaky-hands` | Michelangelo, 78 | tablet, tremor, typos |
+| 🎙️ | `voice-control` | Lavinia, 52 | speaks every command (Dragon); labels must match names |
 
 ### Your own rats
 

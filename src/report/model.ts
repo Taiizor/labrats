@@ -116,6 +116,10 @@ const SUGGESTIONS: Record<Issue["kind"], string> = {
   "focus-invisible":
     "Do not remove focus outlines. Style :focus-visible with a clear indicator (for example outline: 3px solid; outline-offset: 2px).",
   "keyboard-trap": "Make sure Tab can always leave the component. Dialogs should close on Escape and return focus to what opened them.",
+  "focus-lost":
+    "Never move focus away from an element as it receives it (no onfocus=\"blur()\"): keyboard users can then neither see nor use it (WCAG failure F55).",
+  "label-not-in-name":
+    "Voice users say what they see. Make the accessible name contain the visible label, best at its start (\"Add to cart, Blue Teapot\" for a button that reads \"Add to cart\"), or drop the aria-label (WCAG 2.5.3).",
   "small-target": "Make click and tap targets at least 24×24 CSS px (WCAG 2.5.8); 44×44 is better on touch screens. Add padding rather than shrinking icons.",
   "blocked-by-overlay": "Something covers the control. Make overlays easy to dismiss (a large close button, Escape, clicking outside) and never cover the primary action.",
   "slow-load": "Cut render-blocking JavaScript and CSS, lazy-load heavy assets and show useful content early. Test with network throttling.",
@@ -262,7 +266,7 @@ export function buildModel(runId: string, state: string): ReportModel {
       if (e.type === "finding") {
         const target = e.target?.name ?? "";
         const groupBy =
-          e.kind === "focus-invisible" || e.kind === "slow-load" || e.kind === "low-contrast"
+          e.kind === "focus-invisible" || e.kind === "focus-lost" || e.kind === "slow-load" || e.kind === "low-contrast"
             ? e.kind
             : // Unnamed targets group by message, minus the per-persona aside ("(the screen reader only says …)").
               `${e.kind}|${normalise(target || e.message.replace(/\s*\([^)]*\)\s*\.?$/, "").replace(/[.\s]+$/, ""))}`;
@@ -486,6 +490,10 @@ function titleFor(kind: FindingKind, target: string, message: string): string {
       return "Keyboard focus is invisible";
     case "keyboard-trap":
       return "Keyboard trap";
+    case "focus-lost":
+      return "Keyboard focus is thrown away";
+    case "label-not-in-name":
+      return `${t} does not answer to its own label`;
     case "small-target":
       return `${t} is too small to hit`;
     case "blocked-by-overlay":

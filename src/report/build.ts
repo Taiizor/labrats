@@ -306,6 +306,7 @@ export async function buildReport(runId: string, state: string, opts: { gif?: bo
           session: r.meta.id,
           persona: r.meta.persona,
           name: r.meta.personaName,
+          emoji: r.meta.emoji,
           task: r.meta.task,
           outcome: r.outcome,
           reason: r.reason,

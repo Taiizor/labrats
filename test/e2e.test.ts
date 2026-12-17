@@ -354,6 +354,57 @@ describe("requests labrats blocks itself", () => {
   }, 60_000);
 });
 
+describe("focus the page throws away", () => {
+  test("is told apart from focus leaving the page, and reported (WCAG failure F55)", async () => {
+    const page = `data:text/html,${encodeURIComponent(
+      "<title>Menu</title><h1>Menu</h1><a href='#one'>One</a> <a href='#two' onfocus='this.blur()'>Two</a> <a href='#three'>Three</a>",
+    )}`;
+    const run = createRun({ url, task: "Open the menu", name: "e2e-focus-lost", state });
+    const { session } = await Session.start(driver, { run, persona: getPersona("keyboard-only"), path: page, state });
+    expect(await session.act("press", ["Tab"], "First link.")).toContain('keyboard focus: a "One"');
+    const lost = await session.act("press", ["Tab"], "Next.");
+    expect(lost).toContain('focus landed on a "Two", and the page took it away at once');
+    expect(lost).not.toContain("past the end of the page");
+    await session.end("stuck", "The menu keeps losing my place.");
+    const kinds = readTrace(run.id, session.id, state).filter((e) => e.type === "finding").map((e) => (e as { kind: string }).kind);
+    expect(kinds).toContain("focus-lost");
+  }, 60_000);
+});
+
+describe("voice control and typed addresses", () => {
+  test("a voice rat reaches a control only by the words on it, else it takes the mouse grid", async () => {
+    const page = `data:text/html,${encodeURIComponent(
+      "<title>Shop</title><h1>Shop</h1><button aria-label='Put the blue teapot in your basket'>Add to cart</button> <button>Checkout</button> <div style='cursor:pointer' onclick='this.textContent=\"Opened\"'>Help</div>",
+    )}`;
+    const run = createRun({ url, task: "Add the teapot", name: "e2e-voice", state });
+    const { session, text } = await Session.start(driver, { run, persona: getPersona("voice-control"), path: page, state });
+    const add = await session.act("click", [refOf(text, /button "Put the blue teapot/)], "Click add to cart.");
+    expect(add).toContain('You said "click Add to cart", but nothing on the page answers to those words.');
+    expect(add).toContain("mouse grid");
+    const checkout = await session.act("click", [refOf(add, /button "Checkout"/)], "Click checkout.");
+    expect(checkout).not.toContain("mouse grid");
+    const help = await session.act("click", [refOf(checkout, /clickable "Help"/)], "Click help.");
+    expect(help).toContain("only knows real buttons and links");
+    expect(help).toContain('clickable "Opened"'); // the grid still got there
+    await session.end("success", "Done, the slow way.");
+    expect(session.meta.personaMs ?? 0).toBeGreaterThan(2 * 15_000);
+    const findings = readTrace(run.id, session.id, state).filter((e) => e.type === "finding") as { kind: string; message: string }[];
+    expect(findings.find((f) => f.kind === "label-not-in-name")?.message).toContain('"Add to cart" is named "Put the blue teapot in your basket"');
+    expect(findings.some((f) => f.kind === "not-a-control")).toBe(true);
+  }, 60_000);
+
+  test("a rat goes only to addresses it has met, unless it types URLs", async () => {
+    const run = createRun({ url, task: "Buy the blue teapot", name: "e2e-goto", state });
+    const g = await Session.start(driver, { run, persona: getPersona("grandma"), state });
+    expect(await g.session.act("goto", [`${url}#/checkout`], "Straight to the till.")).toContain("Not possible for you");
+    expect(await g.session.act("goto", [url], "Back to the start.")).toContain("result: ok");
+    await g.session.end("gave_up", "Could not find the till.");
+    const p = await Session.start(driver, { run, persona: getPersona("power-user"), state });
+    expect(await p.session.act("goto", [`${url}#/checkout`], "I know where the checkout is.")).toContain("result: ok");
+    await p.session.end("success", "Typed it.");
+  }, 60_000);
+});
+
 describe("downloads", () => {
   test("the rat is told what its browser downloaded", async () => {
     const { createServer } = await import("node:http");

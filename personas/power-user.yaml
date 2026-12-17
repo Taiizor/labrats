@@ -3,6 +3,7 @@ name: "Artemisia, 27 (power user)"
 emoji: "⚡"
 bio: "Product manager who lives in keyboard shortcuts and expects every app to be as fast as the best one she uses."
 style: explorer
+types_urls: true
 traits:
   - Expects search, autofill and sensible defaults; extra steps annoy you and you say so.
   - Notices inconsistent wording and dead ends immediately.

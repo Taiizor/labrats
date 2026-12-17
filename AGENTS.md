@@ -12,6 +12,8 @@ bun run typecheck
 bun run build            # dist/cli.js, the published Node entry
 bun run src/cli.ts demo  # demo shop on :4173 for manual runs
 node scripts/smoke.mjs   # end-to-end check of dist/cli.js on plain Node (what npx users run)
+bun scripts/benchmark-bad.ts      # labrats' checks on W3C's BAD demo → docs/benchmark.md (needs network)
+bun scripts/cost-experiment.ts    # cheaper `auto` settings vs the default (real Claude API; --dry-run first)
 ```
 
 ## Layout
