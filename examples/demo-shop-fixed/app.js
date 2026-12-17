@@ -157,7 +157,14 @@ function checkout() {
     const good = FIELDS[k].test(input.value);
     input.setAttribute("aria-invalid", String(!good));
     document.getElementById(`${k}-error`)?.remove();
-    if (!good) input.insertAdjacentHTML("afterend", `<p class="field-error" id="${k}-error">${esc(FIELDS[k].message)}</p>`);
+    if (!good) {
+      // Built as nodes rather than HTML: `k` can come from the input event's target.
+      const error = document.createElement("p");
+      error.className = "field-error";
+      error.id = `${k}-error`;
+      error.textContent = FIELDS[k].message;
+      input.after(error);
+    }
     const hint = document.getElementById(`${k}-hint`) ? `${k}-hint` : "";
     const describedBy = [hint, good ? "" : `${k}-error`].filter(Boolean).join(" ");
     if (describedBy) input.setAttribute("aria-describedby", describedBy);
