@@ -116,10 +116,11 @@ function currentUserSid(): string | undefined {
 }
 
 /**
- * Let only the current user read and write `file`. POSIX: mode 600. Windows ignores the mode, and a new file
- * there takes its folder's access list (outside the user profile it often lets every signed-in user read
- * it), so the inherited entries are dropped and only the current user is granted access. False when that
- * could not be done (icacls failed, or the file system has no access lists).
+ * Shut other users out of `file`. POSIX: mode 600. Windows ignores the mode, and a new file there takes its
+ * folder's access list (outside the user profile it often lets every signed-in user read it), so the
+ * inherited entries are dropped and the current user is granted full access. What may remain are SYSTEM and
+ * Administrators, which Windows gives a new file when its folder passes nothing down; they can open any file
+ * anyway. False when that could not be done (icacls failed, or the file system has no access lists).
  */
 export function restrictToOwner(file: string): boolean {
   if (process.platform !== "win32") {

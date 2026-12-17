@@ -11,8 +11,8 @@ All notable changes to this project are documented here. The format follows
 - On Windows, the files that hold secrets were open to other accounts on the computer: the daemon's token
   (`.labrats/daemon.json`) and the cookies `auth save` stores (`.labrats/auth/*.json`). Windows ignores the
   owner-only mode labrats set, and a new file takes its folder's access list, which outside the user
-  profile often lets every signed-in user read it. Both files are now made anew and closed to everyone but
-  the current user (`icacls`) before the secret goes in, and labrats says so when that cannot be done. A
+  profile often lets every signed-in user read it. Both files are now made anew and closed to other users
+  (`icacls`) before the secret goes in, and labrats says so when that cannot be done. A
   cookie file saved by an earlier version keeps its old access list until it is saved again.
 - `labrats auto` without credentials, or with refused ones, played every rat into the same error and
   exited 0. It now checks the credentials first, with a free call for the model's details, and stops with
