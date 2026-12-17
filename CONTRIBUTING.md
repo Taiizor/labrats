@@ -50,6 +50,7 @@ bun run typecheck
 bun test                         # unit + end-to-end against the demo shop in real Chromium
 bun run build && node scripts/smoke.mjs   # the built CLI on plain Node, as npx users run it
 bun scripts/browser-mcp-e2e.ts <browser-mcp checkout>   # only when touching the browser-mcp driver
+bun scripts/benchmark-bad.ts     # when changing a check: what it catches on W3C's BAD demo, and false alarms
 ```
 
 CI runs the same on Linux, macOS and Windows, a Node 20 smoke test, and the browser-mcp test against the

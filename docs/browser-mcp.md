@@ -17,6 +17,7 @@ drive **your own Chrome or Edge** (your profile, your sessions) through
 | Several rats at once | yes, isolated contexts | yes, one tab each; screenshots take turns |
 | Replay video (`--video`) | yes | no |
 | Screenshots | the viewport | the emulated viewport through `cdp_send` (Power); without it, the whole window |
+| Voice-control label check, thrown-away focus | tested | the same in-page scripts through `js_evaluate`; not yet run against the extension |
 
 ## Try it
 

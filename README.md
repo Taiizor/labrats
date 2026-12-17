@@ -179,7 +179,9 @@ task of 10–30 actions, so 5 rats are roughly 400k tokens. Start with 3 rats if
 `labrats auto` lets Claude play every rat through the Claude API, in parallel, with the screenshots of each
 look. It needs `ANTHROPIC_API_KEY` (or `ant auth login` on your own machine), prints the token use, and
 with `--fail-under 60` exits 1 when fewer than 60% of the rats make it. `--repeat 3` plays each persona three
-times, so a result is a rate rather than one try (and costs three times the tokens).
+times, so a result is a rate rather than one try (and costs three times the tokens). Bun reads `.env` by
+itself; Node does not (`node --env-file=.env`). Behind antivirus web protection or a proxy that inspects
+HTTPS, run it with `NODE_USE_SYSTEM_CA=1`.
 
 ```sh
 npx labrats auto --url http://localhost:3000 --task "Buy the blue teapot" --personas grandma,screen-reader,keyboard-only
@@ -247,7 +249,7 @@ with [browser-mcp](docs/browser-mcp.md) (experimental).
 
 ```yaml
 id: busy-nurse
-name: "Lavinia, 34 (night-shift nurse)"
+name: "Elena, 34 (night-shift nurse)"
 bio: "Orders supplies on her phone during a 10-minute break. Has no patience for accounts or popups."
 style: impatient
 traits:
@@ -308,7 +310,14 @@ listens on 127.0.0.1 only, requires a per-run token, and exits when idle.
   [Action self-test](.github/workflows/action-selftest.yml) whenever the Action or `labrats auto` changes:
   two rats on the demo shop, with the report uploaded and the summary commented on the pull request
   ([first run](https://github.com/Taiizor/labrats/pull/2)). The agent loop is also tested end to end
-  against a simulated Claude API (tool calls, screenshots, refusals, token accounting).
+  against a simulated Claude API (tool calls, screenshots, refusals, token accounting), and
+  `scripts/cost-experiment.ts` played 36 rats through the real API on Windows 11 behind Kaspersky web
+  protection (`NODE_USE_SYSTEM_CA=1`). The Action's `baseline` comparison was checked locally with a
+  simulated report artifact; downloading the baseline from GitHub has not run yet.
+- **Voice-control rat:** tested with scripted actions in real Chromium (a label that does not match the
+  name, a fake button, a matching button); no AI has played it yet.
+- **Checks on a site we did not build:** W3C's Before and After Demonstration, scripted rats, no AI
+  ([results](docs/benchmark.md)).
 
 ## Be honest about what this is
 
@@ -322,6 +331,9 @@ noticing friction than at explaining its root cause. Known limits:
 - Detections are heuristics with known blind spots: a click handler attached by a framework other than
   React or Vue to a plain `div` without a pointer cursor is missed; text over images or gradients is not
   contrast-checked.
+- The voice-control rat models how voice software matches words to accessible names (Dragon, Voice
+  Control, Voice Access); it does not reproduce each product's command grammar, and the mouse grid is a
+  fixed cost, not a simulation.
 - An AI run is not deterministic: run important flows more than once and read the consistency section.
 - Antivirus web protection (Kaspersky, for example) can inject its own script into the pages the rats
   see. labrats blocks what that script sends out, but anything it adds to the page, the rats see too.

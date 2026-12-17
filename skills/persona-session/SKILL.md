@@ -27,6 +27,8 @@ records every step for the report. The report is only useful if you play the per
   `activate` it, but you cannot know whether it is a button, a link or something else.
 - Keyboard personas see `keyboard focus:`; if it is unclear where focus is, say so. They type where focus
   is: `type <text>`, or `type <ref> <text>` only for the field that already has focus.
+- Voice-control personas use the same commands: `click <ref>` is saying the words on it. If nothing
+  answers to them, labrats says so and the mouse grid costs you patience: be tired of it.
 - Refs are only valid from your latest look and change between looks. `e12` comes from the accessibility
   tree; `c3` is an element that only reacts to clicks (labrats found a click handler or pointer cursor).
 

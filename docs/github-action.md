@@ -15,7 +15,11 @@ On your own machine you can sign in with `ant auth login` instead of setting a k
 - **What Claude sees:** the same text the rats see, plus the screenshot of each look for sighted rats
   (`--no-images` sends text only; cheaper, but colour and layout problems go unnoticed).
 - **Cost:** the conversation is cached as it grows, and token use is printed at the end and written to
-  `.labrats/runs/<run>/auto.json` and to each session's `usage.json`.
+  `.labrats/runs/<run>/auto.json` and to each session's `usage.json`. In a small experiment on the demo
+  shop (`scripts/cost-experiment.ts`, 9 rats per setting), `--effort low` used about 40% fewer tokens per
+  rat (58k instead of 97k) and found every high-severity issue, but its rats struggled and gave up less
+  often, and that is part of what a run is for. With both `--effort low` and `--no-images`, 8 of 9 rats
+  made it against 5 of 9: the defaults stay as they are.
 - **Exit code:** with `--fail-under <percent>`, `auto` exits 1 when fewer rats succeed.
 - **Compare:** `labrats compare <before> <after> --fail-on-regression` exits 1 when clearly fewer rats
   make it (Fisher's exact test, p < 0.05) or when labrats measured a new high-severity barrier. Either side
@@ -44,7 +48,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: npm ci && npm run build
       - run: npm start & npx wait-on http://localhost:3000
-      - uses: Taiizor/labrats@v0.1.1
+      - uses: Taiizor/labrats@v0
         with:
           url: http://localhost:3000
           task: Buy the blue teapot
@@ -70,7 +74,9 @@ Inputs: `url`, `task`, `anthropic-api-key` (required); `personas`, `model`, `eff
 action was released with; or an npm version; or the path to a tarball from `npm pack`), `github-token`. Outputs: `success-rate`, `report-dir`, `regressed`.
 
 Use a release tag such as `@v0.1.1`, `@v0` for the latest 0.x release, or pin the action to a release's
-commit SHA.
+commit SHA. `repeat`, `baseline` and `fail-on-regression` are not in a release yet (see "Unreleased" in
+the [changelog](../CHANGELOG.md)): 0.1.1 ignores them with a warning. Until the next release, try them with
+`@main`.
 
 The action needs labrats on npm (see [RELEASING.md](../RELEASING.md)). AI rats vary from run to run: gate
 on a margin you have seen hold over several runs, not on a single result. `repeat: 3` makes each run a
