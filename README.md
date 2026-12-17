@@ -198,10 +198,11 @@ fails the pull request when it makes things clearly worse than `main`:
 
 `.labrats/runs/<run>/report/`
 
-- **`index.html`**: funnel, the issues ranked by impact with marked screenshots, **where rats struggled**
-  (pages where they scrolled a lot, hit things that did not work, sounded puzzled or made it unsure, also
-  when they made it), a wall of quotes, and every rat's step-by-step replay. `--single-file` also writes
-  one HTML file with every image inside, to send.
+- **`index.html`**: who made it at a glance, then every issue, worst first, with a marked screenshot that
+  enlarges on click and a filter by severity; **where rats struggled** (pages where they scrolled a lot,
+  hit things that did not work, sounded puzzled or made it unsure, also when they made it); a wall of
+  quotes; and every rat's replay and step-by-step trail. Light and dark. `--single-file` also writes one
+  HTML file with every image inside (each stored once), to send.
 - **`replays/*.gif`**: captioned replays (what the rat saw, or for the screen-reader rat what it heard;
   where it aimed; what it thought) and `all-rats.gif`, everyone side by side with a live scoreboard.
 - **`report.md`**: the summary, ready for a PR comment.

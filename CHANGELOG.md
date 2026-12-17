@@ -33,6 +33,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The HTML report, redesigned after a run on a real shop: a summary up top (who made it, the task, issues
+  by severity) with the replay beside it rather than above everything; every issue, not only the first 20,
+  in a list you open one by one and filter by severity; screenshots kept to a set height and enlarged on
+  click, so a phone screenshot no longer makes each issue a screen tall; tables that turn into cards on a
+  phone; each rat full width with its steps as a timeline; a section menu that stays on screen; dark mode
+  throughout. `--single-file` stores an image used more than once only once.
 - Skills, from a test on a live shop in another language: `user-test` takes a first look in a throwaway
   run, says where a task ends when the real end (payment, sign-up) is off limits, adapts the rats to an
   app in another language, and sets apart what the test itself caused (blocked requests, bot checks).
