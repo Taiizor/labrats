@@ -51,6 +51,7 @@ bun test                         # unit + end-to-end against the demo shop in re
 bun run build && node scripts/smoke.mjs   # the built CLI on plain Node, as npx users run it
 bun scripts/browser-mcp-e2e.ts <browser-mcp checkout>   # only when touching the browser-mcp driver
 bun scripts/benchmark-bad.ts     # when changing a check: what it catches on W3C's BAD demo, and false alarms
+bun scripts/runners.ts "pnpm --package=$PWD/labrats-x.y.z.tgz dlx labrats"   # a session through a package runner
 ```
 
 CI runs the same on Linux, macOS and Windows, a Node 20 smoke test, and the browser-mcp test against the

@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { SKILLS_DIR } from "./paths.ts";
@@ -35,15 +35,26 @@ export function skillsTargets(target: string, global: boolean): string[] {
   return [isAbsolute(target) ? target : resolve(target)];
 }
 
+/**
+ * Copy a folder with the plain fs calls. Yarn's Plug'n'Play serves packages from zip archives and patches
+ * these calls to read them, but not `cpSync`, which then cannot find the skills.
+ */
+function copyDir(from: string, to: string): void {
+  mkdirSync(to, { recursive: true });
+  for (const name of readdirSync(from)) {
+    const src = join(from, name);
+    const dest = join(to, name);
+    if (statSync(src).isDirectory()) copyDir(src, dest);
+    else writeFileSync(dest, readFileSync(src));
+  }
+}
+
 export function installSkills(target: string, global: boolean): string[] {
   if (!existsSync(SKILLS_DIR)) throw new UserError(`Skills folder not found at ${SKILLS_DIR}.`);
   const dests = skillsTargets(target, global);
   for (const dest of dests) {
     try {
-      mkdirSync(dest, { recursive: true });
-      for (const name of readdirSync(SKILLS_DIR)) {
-        cpSync(join(SKILLS_DIR, name), join(dest, name), { recursive: true });
-      }
+      copyDir(SKILLS_DIR, dest);
     } catch (err) {
       throw new UserError(`Could not install the skills into ${dest}: ${(err as Error).message}`);
     }

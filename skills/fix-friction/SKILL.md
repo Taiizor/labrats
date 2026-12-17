@@ -7,12 +7,14 @@ description: Turn a labrats report into fixes — read findings.json, find the c
 
 ## 1. Read the findings
 
-The latest run is `npx labrats run current`. Read `.labrats/runs/<run>/report/findings.json`:
+Commands use `npx labrats`; `pnpm dlx`, `yarn dlx`, `bunx` or `deno run -A npm:labrats` work the same. The latest run is `npx labrats run current`. Read `.labrats/runs/<run>/report/findings.json`:
 
 - `issues[]` is sorted by impact. Each has `kind`, `severity`, `title`, `detail`, `targets` (visible
   names of the elements), `urls`, `rats` and a generic `suggestion`.
 - `rats[]` has each rat's `outcome`, `reason`, `persona` and `seed`.
 - `quotes[]` is what the rats said; use it to understand intent, not as a spec.
+- Leave out what the test caused, not the app: trouble right after a request labrats blocked
+  (`[labrats] blocked:` in the session's `trace.jsonl`) and `page-error`s from bot checks.
 
 ## 2. Find the cause
 

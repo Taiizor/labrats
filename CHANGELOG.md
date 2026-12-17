@@ -33,12 +33,20 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Skills, from a test on a live shop in another language: `user-test` takes a first look in a throwaway
+  run, says where a task ends when the real end (payment, sign-up) is off limits, adapts the rats to an
+  app in another language, and sets apart what the test itself caused (blocked requests, bot checks).
+  Rats never create accounts, type passwords or pay, and do not see the app other than through labrats.
+  Commands name the runner of each package manager (`pnpm dlx`, `yarn dlx`, `bunx`, `deno run -A`), all
+  of which `scripts/runners.ts` ran a session with.
 - `goto` only reaches addresses the rat has met (where it started, pages it was on, links it perceived),
   unless the persona types URLs (`types_urls: true`, only `power-user` among the built-in rats). "Do not
   guess URLs" used to be a rule in the prompt only.
 
 ### Fixed
 
+- `skills install` and `init` failed under Yarn's Plug'n'Play (`yarn dlx labrats`): `cpSync` cannot read
+  the package's zip archive. They copy with plain reads and writes now.
 - `skills install --target` with an unknown name (a typo such as `claud` for `claude`) installed the skills into a
   new folder of that name; it now says the name is unknown. A folder is written as a path (`./my-skills`).
 - `auto`: when antivirus web protection or a company proxy inspects HTTPS (`SELF_SIGNED_CERT_IN_CHAIN`),

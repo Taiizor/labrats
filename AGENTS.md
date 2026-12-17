@@ -30,7 +30,8 @@ bun scripts/cost-experiment.ts    # cheaper `auto` settings vs the default (real
 - `src/auth.ts` (storage-state login capture), `src/doctor.ts` (environment checks), `src/skills.ts`
   (skill install targets per agent).
 - `scripts/` — `smoke.mjs` (built CLI on Node), `browser-mcp-e2e.ts`, `benchmark-bad.ts` (checks vs W3C's BAD),
-  `cost-experiment.ts` (cheaper `auto` settings vs the default), `release-notes.ts`.
+  `cost-experiment.ts` (cheaper `auto` settings vs the default), `runners.ts` (a session through npx, pnpm,
+  Yarn, Bun or Deno), `release-notes.ts`.
 - `personas/*.yaml` — built-in rats. `skills/*/SKILL.md` — agent skills. `examples/demo-shop/` — traps.
 
 ## Rules

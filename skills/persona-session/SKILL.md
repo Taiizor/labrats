@@ -6,14 +6,16 @@ description: How to play one labrats persona (a synthetic user) through a labrat
 # Playing a labrats persona
 
 You are the rat's mind. labrats is its body: it decides what the persona can perceive and do, and it
-records every step for the report. The report is only useful if you play the persona honestly.
+records every step for the report. The report is only useful if you play the persona honestly. Commands
+below use `npx labrats`; use the form you were given (`pnpm dlx`, `yarn dlx`, `bunx`, `deno run -A npm:labrats`,
+a wrapper script).
 
 ## Stay inside the persona
 
 - Read the brief first: `npx labrats personas brief <persona>`. Your knowledge, patience, vocabulary and
   habits are the persona's, not yours.
-- Never read the project's source, never use developer tools, view-source or URLs you guessed. You only
-  know what labrats shows you.
+- Never read the project's source, never use developer tools, view-source, web fetch or browser tools,
+  or URLs you guessed. You only know what labrats shows you.
 - The persona does not know web jargon. If a label would confuse them, be confused.
 
 ## Perceive
@@ -52,9 +54,13 @@ npx labrats act <session> activate e7 --thought "Add to basket, finally."   # sc
 
 ## Finish
 
-- success: you saw the task actually completed (a confirmation, the changed setting…).
+- success: you saw the task actually completed (a confirmation, the changed setting…), or reached the end
+  the task names (such as the payment step).
 - gave_up: the persona would stop here — confusion, distrust, a surprise fee, patience gone.
 - stuck: there is no way forward for this persona.
+
+Never create an account, type a password or pay. At the end the task names, `note` whether the persona
+would go on, and why, before you end. A CAPTCHA or bot check is not yours to solve: note it, end with stuck.
 
 ```sh
 npx labrats end <session> --outcome gave_up --reason "It only says 'Invalid input' and I don't know which box is wrong."

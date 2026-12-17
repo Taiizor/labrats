@@ -422,13 +422,20 @@ describe("downloads", () => {
     try {
       const run = createRun({ url: `http://127.0.0.1:${port}/`, task: "Download the logo", name: "e2e-download", state });
       const { session, text } = await Session.start(driver, { run, persona: getPersona("power-user"), state });
-      const t = await session.act("click", [refOf(text, /link "Logo SVG"/)], "The logo.");
+      // A virus scanner can hold even a tiny download for a while (Windows, first run): the rat is told it is
+      // still downloading, then about the finished file on a later action.
+      const finished = async (first: string, name: string) => {
+        let t = first;
+        for (let i = 0; i < 8 && t.includes(`still downloading "${name}"`); i++) t = await session.act("wait", ["2000"], "Waiting for it.");
+        return t;
+      };
+      const t = await finished(await session.act("click", [refOf(text, /link "Logo SVG"/)], "The logo."), "logo-dark.svg");
       expect(t).toContain('Your browser downloaded "logo-dark.svg" (saved as ');
       // The file is completely on disk by the time the rat hears about it: it can open it right away.
       const saved = t.match(/saved as (.+?logo-dark\.svg);/)?.[1] ?? "";
       expect(readFileSync(saved, "utf8")).toContain("<svg");
       // The same file again does not replace the first one: it is numbered, as a browser does.
-      const again = await session.act("click", [refOf(t, /link "Logo SVG"/)], "Once more, to be sure.");
+      const again = await finished(await session.act("click", [refOf(t, /link "Logo SVG"/)], "Once more, to be sure."), "logo-dark.svg");
       const second = again.match(/saved as (.+?logo-dark \(1\)\.svg);/)?.[1] ?? "";
       expect(second).not.toBe("");
       expect(readFileSync(second, "utf8")).toContain("<svg");

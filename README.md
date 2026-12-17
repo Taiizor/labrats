@@ -163,6 +163,9 @@ npx labrats skills install           # .claude/skills (Claude Code) and .agents/
 npx labrats doctor                   # checks Node, the browser, ffmpeg and the skills
 ```
 
+Other package managers work the same: `pnpm dlx labrats`, `yarn dlx labrats` (Yarn 2+), `bunx labrats` or
+`deno run -A npm:labrats`.
+
 Then ask your agent:
 
 > User-test http://127.0.0.1:4173 with labrats. Task: buy the blue teapot.
@@ -300,6 +303,10 @@ listens on 127.0.0.1 only, requires a per-run token, and exits when idle.
 - **Bun without Node:** with only Bun on the `PATH` (Linux), `bunx labrats` ran a whole session: demo
   shop, background daemon, a keyboard rat and the report. The test suite itself runs on Bun in CI on
   Linux, macOS and Windows.
+- **Package runners:** `npx` (Node 22), `pnpm dlx` (pnpm 12), `yarn dlx` (Yarn 4, Plug'n'Play), `bunx` and
+  `deno run -A` (Deno 2.9) each ran a session, the daemon, the report, `skills install` and `init` on
+  Windows 11 (`scripts/runners.ts`). Yarn and Deno skip packages younger than their minimum age: on a
+  release day, or while a dependency's newest release is that young, they refuse labrats until it ages.
 - **Logins:** `auth save` was run in a virtual display (a visible Chromium) against a page that signs
   you in; a rat started with the saved file was signed in, one without it was not.
 - **browser-mcp driver:** tested in CI against the real browser-mcp server and extension (headless
