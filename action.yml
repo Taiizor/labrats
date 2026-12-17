@@ -1,4 +1,4 @@
-name: labrats
+name: labrats AI user testing
 description: Send AI lab rats (synthetic users with enforced limits) through your web app and post where they got stuck.
 author: Taiizor
 branding:
@@ -40,8 +40,8 @@ inputs:
     description: Post (or update) a comment with the summary on the pull request.
     default: "true"
   version:
-    description: labrats version from npm, or the path to a tarball made by `npm pack` (to try unreleased code).
-    default: latest
+    description: labrats version from npm (empty means the version this action was released with), or the path to a tarball made by `npm pack` (to try unreleased code).
+    default: ""
   github-token:
     description: Token used to comment on the pull request.
     default: ${{ github.token }}
@@ -66,6 +66,8 @@ runs:
       env:
         LABRATS_VERSION: ${{ inputs.version }}
       run: |
+        # The CLI matching this action's inputs, unless a version was asked for.
+        [ -n "$LABRATS_VERSION" ] || LABRATS_VERSION=$(node -p "require(process.argv[1]).version" "$GITHUB_ACTION_PATH/package.json")
         case "$LABRATS_VERSION" in
           *.tgz) npm install -g "$LABRATS_VERSION" ;;
           *) npm install -g "labrats@${LABRATS_VERSION}" ;;

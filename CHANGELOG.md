@@ -13,6 +13,9 @@ All notable changes to this project are documented here. The format follows
   Artemisia. Persona ids (`grandma`, `screen-reader`, …) are unchanged.
 - The fixed demo shop checks a flagged checkout field again as you type, so its error goes away as soon as
   it is right. A re-run showed a phone rat giving up because the card error stayed after he fixed it.
+- GitHub Action: with `version` left empty it installs the labrats version it was released with, so
+  `@v0.1.1` keeps running 0.1.1 (it used to install the latest). Its Marketplace name is
+  "labrats AI user testing".
 
 ### Added
 
@@ -26,6 +29,9 @@ All notable changes to this project are documented here. The format follows
   in the session folder so the rat can open it, and kept in the trace.
 - `scroll down|up <pixels>` for smaller scrolls. Rats are told when a page took a noticeable time to
   respond.
+- Releases get their title and notes from `CHANGELOG.md` when they are made with those fields empty
+  (GitHub's generated notes list only pull requests), and the `v0` tag follows the latest release.
+  `RELEASING.md` covers listing the Action on the GitHub Marketplace.
 - GitHub Action: `version` also takes the path to an `npm pack` tarball, and a self-test workflow runs
   the Action against the demo shop with the real Claude API when the Action or `labrats auto` changes.
 

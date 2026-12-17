@@ -47,10 +47,11 @@ replays) as the `labrats-report` artifact, writes the summary to the job summary
 request (updating its earlier comment), and fails the job under `fail-under`.
 
 Inputs: `url`, `task`, `anthropic-api-key` (required); `personas`, `model`, `effort`, `parallel`,
-`fail-under`, `storage-state`, `allow-submit`, `comment`, `version` (an npm version, or the path to a
-tarball from `npm pack`), `github-token`. Outputs: `success-rate`, `report-dir`.
+`fail-under`, `storage-state`, `allow-submit`, `comment`, `version` (empty: the labrats version the
+action was released with; or an npm version; or the path to a tarball from `npm pack`), `github-token`. Outputs: `success-rate`, `report-dir`.
 
-Use a release tag such as `@v0.1.0`, or pin the action to that release's commit SHA.
+Use a release tag such as `@v0.1.0`, or pin the action to that release's commit SHA. From v0.1.1 on,
+`@v0` follows the latest 0.x release.
 
 The action needs labrats on npm (see [RELEASING.md](../RELEASING.md)). AI rats vary from run to run: gate
 on a margin you have seen hold over several runs, not on a single result.

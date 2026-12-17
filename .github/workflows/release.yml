@@ -1,20 +1,26 @@
 name: Release
 
-# Publishes to npm when a version tag is pushed (git tag v0.1.0 && git push origin v0.1.0).
-# Needs a repository secret NPM_TOKEN (an npm automation token), or npm trusted publishing configured
-# for this repository. Provenance needs the repository to be public.
+# Runs when a version tag appears: pushed with git (git tag v0.1.1 && git push origin v0.1.1), or made by
+# publishing a release on GitHub with a new tag.
+# 1. Publishes to npm. Needs a repository secret NPM_TOKEN (an npm automation token), or npm trusted
+#    publishing configured for this repository. Provenance needs the repository to be public.
+# 2. Gives the GitHub release its title and notes from CHANGELOG.md when they were left empty (GitHub's
+#    generated notes only list pull requests), or creates the release for a tag pushed with git.
+# 3. Moves the major tag (v0, v1…) to this release, so `uses: Taiizor/labrats@v0` gets it.
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -25,7 +31,47 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Tag matches package.json
         run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - name: CHANGELOG.md has notes for this version
+        run: bun scripts/release-notes.ts notes "$GITHUB_REF_NAME" > /dev/null
       - run: bunx playwright-core install --with-deps chromium
       - run: npm publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Title and notes from CHANGELOG.md
+        run: |
+          previous=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' "$TAG^" 2>/dev/null || true)
+          bun scripts/release-notes.ts notes "$TAG" "$previous" > "$RUNNER_TEMP/notes.md"
+          title=$(bun scripts/release-notes.ts title "$TAG")
+          if gh release view "$TAG" --json name,body > "$RUNNER_TEMP/release.json" 2>/dev/null; then
+            args=()
+            name=$(jq -r '.name // ""' "$RUNNER_TEMP/release.json")
+            if [ -z "$name" ] || [ "$name" = "$TAG" ]; then args+=(--title "$title"); fi
+            if jq -r '.body // ""' "$RUNNER_TEMP/release.json" | bun scripts/release-notes.ts is-empty; then
+              args+=(--notes-file "$RUNNER_TEMP/notes.md")
+            fi
+            if [ ${#args[@]} -gt 0 ]; then gh release edit "$TAG" "${args[@]}"
+            else echo "The release already has a title and notes of its own; left as they are."; fi
+          else
+            gh release create "$TAG" --verify-tag --title "$title" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+      - name: Move the major tag
+        run: |
+          case "$TAG" in *-*) echo "Pre-release: the major tag stays where it is."; exit 0 ;; esac
+          major="${TAG%%.*}"
+          git tag -f "$major" "$TAG^{commit}"
+          git push -f origin "refs/tags/$major"
