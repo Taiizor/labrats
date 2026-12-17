@@ -29,7 +29,7 @@ body:
     attributes:
       label: Versions
       description: Output of `labrats --version` and `labrats doctor`, your OS, and the agent you use (Claude Code, Codex, ...).
-      placeholder: "labrats 0.1.0, Node 22.11, Chromium 158, macOS 15, Claude Code"
+      placeholder: "labrats 0.1.1, Node 22.11, Chromium 158, macOS 15, Claude Code"
     validations:
       required: true
   - type: textarea

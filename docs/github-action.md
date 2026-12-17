@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: npm ci && npm run build
       - run: npm start & npx wait-on http://localhost:3000
-      - uses: Taiizor/labrats@v0.1.0
+      - uses: Taiizor/labrats@v0.1.1
         with:
           url: http://localhost:3000
           task: Buy the blue teapot
@@ -50,8 +50,8 @@ Inputs: `url`, `task`, `anthropic-api-key` (required); `personas`, `model`, `eff
 `fail-under`, `storage-state`, `allow-submit`, `comment`, `version` (empty: the labrats version the
 action was released with; or an npm version; or the path to a tarball from `npm pack`), `github-token`. Outputs: `success-rate`, `report-dir`.
 
-Use a release tag such as `@v0.1.0`, or pin the action to that release's commit SHA. From v0.1.1 on,
-`@v0` follows the latest 0.x release.
+Use a release tag such as `@v0.1.1`, `@v0` for the latest 0.x release, or pin the action to a release's
+commit SHA.
 
 The action needs labrats on npm (see [RELEASING.md](../RELEASING.md)). AI rats vary from run to run: gate
 on a margin you have seen hold over several runs, not on a single result.

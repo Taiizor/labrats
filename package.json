@@ -1,6 +1,6 @@
 {
   "name": "labrats",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Synthetic users with real limits. AI lab rats use your web app in a real browser and show you where people get stuck.",
   "keywords": [
     "ai",

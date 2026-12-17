@@ -6,13 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-17
+
 ### Changed
 
 - The built-in rats are named after Renaissance artists, like four famous turtles: Leonardo, Raphael,
   Donatello, Michelangelo, Botticelli, Titian, Giotto, Caravaggio, Brunelleschi, Tintoretto, Sofonisba and
   Artemisia. Persona ids (`grandma`, `screen-reader`, …) are unchanged.
 - The fixed demo shop checks a flagged checkout field again as you type, so its error goes away as soon as
-  it is right. A re-run showed a phone rat giving up because the card error stayed after he fixed it.
+  it is right. A re-run showed the phone rat giving up because the card error stayed after the card was fixed.
 - GitHub Action: with `version` left empty it installs the labrats version it was released with, so
   `@v0.1.1` keeps running 0.1.1 (it used to install the latest). Its Marketplace name is
   "labrats AI user testing".
@@ -53,7 +55,8 @@ All notable changes to this project are documented here. The format follows
   protection, whose injected script posts to its own servers.
 - `doctor` says the runtime is Bun when labrats runs on it (`bunx labrats`), instead of the Node version
   Bun reports.
-- `docs/github-action.md` used `Taiizor/labrats@v0`, a tag that does not exist; it now uses `@v0.1.0`.
+- `docs/github-action.md` used `Taiizor/labrats@v0` before that tag existed. From this release on, `v0`
+  follows the latest release.
 - `auth save` writes the saved session (it holds cookies) readable by its owner only.
 - `report --open` on Windows no longer goes through `cmd`, which could read characters such as `&` in
   the report's path as commands.
@@ -85,5 +88,6 @@ First release.
 - A deliberately flawed demo shop, and `labrats demo --fixed`: the same shop with every trap fixed,
   for before/after runs (`examples/demo-shop-fixed/`).
 
-[Unreleased]: https://github.com/Taiizor/labrats/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Taiizor/labrats/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/Taiizor/labrats/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Taiizor/labrats/releases/tag/v0.1.0
