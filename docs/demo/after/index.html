@@ -1,680 +1,885 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>labrats · teapot-after-2</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>labrats · 4 of 5 rats made it · teapot-after</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNmQ1ZWYwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzJiMjQ2OCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSIxMTIiIGZpbGw9InVybCgjYmcpIi8+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjU2IDI1Nikgc2NhbGUoMS4wNikgdHJhbnNsYXRlKC0yNzQgLTI0MCkiPgogICAgPCEtLSB0YWlsOiBmcm9tIHRoZSBydW1wIHVwIGludG8gdGhlIGN1cnNvcidzIHN0ZW0gLS0+CiAgICA8cGF0aCBkPSJNMTUyIDM1MCBDIDk4IDM0MiwgODAgMjg0LCAxMTIgMjQwIEMgMTMwIDIxNiwgMTQyIDIwMiwgMTQyIDE4NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjZhOGJiIiBzdHJva2Utd2lkdGg9IjE1IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICAgIDwhLS0gY3Vyc29yICh0aXAgdXAtbGVmdCkgLS0+CiAgICA8cGF0aCBkPSJNOTYgODAgTCA5NiAxNzIgTCAxMTggMTUyIEwgMTM0IDE4NiBMIDE1MiAxNzggTCAxMzYgMTQ1IEwgMTY2IDE0NSBaIiBmaWxsPSIjZmJmOGYzIiBzdHJva2U9IiMyYjI0NjgiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogICAgPCEtLSBlYXIgKGJlaGluZCB0aGUgaGVhZCkgLS0+CiAgICA8Y2lyY2xlIGN4PSIzMzQiIGN5PSIyNTAiIHI9IjMzIiBmaWxsPSIjZmJmOGYzIi8+CiAgICA8Y2lyY2xlIGN4PSIzMzQiIGN5PSIyNTAiIHI9IjIwIiBmaWxsPSIjZjZhOGJiIi8+CiAgICA8IS0tIGJvZHkgYW5kIGhlYWQsIG9uZSBzaGFwZSAtLT4KICAgIDxwYXRoIGQ9Ik0xNDYgMzY0IEMgMTE2IDMxMCwgMTYwIDI1MCwgMjQwIDI0NyBDIDI5MiAyNDUsIDMyNiAyNTQsIDM1MiAyNjggQyAzODAgMjgzLCA0MDIgMjk2LCA0MTYgMzA4IEMgNDI4IDMxOCwgNDI0IDMzMywgNDEwIDMzNiBDIDM5NCAzMzksIDM4MCAzNDQsIDM2MiAzNTIgQyAzNDIgMzcwLCAzMjAgMzg0LCAyOTAgMzg4IEwgMTgyIDM5MCBDIDE2NiAzOTAsIDE1MiAzNzgsIDE0NiAzNjQgWiIgZmlsbD0iI2ZiZjhmMyIvPgogICAgPCEtLSBleWUsIG5vc2UgLS0+CiAgICA8Y2lyY2xlIGN4PSIzNzQiIGN5PSIyOTIiIHI9IjEwIiBmaWxsPSIjZTExZDQ4Ii8+CiAgICA8Y2lyY2xlIGN4PSI0MTkiIGN5PSIzMjAiIHI9IjkiIGZpbGw9IiNmNmE4YmIiLz4KICAgIDwhLS0gd2hpc2tlcnMgLS0+CiAgICA8ZyBzdHJva2U9IiNmYmY4ZjMiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIuOCI+CiAgICAgIDxwYXRoIGQ9Ik00MDAgMzI2IEwgNDUyIDMwNiIvPjxwYXRoIGQ9Ik00MDAgMzMyIEwgNDU2IDMzOCIvPgogICAgPC9nPgogICAgPCEtLSBmZWV0IC0tPgogICAgPGVsbGlwc2UgY3g9IjIwMCIgY3k9IjM5MiIgcng9IjI4IiByeT0iMTIiIGZpbGw9IiNmNmE4YmIiLz4KICAgIDxlbGxpcHNlIGN4PSIzMzgiIGN5PSIzODAiIHJ4PSIyMiIgcnk9IjExIiBmaWxsPSIjZjZhOGJiIi8+CiAgPC9nPgo8L3N2Zz4=">
 <style>
-:root{--bg:#f6f5f1;--card:#fff;--ink:#1c1c1a;--muted:#6b6a64;--line:#e6e3da;--ok:#1f8a4c;--bad:#c2410c;--high:#dc2626;--medium:#ea580c;--low:#ca8a04;--accent:#5b4bdb}
-@media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1e1e1c;--ink:#f0efe9;--muted:#a3a29b;--line:#33322e}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-.wrap{max-width:1120px;margin:0 auto;padding:32px 20px 64px}
-header h1{font-size:30px;margin:0 0 4px;letter-spacing:-.02em}header p{margin:0;color:var(--muted)}
-.score{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0}
-.score div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}.score b{display:block;font-size:34px;line-height:1.1}
-.score .s-ok b{color:var(--ok)}.score .s-bad b{color:var(--bad)}
-h2{font-size:20px;margin:36px 0 12px}
-.funnel{margin:10px 0}.funnel-label{margin-bottom:6px}.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line)}
-.seg.success{background:var(--ok)}.seg.gave_up{background:var(--bad)}.seg.stuck{background:#9333ea}.seg.other{background:#9ca3af}
-.grid-gif{width:100%;border-radius:14px;border:1px solid var(--line);display:block}
-.issue{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--low);border-radius:12px;padding:16px;margin:12px 0}
-.issue.sev-high{border-left-color:var(--high)}.issue.sev-medium{border-left-color:var(--medium)}
-.issue-head{display:flex;gap:10px;align-items:center}.issue-head h3{margin:0;font-size:17px}.iid{color:var(--muted);font:12px ui-monospace,monospace}
-.issue-body{display:grid;grid-template-columns:1fr 340px;gap:16px;margin-top:8px}@media(max-width:800px){.issue-body{grid-template-columns:1fr}}
-.pill{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#fff;border-radius:999px;padding:2px 8px}.pill.high{background:var(--high)}.pill.medium{background:var(--medium)}.pill.low{background:var(--low)}
-.rats-line{font-size:20px;margin:0}.muted{color:var(--muted);font-size:13px}.also{margin:4px 0;color:var(--muted)}.fix{background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:8px;padding:8px 10px}
-.shot{position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--line);align-self:start}.shot img{display:block;width:100%}
-.mark{position:absolute;border:3px solid var(--bad);border-radius:6px;box-shadow:0 0 0 4px color-mix(in srgb,var(--bad) 25%,transparent)}.mark.ok{border-color:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 25%,transparent)}
-.quotes{columns:3 260px;column-gap:14px}.quote{break-inside:avoid;margin:0 0 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
-.quote blockquote{margin:0;font-size:16px}.quote.bad blockquote::before{content:"“";color:var(--bad);font-size:28px;line-height:0;vertical-align:-10px;margin-right:2px}.quote figcaption{color:var(--muted);font-size:13px;margin-top:6px}
-.rats{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
-.rat{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}.rat-body{padding:14px}.rat h3{margin:0 0 6px}
-.cover{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;object-position:top;background:#111;color:#ddd}.cover.noshot{display:flex;align-items:center;justify-content:center;font-size:18px}
-.badge{display:inline-block;font-weight:600}.out-success .badge{color:var(--ok)}.out-gave_up .badge,.out-stuck .badge,.out-error .badge{color:var(--bad)}
-blockquote{margin:8px 0;padding-left:10px;border-left:3px solid var(--line)}
-table.struggle{width:100%;border-collapse:collapse;margin:8px 0 12px;font-size:14px}table.struggle th,table.struggle td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}table.struggle th{color:var(--muted);font-weight:600}
-.steps{list-style:none;padding:0;margin:10px 0 0}.step{display:grid;grid-template-columns:120px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
-.step .shot{width:120px}.noshot{width:120px;height:80px;background:#222;color:#bbb;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px}
-.step-n{font-size:13px}.res{font-size:11px;border-radius:6px;padding:1px 6px;margin-left:4px}.res.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}.res.bad{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
-.msg{font-size:13px;color:var(--bad)}summary{cursor:pointer;color:var(--accent);margin-top:8px}
-footer{margin-top:48px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
-code{font:12px ui-monospace,monospace;background:color-mix(in srgb,var(--ink) 7%,transparent);padding:1px 4px;border-radius:4px}
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f5f1,#131312);--card:light-dark(#fff,#1d1d1b);--sunk:light-dark(#eeece5,#272724);--ink:light-dark(#1c1c1a,#f0efe9);
+--muted:light-dark(#5e5d57,#a8a79f);--line:light-dark(#e3e0d7,#35342f);--accent:light-dark(#4f3fd0,#aaa0f8);
+--ok:light-dark(#15803d,#4ade80);--bad:light-dark(#c2410c,#fb923c);--stuck:light-dark(#7e22ce,#c084fc);--other:light-dark(#57534e,#a8a29e);
+--high:light-dark(#b91c1c,#f87171);--medium:light-dark(#b45309,#fbbf24);--low:light-dark(#a16207,#facc15)}
+*{box-sizing:border-box}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--accent)}
+code{font:12.5px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--sunk);padding:1px 5px;border-radius:5px}
+q{quotes:"“" "”"}
+.wrap{max-width:1160px;margin:0 auto;padding:0 20px}
+.muted{color:var(--muted)}.small{font-size:13px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.face{font-size:16px;line-height:1}.face.big{font-size:28px}
+.top{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:16px;height:56px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;color:var(--ink);text-decoration:none;flex:none}
+.top nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-left:auto}
+.top nav a{color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:8px;white-space:nowrap;font-size:14px}
+.top nav a:hover{background:var(--sunk);color:var(--ink)}
+.top nav b{color:var(--ink);font-weight:600;margin-left:3px;font-variant-numeric:tabular-nums}
+@media (max-width:640px){.brand span{display:none}}
+main>section{margin-top:52px}
+.sec-head{margin-bottom:14px}.sec-head h2{font-size:23px;letter-spacing:-.01em;margin:0}.sec-head p{margin:4px 0 0;color:var(--muted);font-size:14px;max-width:75ch}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:32px;align-items:start}
+main>.hero{margin-top:32px}
+.hero.solo{grid-template-columns:minmax(0,1fr)}
+@media (max-width:920px){.hero{grid-template-columns:minmax(0,1fr)}}
+.eyebrow{margin:0;color:var(--muted);font-size:13.5px}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.06;letter-spacing:-.025em;margin:8px 0 6px}
+.target{margin:0;color:var(--muted);overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:22px 0 0}
+@media (max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat dt{font-size:13px;color:var(--muted)}
+.stat dd{margin:2px 0 0;font-size:30px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat dd small{font-size:16px;color:var(--muted);font-weight:600}
+.stat.st-ok dd{color:var(--ok)}.stat.st-bad dd{color:var(--bad)}.stat.st-stuck dd{color:var(--stuck)}.stat dd.zero{color:var(--muted)}
+.stat dd.sub{margin-top:4px;font-size:12px;font-weight:400;line-height:1.4;color:var(--muted)}
+.task{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:10px}
+.label{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.task>p{margin:2px 0 12px;font-size:15.5px}
+.bar{display:flex;gap:3px;height:10px}.seg{border-radius:3px;min-width:6px}
+.g-success{background:var(--ok)}.g-gave_up{background:var(--bad)}.g-stuck{background:var(--stuck)}.g-other{background:var(--other)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 0;font-size:13px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+.replay{margin:0}.replay figcaption{font-size:12.5px;color:var(--muted);margin-top:6px}
+.roster{list-style:none;padding:0;margin:20px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.roster a{display:flex;align-items:center;gap:8px;padding:5px 7px 5px 10px;background:var(--card);border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-size:14px}
+.roster a:hover{border-color:var(--muted)}
+.consistency{margin-top:18px}.consistency h3{font-size:15px;margin:0}.consistency ul{margin:6px 0 0;padding-left:20px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:2px 9px 2px 8px;border-radius:999px;background:color-mix(in srgb,var(--c) 13%,transparent);color:var(--c);white-space:nowrap}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.o-success{--c:var(--ok)}.o-gave_up{--c:var(--bad)}.o-stuck{--c:var(--stuck)}.o-error,.o-abandoned,.o-in_progress{--c:var(--other)}.badge.warn{--c:var(--medium)}
+.s-high{--s:var(--high)}.s-medium{--s:var(--medium)}.s-low{--s:var(--low)}
+.sev{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--s) 13%,transparent);color:var(--s)}
+.sev-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--s);margin-right:5px}
+.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.filter{display:flex;flex-wrap:wrap;gap:6px;border:0;margin:0;padding:0;min-width:0}
+.filter label{position:relative;display:inline-flex;align-items:center;gap:4px;padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer;font-size:13.5px;user-select:none}
+.filter label b{font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;margin-left:2px}
+.filter input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.filter label:has(input:checked){background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.filter label:has(input:checked) b{color:inherit}
+.filter label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.issues:has(#f-high:checked) .issue:not(.s-high),.issues:has(#f-medium:checked) .issue:not(.s-medium),.issues:has(#f-low:checked) .issue:not(.s-low){display:none}
+.expand{font:inherit;font-size:13.5px;padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+.expand[aria-expanded="true"] .when-closed,.expand[aria-expanded="false"] .when-open{display:none}
+.issue{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--s);border-radius:12px;margin:8px 0}
+.issue>summary,.steps-box>summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:12px 16px;cursor:pointer;list-style:none}
+.issue>summary::-webkit-details-marker,.steps-box>summary::-webkit-details-marker{display:none}
+.issue>summary::before,.steps-box>summary::before{content:"";flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;rotate:-45deg;margin:0 3px 0 1px;opacity:.6}
+.issue[open]>summary::before,.steps-box[open]>summary::before{rotate:45deg}
+.issue>summary:hover .ititle{text-decoration:underline;text-underline-offset:3px}
+.iid{font:12px ui-monospace,monospace;color:var(--muted)}
+.ititle{font-weight:600;font-size:15.5px;flex:1 1 260px;min-width:0}
+.imeta{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}
+.faces{letter-spacing:1px;font-size:15px}
+.issue-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px;padding:2px 16px 16px 38px}
+.issue-text>p{margin:0 0 10px}
+.voices{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:6px}
+.voices li{display:flex;gap:8px;align-items:baseline;font-size:14px;color:var(--muted)}.voices q{font-style:italic}
+.fix{background:color-mix(in srgb,var(--accent) 7%,var(--card));border:1px solid color-mix(in srgb,var(--accent) 20%,transparent);border-radius:10px;padding:10px 12px;margin:0 0 10px}
+.fix b{display:block;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin-bottom:2px}
+.where{margin:0;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.where code{max-width:36ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ex{margin:0}.ex figcaption{font-size:12.5px;color:var(--muted);margin-top:6px;max-width:340px}
+.ex .shot{width:min(340px,calc(320px * var(--w) / var(--h)))}
+@media (max-width:760px){.issue-body{grid-template-columns:minmax(0,1fr);padding-left:16px}.ex .shot{width:min(100%,calc(420px * var(--w) / var(--h)))}}
+button.zoom{display:block;padding:0;margin:0;font:inherit;color:inherit;background:#111;border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:zoom-in}
+button.zoom:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.shot{position:relative;aspect-ratio:var(--w)/var(--h)}
+.shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.mark{position:absolute;border:3px solid #ef4444;border-radius:6px;box-shadow:0 0 0 3px rgb(239 68 68 / .3);pointer-events:none}
+.mark.ok{border-color:#22c55e;box-shadow:0 0 0 3px rgb(34 197 94 / .3)}
+.struggle{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}
+.struggle-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin-bottom:6px}
+.struggle-head code{font-size:13.5px;overflow-wrap:anywhere}
+.struggle .voices{margin:10px 0 0}
+.tbl{overflow-x:auto;container-type:inline-size}
+.tbl table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}
+.tbl th,.tbl td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl thead th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.tbl tbody tr:last-child>*{border-bottom:0}
+.tbl tbody th{font-weight:500}.tbl tbody th a{color:var(--ink);text-decoration:none}.tbl tbody th a:hover{text-decoration:underline}
+.tbl .num{text-align:right;font-variant-numeric:tabular-nums}.tbl td.hot{color:var(--bad);font-weight:700}
+col.c-rat{width:24%}col.c-out{width:13%}col.c-n{width:8%}col.c-n2{width:11%}
+@container (width < 640px){
+.tbl table,.tbl tbody,.tbl tr,.tbl th,.tbl td{display:block}.tbl thead{display:none}
+.tbl tr{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0}
+.tbl tbody th{border:0;padding:2px 0 6px;font-weight:600}
+.tbl td,.tbl td.num{border:0;padding:3px 0;display:flex;justify-content:space-between;gap:16px;text-align:right}
+.tbl td::before{content:attr(data-label);color:var(--muted);text-align:left;font-weight:400}}
+.quotes{columns:3 280px;column-gap:14px}
+.quote{break-inside:avoid;margin:0 0 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.quote.bad{border-left:3px solid var(--bad)}
+.quote blockquote{margin:0;font-size:15px}
+.quote figcaption{margin-top:8px;font-size:13px}.quote figcaption a{color:var(--muted);text-decoration:none}.quote figcaption a:hover{text-decoration:underline}
+.rat{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:14px;margin:16px 0;overflow:hidden}
+.rat-head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;padding:16px}
+.cover{width:300px}.replay .cover{width:100%}.cover.gif img{display:block;width:100%;height:auto}
+.cover .shot{width:min(100%,calc(300px * var(--w) / var(--h)))}
+.cover.blind{display:flex;align-items:center;justify-content:center;aspect-ratio:4/3;background:#1c1c1a;color:#d6d3d1;border-radius:10px;font-size:14px;text-align:center;padding:16px}
+@media (max-width:760px){.rat-head{grid-template-columns:minmax(0,1fr)}.cover{width:100%}}
+.rat-title{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.rat-title h3{margin:0;font-size:20px;letter-spacing:-.01em}
+.facts{list-style:none;display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:12px 0}
+.facts li{font-size:13px;background:var(--sunk);border-radius:6px;padding:2px 8px}
+.last{margin:0 0 10px;font-size:15.5px;border-left:3px solid var(--c);padding:2px 0 2px 12px}
+.steps-box>summary{border-top:1px solid var(--line);font-weight:600;color:var(--accent)}
+.steps{list-style:none;margin:0;padding:0 16px 6px}
+.step{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;padding:14px 0;border-top:1px solid var(--line)}
+.steps.noshots .step,.step.noshot{grid-template-columns:minmax(0,1fr)}
+.step .shot{width:min(180px,calc(220px * var(--w) / var(--h)))}
+.step-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0;font-size:14px}
+.step-n{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--sunk);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.target{color:var(--muted)}
+.res{font-size:12px;font-weight:600;border-radius:6px;padding:1px 7px;background:color-mix(in srgb,var(--c) 13%,transparent);color:var(--c)}
+.res.ok{--c:var(--ok)}.res.bad{--c:var(--bad)}
+.step blockquote{margin:8px 0 0;padding-left:12px;border-left:3px solid var(--line);font-size:14.5px}
+.msg{margin:6px 0 0;font-size:13px;color:var(--muted)}.step.bad .msg{color:var(--bad)}
+@media (max-width:560px){.step{grid-template-columns:minmax(0,1fr)}.step .shot{width:min(100%,calc(300px * var(--w) / var(--h)))}}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:18px;color:var(--muted)}
+.foot{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:18px;margin-top:56px;margin-bottom:40px}
+.viewer{padding:0;border:0;border-radius:12px;background:#111;color:#eee;max-width:96vw;max-height:94vh;overflow:auto}
+.viewer:modal{overscroll-behavior:contain}
+.viewer::backdrop{background:rgb(0 0 0 / .78);overflow:hidden;overscroll-behavior:contain}
+.viewer .shot{width:min(94vw,calc(84vh * var(--w) / var(--h)))}
+.viewer .gif img{display:block;max-width:94vw;max-height:84vh;width:auto;height:auto}
+.viewer .cap{margin:0;padding:8px 52px 10px 14px;font-size:14px;color:#d6d3d1}
+.viewer form{position:absolute;top:8px;right:8px;z-index:1;margin:0}
+.viewer .close{width:36px;height:36px;border-radius:50%;border:0;background:rgb(0 0 0 / .65);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.viewer .close:focus-visible{outline:3px solid #aaa0f8;outline-offset:2px}
+@media print{:root{color-scheme:light}.top,.tools,.viewer{display:none!important}body{background:#fff}.issue,.struggle,.quote,.step,.stat{break-inside:avoid}}
 </style></head>
-<body><div class="wrap">
-<header><h1>🐀 5 rats · 4 made it · 1 gave up</h1><p>http://127.0.0.1:4174 · run <code>teapot-after-2</code> · 17/12/2026, 00:02:56</p></header>
-<section class="score">
-  <div><b>5</b>rats sent in</div>
-  <div class="s-ok"><b>4</b>made it</div>
-  <div class="s-bad"><b>1</b>gave up or got stuck</div>
-  <div><b>2</b>issues found</div>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="https://github.com/Taiizor/labrats"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNmQ1ZWYwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzJiMjQ2OCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSIxMTIiIGZpbGw9InVybCgjYmcpIi8+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjU2IDI1Nikgc2NhbGUoMS4wNikgdHJhbnNsYXRlKC0yNzQgLTI0MCkiPgogICAgPCEtLSB0YWlsOiBmcm9tIHRoZSBydW1wIHVwIGludG8gdGhlIGN1cnNvcidzIHN0ZW0gLS0+CiAgICA8cGF0aCBkPSJNMTUyIDM1MCBDIDk4IDM0MiwgODAgMjg0LCAxMTIgMjQwIEMgMTMwIDIxNiwgMTQyIDIwMiwgMTQyIDE4NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjZhOGJiIiBzdHJva2Utd2lkdGg9IjE1IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICAgIDwhLS0gY3Vyc29yICh0aXAgdXAtbGVmdCkgLS0+CiAgICA8cGF0aCBkPSJNOTYgODAgTCA5NiAxNzIgTCAxMTggMTUyIEwgMTM0IDE4NiBMIDE1MiAxNzggTCAxMzYgMTQ1IEwgMTY2IDE0NSBaIiBmaWxsPSIjZmJmOGYzIiBzdHJva2U9IiMyYjI0NjgiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogICAgPCEtLSBlYXIgKGJlaGluZCB0aGUgaGVhZCkgLS0+CiAgICA8Y2lyY2xlIGN4PSIzMzQiIGN5PSIyNTAiIHI9IjMzIiBmaWxsPSIjZmJmOGYzIi8+CiAgICA8Y2lyY2xlIGN4PSIzMzQiIGN5PSIyNTAiIHI9IjIwIiBmaWxsPSIjZjZhOGJiIi8+CiAgICA8IS0tIGJvZHkgYW5kIGhlYWQsIG9uZSBzaGFwZSAtLT4KICAgIDxwYXRoIGQ9Ik0xNDYgMzY0IEMgMTE2IDMxMCwgMTYwIDI1MCwgMjQwIDI0NyBDIDI5MiAyNDUsIDMyNiAyNTQsIDM1MiAyNjggQyAzODAgMjgzLCA0MDIgMjk2LCA0MTYgMzA4IEMgNDI4IDMxOCwgNDI0IDMzMywgNDEwIDMzNiBDIDM5NCAzMzksIDM4MCAzNDQsIDM2MiAzNTIgQyAzNDIgMzcwLCAzMjAgMzg0LCAyOTAgMzg4IEwgMTgyIDM5MCBDIDE2NiAzOTAsIDE1MiAzNzgsIDE0NiAzNjQgWiIgZmlsbD0iI2ZiZjhmMyIvPgogICAgPCEtLSBleWUsIG5vc2UgLS0+CiAgICA8Y2lyY2xlIGN4PSIzNzQiIGN5PSIyOTIiIHI9IjEwIiBmaWxsPSIjZTExZDQ4Ii8+CiAgICA8Y2lyY2xlIGN4PSI0MTkiIGN5PSIzMjAiIHI9IjkiIGZpbGw9IiNmNmE4YmIiLz4KICAgIDwhLS0gd2hpc2tlcnMgLS0+CiAgICA8ZyBzdHJva2U9IiNmYmY4ZjMiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIuOCI+CiAgICAgIDxwYXRoIGQ9Ik00MDAgMzI2IEwgNDUyIDMwNiIvPjxwYXRoIGQ9Ik00MDAgMzMyIEwgNDU2IDMzOCIvPgogICAgPC9nPgogICAgPCEtLSBmZWV0IC0tPgogICAgPGVsbGlwc2UgY3g9IjIwMCIgY3k9IjM5MiIgcng9IjI4IiByeT0iMTIiIGZpbGw9IiNmNmE4YmIiLz4KICAgIDxlbGxpcHNlIGN4PSIzMzgiIGN5PSIzODAiIHJ4PSIyMiIgcnk9IjExIiBmaWxsPSIjZjZhOGJiIi8+CiAgPC9nPgo8L3N2Zz4=" width="26" height="26" alt=""><span>labrats</span></a><nav aria-label="Report sections"><a href="#summary">Summary</a><a href="#issues">Issues<b>1</b></a><a href="#voices">What they said</a><a href="#rats">Rats<b>5</b></a></nav></div></header>
+<main class="wrap">
+<section id="summary" class="hero">
+  <div>
+    <p class="eyebrow">Run <code>teapot-after</code> · 17 Dec 2026, 19:00</p>
+    <h1>4 of 5 rats made it</h1>
+    <p class="target">on <a href="http://127.0.0.1:4174" rel="noopener noreferrer">http://127.0.0.1:4174</a></p>
+    <dl class="stats">
+  <div class="stat st-ok"><dt>Made it</dt><dd>4<small>/5</small></dd></div>
+  <div class="stat st-bad"><dt>Gave up</dt><dd>1</dd></div>
+  <div class="stat st-stuck"><dt>Got stuck</dt><dd class="zero">0</dd></div>
+  <div class="stat"><dt>Issues</dt><dd>1</dd><dd class="sub"><span class="sev-dot s-high"></span>1 high</dd></div>
+</dl>
+    <div class="task"><span class="label">Task</span><p>Buy the blue teapot</p>
+  <div class="bar" role="img" aria-label="4 made it, 1 gave up, of 5"><span class="seg g-success" style="flex:4"></span><span class="seg g-gave_up" style="flex:1"></span></div>
+  <p class="legend"><span><i class="g-success"></i>4 made it</span><span><i class="g-gave_up"></i>1 gave up</span></p>
+</div>
+  </div>
+  <figure class="replay"><button type="button" class="cover gif zoom" data-caption="Every rat, side by side" aria-label="Enlarge the replay of every rat"><img src="replays/all-rats.gif" alt=""></button><figcaption>Every rat, side by side. Click to enlarge.</figcaption></figure>
 </section>
-<div class="funnel"><div class="funnel-label">Buy the blue teapot <span class="muted">4/5 made it</span></div>
-      <div class="bar"><span class="seg success" style="width:80.0%"></span><span class="seg gave_up" style="width:20.0%"></span><span class="seg stuck" style="width:0.0%"></span><span class="seg other" style="width:0.0%"></span></div></div>
-<h2>Watch them try</h2><img class="grid-gif" src="replays/all-rats.gif" alt="Replays of all rats side by side">
-
-<h2>Top issues</h2>
-<article class="issue sev-medium">
-  <div class="issue-head"><span class="pill medium">medium</span><span class="iid">L01</span><h3>Rats struggled on /#/checkout</h3></div>
+<div aria-label="The rats at a glance" role="group"><ul class="roster"><li><a href="#rat-grandma-86d9"><span class="face">👵</span>Sofonisba, 72 <span class="badge o-success">Made it</span></a></li><li><a href="#rat-keyboard-only-9488"><span class="face">⌨️</span>Leonardo, 33 (keyboard only) <span class="badge o-success">Made it</span></a></li><li><a href="#rat-screen-reader-51c9"><span class="face">🦯</span>Donatello, 38 (blind) <span class="badge o-success">Made it</span></a></li><li><a href="#rat-impatient-teen-474e"><span class="face">📱</span>Raphael, 16 <span class="badge o-gave_up">Gave up</span></a></li><li><a href="#rat-colorblind-905d"><span class="face">🎨</span>Botticelli, 29 (deuteranopia) <span class="badge o-success">Made it</span></a></li></ul></div>
+<section id="issues" class="issues">
+<div class="sec-head"><h2>Issues</h2><p>Worst first. Open one to see what happened, what the rats said and how to fix it.</p></div>
+<div class="tools"><fieldset class="filter"><legend class="sr-only">Show issues</legend><label><input type="radio" name="sev" id="f-all" checked>All <b>1</b></label><label><input type="radio" name="sev" id="f-high"><span class="sev-dot s-high"></span>High <b>1</b></label></fieldset><button type="button" class="expand" aria-expanded="true"><span class="when-closed">Expand all</span><span class="when-open">Collapse all</span></button></div>
+<details class="issue s-high" id="issue-L01" open>
+  <summary><span class="sev s-high">high</span><span class="iid">L01</span><span class="ititle">Rats gave up on /#/checkout</span><span class="imeta"><span class="faces"><span title="Raphael, 16">📱</span></span>1 rat · 1×</span></summary>
   <div class="issue-body">
-    <div>
-      <p class="rats-line"><span title="Sofonisba, 72">👵</span><span title="Raphael, 16">📱</span> <span class="muted">2 rats · seen 2× · /#/checkout</span></p>
-      <p>2 of the 5 rats here had a hard time.</p>
-      <p class="also">👵 <em>Newsletter box is empty, good, and €31.99 is what I expected, though it&#39;s odd they never asked where I live. I&#39;ll press &#39;Pay&#39; just once and not touch anything after.</em></p><p class="also">📱 <em>Still red?? Bus is bumping, ok no spaces this time, slowly.</em></p>
-      <p class="fix"><strong>Fix:</strong> Rats got there slowly or unsure, or not at all: read their words. Usual fixes: put the next step where they look first, use plain labels, and confirm they picked the right thing.</p>
-    </div>
-    <div class="shot"><img loading="lazy" src="shots/grandma-5195-0016.webp" alt=""></div>
-  </div>
-</article>
-<article class="issue sev-high">
-  <div class="issue-head"><span class="pill high">high</span><span class="iid">L02</span><h3>Rats gave up on /#/checkout</h3></div>
-  <div class="issue-body">
-    <div>
-      <p class="rats-line"><span title="Raphael, 16">📱</span> <span class="muted">1 rat · seen 1× · /#/checkout</span></p>
-      <p>Got all the way to paying but kept fat-fingering the card on the bus, and even after I typed 16 digits the red error just stayed there and the Pay button was gone off the bottom of the screen. Looked broken, I&#39;m out.</p>
+    <div class="issue-text">
+      <p>I fixed the card and it&#39;s STILL red with weird symbols in it, I&#39;m out of patience on this bus. Not typing 16 digits a third time, I&#39;ll buy it later or somewhere else.</p>
       
-      <p class="fix"><strong>Fix:</strong> Rats abandoned the task on this page. Read their last thoughts: the cause is usually wording, a hidden next step, or a surprise (fee, error, popup).</p>
+      <div class="fix"><b>How to fix</b>Rats abandoned the task on this page. Read their last thoughts: the cause is usually wording, a hidden next step, or a surprise (fee, error, popup).</div>
+      <p class="where"><span>Seen on</span> <code title="/#/checkout">/#/checkout</code></p>
     </div>
-    <div class="shot"><img loading="lazy" src="shots/impatient-teen-9042-0013.webp" alt=""></div>
+    <figure class="ex"><button type="button" class="shot zoom" style="--w:390;--h:844" data-caption="Raphael, 16 on /#/checkout" aria-label="Enlarge screenshot: Raphael, 16 on /#/checkout"><img loading="lazy" src="shots/impatient-teen-474e-0012.webp" alt=""></button><figcaption>📱 Raphael, 16 on <code>/#/checkout</code></figcaption></figure>
   </div>
+</details>
+</section>
+
+<section id="voices"><div class="sec-head"><h2>What they said</h2><p>Thoughts the rats had along the way. Click a name to see that step.</p></div><div class="quotes"><figure class="quote bad"><blockquote>I fixed the card and it&#39;s STILL red with weird symbols in it, I&#39;m out of patience on this bus. Not typing 16 digits a third time, I&#39;ll buy it later or somewhere else.</blockquote><figcaption><a href="#step-impatient-teen-474e-11">📱 Raphael, 16 · step 11</a></figcaption></figure><figure class="quote"><blockquote>Good, it says the Blue Teapot is in my basket and the little number went up to 1. Is there anything more below telling me what to do next?</blockquote><figcaption><a href="#step-grandma-86d9-5">👵 Sofonisba, 72 · step 5</a></figcaption></figure><figure class="quote"><blockquote>The newsletter box is empty, good, and it&#39;s 31.99 like before; I do wonder where they&#39;ll post it since they never asked my address. I&#39;ll press &#39;Pay&#39; just once and wait, I don&#39;t want to pay twice.</blockquote><figcaption><a href="#step-grandma-86d9-18">👵 Sofonisba, 72 · step 18</a></figcaption></figure><figure class="quote"><blockquote>It says &#39;Thank you! Your order is confirmed&#39; and my basket is empty again, so I bought the blue teapot. The only fright was all those numbers coming out wrong when I typed, and I never saw where I should put my address.</blockquote><figcaption><a href="#step-grandma-86d9-18">👵 Sofonisba, 72 · step 18</a></figcaption></figure><figure class="quote"><blockquote>Nice, focus moved to the product heading so I know where I am. €24 plus €7.99 shipping, fine. Tab to the Add to basket button.</blockquote><figcaption><a href="#step-keyboard-only-9488-5">⌨️ Leonardo, 33 (keyboard only) · step 5</a></figcaption></figure><figure class="quote"><blockquote>Done in 21 key presses: the popup opened with focus on Close, every page moved my focus to the heading, and I could always see the focus ring. Order confirmed for €31.99, exactly what the shop said up front.</blockquote><figcaption><a href="#step-keyboard-only-9488-21">⌨️ Leonardo, 33 (keyboard only) · step 21</a></figcaption></figure><figure class="quote"><blockquote>Order confirmed in ten steps: the dialog took focus and let me out, every control had a real name, the basket announced itself and focus landed on each new heading. Only nit: the field hints like &#39;any format&#39; are not read with the fields.</blockquote><figcaption><a href="#step-screen-reader-51c9-10">🦯 Donatello, 38 (blind) · step 10</a></figcaption></figure><figure class="quote"><blockquote>Ugh, a popup, nope. Closing it.</blockquote><figcaption><a href="#step-impatient-teen-474e-1">📱 Raphael, 16 · step 1</a></figcaption></figure><figure class="quote"><blockquote>Ugh, fat-fingered the card. Fixing it quick, last try.</blockquote><figcaption><a href="#step-impatient-teen-474e-11">📱 Raphael, 16 · step 11</a></figcaption></figure><figure class="quote"><blockquote>Total matches what the product page promised, €31.99, no surprises. Going to checkout.</blockquote><figcaption><a href="#step-colorblind-905d-5">🎨 Botticelli, 29 (deuteranopia) · step 5</a></figcaption></figure><figure class="quote"><blockquote>Order confirmed in plain words, &#39;Thank you! Your order is confirmed.&#39; Nothing on the way depended on telling red from green; only the Red Kettle and Green Mug tiles looked like the same olive, but their names saved me.</blockquote><figcaption><a href="#step-colorblind-905d-10">🎨 Botticelli, 29 (deuteranopia) · step 10</a></figcaption></figure></div></section>
+<section id="rats">
+<div class="sec-head"><h2>The rats</h2><p>Each rat's replay, last words and every step it took.</p></div>
+<article class="rat o-success" id="rat-grandma-86d9">
+  <div class="rat-head">
+    <button type="button" class="cover gif zoom" data-caption="Replay of Sofonisba, 72" aria-label="Enlarge the replay of Sofonisba, 72"><img loading="lazy" src="replays/grandma-86d9.gif" alt=""></button>
+    <div class="rat-info">
+      <div class="rat-title"><span class="face big">👵</span><h3>Sofonisba, 72</h3><span class="badge o-success">Made it</span></div>
+      <ul class="facts"><li>18 actions</li><li>5m05s</li><li>mouse</li><li>0 findings</li></ul>
+      <blockquote class="last">It says &#39;Thank you! Your order is confirmed&#39; and my basket is empty again, so I bought the blue teapot. The only fright was all those numbers coming out wrong when I typed, and I never saw where I should put my address.</blockquote>
+      <p class="small muted">Ended on <code>/#/done</code></p>
+    </div>
+  </div>
+  <details class="steps-box"><summary>Step by step <span class="muted">(18)</span></summary><ol class="steps"><li class="step ok" id="step-grandma-86d9-1">
+  <button type="button" class="shot zoom" style="--w:853;--h:533" data-caption="Sofonisba, 72, step 1: click e10" aria-label="Enlarge screenshot: Sofonisba, 72, step 1: click e10"><img loading="lazy" src="shots/grandma-86d9-0001.webp" alt=""><span class="mark ok" style="left:41.85%;top:65.85%;width:12.19%;height:8.26%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">1</span><code>click e10</code><span class="target">→ “No thanks”</span><span class="res ok">ok</span></p>
+    <blockquote>Oh, a little box popped up asking for my email. I don&#39;t want any newsletters, so I&#39;ll press &#39;No thanks&#39;.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-grandma-86d9-2">
+  <button type="button" class="shot zoom" style="--w:853;--h:533" data-caption="Sofonisba, 72, step 2: click e27" aria-label="Enlarge screenshot: Sofonisba, 72, step 2: click e27"><img loading="lazy" src="shots/grandma-86d9-0002.webp" alt=""><span class="mark ok" style="left:4.10%;top:94.18%;width:10.43%;height:3.94%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">2</span><code>click e27</code><span class="target">→ “Blue Teapot”</span><span class="res ok">ok</span></p>
+    <blockquote>There it is, the Blue Teapot for 24 euros. I&#39;ll click on its name to have a closer look.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-grandma-86d9-3">
+  <button type="button" class="shot zoom" style="--w:853;--h:533" data-caption="Sofonisba, 72, step 3: scroll down" aria-label="Enlarge screenshot: Sofonisba, 72, step 3: scroll down"><img loading="lazy" src="shots/grandma-86d9-0003.webp" alt=""></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">3</span><code>scroll down</code><span class="res ok">ok</span></p>
+    <blockquote>A nice blue teapot, 24 euros plus 7.99 for postage. There is a dark button cut off at the bottom, let me scroll down a little to read it.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-grandma-86d9-4">
+  <button type="button" class="shot zoom" style="--w:853;--h:533" data-caption="Sofonisba, 72, step 4: click e51" aria-label="Enlarge screenshot: Sofonisba, 72, step 4: click e51"><img loading="lazy" src="shots/grandma-86d9-0004.webp" alt=""><span class="mark ok" style="left:2.34%;top:87.99%;width:14.54%;height:8.26%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">4</span><code>click e51</code><span class="target">→ “Add to basket”</span><span class="res ok">ok</span></p>
+    <blockquote>&#39;Add to basket&#39;, that&#39;s clear enough. I&#39;ll press it just once so I don&#39;t end up with two teapots.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-grandma-86d9-5">
+  <button type="button" class="shot zoom" style="--w:853;--h:533" data-caption="Sofonisba, 72, step 5: scroll down" aria-label="Enlarge screenshot: Sofonisba, 72, step 5: scroll down"><img loading="lazy" src="shots/grandma-86d9-0005.webp" alt=""></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">5</span><code>scroll down</code><span class="res ok">ok</span></p>
+    <blockquote>Good, it says the Blue Teapot is in my basket and the little number went up to 1. Is there anything more below telling me what to do next?</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-grandma-86d9-6">
+  <button type="button" class="shot zoom" style="--w:853;--h:533" data-caption="Sofonisba, 72, step 6: click e55" aria-label="Enlarge screenshot: Sofonisba, 72, step 6: click e55"><img loading="lazy" src="shots/grandma-86d9-0006.webp" alt=""><span class="mark ok" style="left:2.34%;top:88.93%;width:23.21%;height:3.94%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">6</span><code>click e55</code><span class="target">→ “Go to basket and check out”</span><span class="res ok">ok</span></p>
+    <blockquote>&#39;Go to basket and check out&#39;, that&#39;s plain English, thank goodness. I&#39;ll click that.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-grandma-86d9-7">
+  <button type="button" class="shot zoom" style="--w:853;--h:533" data-caption="Sofonisba, 72, step 7: click e71" aria-label="Enlarge screenshot: Sofonisba, 72, step 7: click e71"><img loading="lazy" src="shots/grandma-86d9-0007.webp" alt=""><span class="mark ok" style="left:2.34%;top:75.61%;width:15.59%;height:8.26%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">7</span><code>click e71</code><span class="target">→ “Go to checkout”</span><span class="res ok">ok</span></p>
+    <blockquote>One Blue Teapot, 24 euros and 7.99 postage, 31.99 altogether, the same as it said before. I&#39;ll go to the checkout.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-grandma-86d9-8">
+  <button type="button" class="shot zoom" style="--w:853;--h:533" data-caption="Sofonisba, 72, step 8: type e76 Sofonisba Rossi" aria-label="Enlarge screenshot: Sofonisba, 72, step 8: type e76 Sofonisba Rossi"><img loading="lazy" src="shots/grandma-86d9-0008.webp" alt=""><span class="mark ok" style="left:2.34%;top:38.27%;width:95.31%;height:7.50%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">8</span><code>type e76 Sofonisba Rossi</code><span class="target">→ “Full name”</span><span class="res ok">ok</span></p>
+    <blockquote>Full name, that&#39;s easy. I&#39;ll type my name carefully.</blockquote>
+    <p class="msg">The field now shows &quot;Sofonisba Roxsi&quot;.</p>
+  </div>
+</li>
+<li class="step ok" id="step-grandma-86d9-9">
+  <button type="button" class="shot zoom" style="--w:853;--h:533" data-caption="Sofonisba, 72, step 9: type e76 Sofonisba Rossi" aria-label="Enlarge screenshot: Sofonisba, 72, step 9: type e76 Sofonisba Rossi"><img loading="lazy" src="shots/grandma-86d9-0009.webp" alt=""><span class="mark ok" style="left:2.34%;top:38.27%;width:95.31%;height:7.50%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">9</span><code>type e76 Sofonisba Rossi</code><span class="target">→ “Full name”</span><span class="res ok">ok</span></p>
+    <blockquote>Oh dear, it says &#39;Roxsi&#39;, my fingers slipped. I&#39;ll type my name again properly.</blockquote>
+    <p class="msg">The field now shows &quot;Sofonisba Rossi&quot;.</p>
+  </div>
+</li>
+<li class="step ok" id="step-grandma-86d9-10">
+  <button type="button" class="shot zoom" style="--w:853;--h:533" data-caption="Sofonisba, 72, step 10: type e79 sofonisba.rossi@example.com" aria-label="Enlarge screenshot: Sofonisba, 72, step 10: type e79 sofonisba.rossi@example.com"><img loading="lazy" src="shots/grandma-86d9-0010.webp" alt=""><span class="mark ok" style="left:2.34%;top:56.85%;width:95.31%;height:7.50%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">10</span><code>type e79 sofonisba.rossi@example.com</code><span class="target">→ “Email”</span><span class="res ok">ok</span></p>
+    <blockquote>Now my email, so they can send me the receipt. My grandson made this address for me.</blockquote>
+    <p class="msg">The field now shows &quot;sofonisba.rossi@example.com&quot;.</p>
+  </div>
+</li>
+<li class="step ok" id="step-grandma-86d9-11">
+  <button type="button" class="shot zoom" style="--w:853;--h:533" data-caption="Sofonisba, 72, step 11: type e82 0612 345 678" aria-label="Enlarge screenshot: Sofonisba, 72, step 11: type e82 0612 345 678"><img loading="lazy" src="shots/grandma-86d9-0011.webp" alt=""><span class="mark ok" style="left:2.34%;top:75.42%;width:95.31%;height:7.50%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">11</span><code>type e82 0612 345 678</code><span class="target">→ “Phone”</span><span class="res ok">ok</span></p>
+    <blockquote>Phone for the courier, any format, good. I&#39;ll write it the way I always do.</blockquote>
+    <p class="msg">The field now shows &quot;0612 346 678&quot;.</p>
+  </div>
+</li>
+<li class="step ok" id="step-grandma-86d9-12">
+  <button type="button" class="shot zoom" style="--w:853;--h:533" data-caption="Sofonisba, 72, step 12: type e82 0612 345 678" aria-label="Enlarge screenshot: Sofonisba, 72, step 12: type e82 0612 345 678"><img loading="lazy" src="shots/grandma-86d9-0012.webp" alt=""><span class="mark ok" style="left:2.34%;top:75.42%;width:95.31%;height:7.50%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">12</span><code>type e82 0612 345 678</code><span class="target">→ “Phone”</span><span class="res ok">ok</span></p>
+    <blockquote>Wait, that says 346, it should be 345. The courier won&#39;t reach me with the wrong number, so I&#39;ll fix it.</blockquote>
+    <p class="msg">The field now shows &quot;0612 345 677&quot;.</p>
+  </div>
+</li>
+<li class="step ok" id="step-grandma-86d9-13">
+  <button type="button" class="shot zoom" style="--w:853;--h:533" data-caption="Sofonisba, 72, step 13: type e82 0612 345 678" aria-label="Enlarge screenshot: Sofonisba, 72, step 13: type e82 0612 345 678"><img loading="lazy" src="shots/grandma-86d9-0013.webp" alt=""><span class="mark ok" style="left:2.34%;top:75.42%;width:95.31%;height:7.50%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">13</span><code>type e82 0612 345 678</code><span class="target">→ “Phone”</span><span class="res ok">ok</span></p>
+    <blockquote>Oh, for heaven&#39;s sake, now the last number is wrong. These keys are so small; once more, slowly.</blockquote>
+    <p class="msg">The field now shows &quot;9612 345 678&quot;.</p>
+  </div>
+</li>
+<li class="step ok" id="step-grandma-86d9-14">
+  <button type="button" class="shot zoom" style="--w:853;--h:533" data-caption="Sofonisba, 72, step 14: type e82 0612 345 678" aria-label="Enlarge screenshot: Sofonisba, 72, step 14: type e82 0612 345 678"><img loading="lazy" src="shots/grandma-86d9-0014.webp" alt=""><span class="mark ok" style="left:2.34%;top:75.42%;width:95.31%;height:7.50%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">14</span><code>type e82 0612 345 678</code><span class="target">→ “Phone”</span><span class="res ok">ok</span></p>
+    <blockquote>Now the first number is a nine! I&#39;m getting flustered, but I&#39;ll try one more time, very slowly.</blockquote>
+    <p class="msg">The field now shows &quot;0612 345 678&quot;.</p>
+  </div>
+</li>
+<li class="step ok" id="step-grandma-86d9-15">
+  <button type="button" class="shot zoom" style="--w:853;--h:533" data-caption="Sofonisba, 72, step 15: type e84 4111 1111 1111 1111" aria-label="Enlarge screenshot: Sofonisba, 72, step 15: type e84 4111 1111 1111 1111"><img loading="lazy" src="shots/grandma-86d9-0015.webp" alt=""><span class="mark ok" style="left:2.34%;top:89.68%;width:95.31%;height:7.50%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">15</span><code>type e84 4111 1111 1111 1111</code><span class="target">→ “Card number”</span><span class="res ok">ok</span></p>
+    <blockquote>Finally right. Now the card number; I&#39;ll copy it from my card, digit by digit.</blockquote>
+    <p class="msg">The field now shows &quot;4111 1111 1121 2111&quot;.</p>
+  </div>
+</li>
+<li class="step ok" id="step-grandma-86d9-16">
+  <button type="button" class="shot zoom" style="--w:853;--h:533" data-caption="Sofonisba, 72, step 16: type e84 4111 1111 1111 1111" aria-label="Enlarge screenshot: Sofonisba, 72, step 16: type e84 4111 1111 1111 1111"><img loading="lazy" src="shots/grandma-86d9-0016.webp" alt=""><span class="mark ok" style="left:2.34%;top:89.68%;width:95.31%;height:7.50%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">16</span><code>type e84 4111 1111 1111 1111</code><span class="target">→ “Card number”</span><span class="res ok">ok</span></p>
+    <blockquote>That&#39;s not my card number, there&#39;s a 2 in there twice. I must not get the card wrong, so I&#39;ll type it again.</blockquote>
+    <p class="msg">The field now shows &quot;4111 1111 1111 1111&quot;.</p>
+  </div>
+</li>
+<li class="step ok" id="step-grandma-86d9-17">
+  <button type="button" class="shot zoom" style="--w:853;--h:533" data-caption="Sofonisba, 72, step 17: scroll down" aria-label="Enlarge screenshot: Sofonisba, 72, step 17: scroll down"><img loading="lazy" src="shots/grandma-86d9-0017.webp" alt=""></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">17</span><code>scroll down</code><span class="res ok">ok</span></p>
+    <blockquote>Good, the card number is right now. Something about a newsletter is down there; I want to see whether it&#39;s ticked before I go on.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-grandma-86d9-18">
+  <button type="button" class="shot zoom" style="--w:853;--h:533" data-caption="Sofonisba, 72, step 18: click e97" aria-label="Enlarge screenshot: Sofonisba, 72, step 18: click e97"><img loading="lazy" src="shots/grandma-86d9-0018.webp" alt=""><span class="mark ok" style="left:2.34%;top:87.99%;width:12.66%;height:8.26%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">18</span><code>click e97</code><span class="target">→ “Pay €31.99”</span><span class="res ok">ok</span></p>
+    <blockquote>The newsletter box is empty, good, and it&#39;s 31.99 like before; I do wonder where they&#39;ll post it since they never asked my address. I&#39;ll press &#39;Pay&#39; just once and wait, I don&#39;t want to pay twice.</blockquote>
+    
+  </div>
+</li></ol></details>
 </article>
-<h2>Where rats struggled</h2><p class="muted">Pages where rats scrolled a lot, hit things that did not work, sounded puzzled or made it without being sure. A rat that made it can still have had a hard time.</p><h3><code>/#/checkout</code> <span class="muted">2 of 5 rats</span></h3>
-<table class="struggle"><tr><th>Rat</th><th>Outcome</th><th>Actions</th><th>Scrolls</th><th>Did not work</th><th>Time here</th><th>Signs</th></tr><tr><td>👵 Sofonisba, 72</td><td>✅ made it</td><td>2</td><td>1</td><td>0</td><td>2m20s</td><td>2 puzzled thoughts</td></tr><tr><td>📱 Raphael, 16</td><td>🏳️ gave up</td><td>1</td><td>0</td><td>0</td><td>50s</td><td>3 puzzled thoughts</td></tr></table><blockquote>👵 “Newsletter box is empty, good, and €31.99 is what I expected, though it&#39;s odd they never asked where I live. I&#39;ll press &#39;Pay&#39; just once and not touch anything after.”</blockquote><blockquote>📱 “Still red?? Bus is bumping, ok no spaces this time, slowly.”</blockquote>
-<h2>What they said</h2><div class="quotes"><figure class="quote bad"><blockquote>Got all the way to paying but kept fat-fingering the card on the bus, and even after I typed 16 digits the red error just stayed there and the Pay button was gone off the bottom of the screen. Looked broken, I&#39;m out.</blockquote><figcaption>📱 Raphael, 16 · step 12</figcaption></figure><figure class="quote "><blockquote>Good, it says the teapot is in my basket and the little number says 1. Now how do I pay? Let me look a bit further down.</blockquote><figcaption>👵 Sofonisba, 72 · step 5</figcaption></figure><figure class="quote "><blockquote>Now it starts with a 9, I give up on that phone, the courier can ring the doorbell. Here is my card number, I&#39;ll copy it from the card very carefully.</blockquote><figcaption>👵 Sofonisba, 72 · step 14</figcaption></figure><figure class="quote "><blockquote>Newsletter box is empty, good, and €31.99 is what I expected, though it&#39;s odd they never asked where I live. I&#39;ll press &#39;Pay&#39; just once and not touch anything after.</blockquote><figcaption>👵 Sofonisba, 72 · step 16</figcaption></figure><figure class="quote "><blockquote>Order confirmed in ten actions; every control was labelled and focus moved to the new heading on each page. Small gripes: field hints aren&#39;t tied to their inputs, the basket summary isn&#39;t a table, and there was no order number to note down.</blockquote><figcaption>🦯 Donatello, 38 (blind) · step 10</figcaption></figure><figure class="quote "><blockquote>Ugh, a popup, nope. X.</blockquote><figcaption>📱 Raphael, 16 · step 1</figcaption></figure><figure class="quote "><blockquote>Card number from mum&#39;s card, no expiry or code? Weird but ok.</blockquote><figcaption>📱 Raphael, 16 · step 9</figcaption></figure><figure class="quote "><blockquote>Good, the popup closed and focus landed on the heading where I can see it. Tabbing down toward the Blue Teapot.</blockquote><figcaption>⌨️ Leonardo, 33 (keyboard only) · step 2</figcaption></figure><figure class="quote "><blockquote>Basket is clear: €31.99 total, no surprises. Tab to Go to checkout.</blockquote><figcaption>⌨️ Leonardo, 33 (keyboard only) · step 9</figcaption></figure><figure class="quote "><blockquote>Order confirmed on the Thank you page and the basket is back to 0. I could do every step with Tab and Enter and always saw where focus was.</blockquote><figcaption>⌨️ Leonardo, 33 (keyboard only) · step 21</figcaption></figure><figure class="quote "><blockquote>Total is €31.99, matching what the product page told me. No surprises, so I&#39;ll go to checkout.</blockquote><figcaption>🎨 Botticelli, 29 (deuteranopia) · step 5</figcaption></figure><figure class="quote "><blockquote>Everything filled in, newsletter left unticked. Pay €31.99, and let&#39;s see if any field gets flagged in a colour I can&#39;t read.</blockquote><figcaption>🎨 Botticelli, 29 (deuteranopia) · step 10</figcaption></figure></div>
-<h2>The rats</h2>
-<div class="rats"><article class="rat out-success">
-  <img class="cover" src="replays/grandma-5195.gif" alt="Replay of Sofonisba, 72">
-  <div class="rat-body">
-    <h3>👵 Sofonisba, 72</h3>
-    <div class="badge">✅ made it</div>
-    <p class="muted">16 actions · 4m36s · mouse</p>
-    <blockquote>It says &#39;Thank you, your order is confirmed&#39;, so my blue teapot is coming. It was mostly easy, but my phone number kept coming out wrong and they never asked for my address, which worries me a little.</blockquote>
-    <details><summary>Step by step (16)</summary><ol class="steps"><li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/grandma-5195-0001.webp" alt=""><span class="mark ok" style="left:41.85%;top:65.85%;width:12.19%;height:8.26%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#1 · <code>click e10</code> → “No thanks” <span class="res ok">ok</span></div>
-          <blockquote>Oh, a little box asking for my email. I don&#39;t want any newsletters, so I&#39;ll press &#39;No thanks&#39;, that seems safe.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/grandma-5195-0002.webp" alt=""><span class="mark ok" style="left:4.10%;top:94.37%;width:10.79%;height:3.75%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#2 · <code>click e27</code> → “Blue Teapot” <span class="res ok">ok</span></div>
-          <blockquote>There it is, the Blue Teapot, just like my grandson said. I&#39;ll click on its name to see it properly.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/grandma-5195-0003.webp" alt=""></div>
-        <div class="step-text">
-          <div class="step-n">#3 · <code>scroll down</code> <span class="res ok">ok</span></div>
-          <blockquote>€24 and €7.99 for the post, that&#39;s alright. There&#39;s something dark green peeking at the bottom, let me roll down a little to see it.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/grandma-5195-0004.webp" alt=""><span class="mark ok" style="left:2.34%;top:87.99%;width:14.54%;height:8.26%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#4 · <code>click e51</code> → “Add to basket” <span class="res ok">ok</span></div>
-          <blockquote>&#39;Add to basket&#39;, like at the grocer&#39;s. I&#39;ll press it just once so I don&#39;t end up with two teapots.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/grandma-5195-0005.webp" alt=""></div>
-        <div class="step-text">
-          <div class="step-n">#5 · <code>scroll down</code> <span class="res ok">ok</span></div>
-          <blockquote>Good, it says the teapot is in my basket and the little number says 1. Now how do I pay? Let me look a bit further down.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/grandma-5195-0006.webp" alt=""><span class="mark ok" style="left:2.34%;top:89.12%;width:24.62%;height:3.75%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#6 · <code>click e55</code> → “Go to basket and check out” <span class="res ok">ok</span></div>
-          <blockquote>&#39;Go to basket and check out&#39;, that is plain enough. I&#39;ll click that one.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/grandma-5195-0007.webp" alt=""><span class="mark ok" style="left:2.34%;top:75.61%;width:15.59%;height:8.26%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#7 · <code>click e71</code> → “Go to checkout” <span class="res ok">ok</span></div>
-          <blockquote>Just one teapot, €31.99 all together, that matches what it said. I&#39;ll press &#39;Go to checkout&#39;.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/grandma-5195-0008.webp" alt=""><span class="mark ok" style="left:2.34%;top:38.27%;width:95.31%;height:7.50%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#8 · <code>type e76 Sofonisba Rossi</code> → “Full name” <span class="res ok">ok</span></div>
-          <blockquote>Now the forms. I&#39;ll start with my full name, nice and carefully.</blockquote>
-          <div class="msg">The field now shows &quot;Sofonisba Roxsi&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/grandma-5195-0009.webp" alt=""><span class="mark ok" style="left:2.34%;top:38.27%;width:95.31%;height:7.50%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#9 · <code>type e76 Sofonisba Rossi</code> → “Full name” <span class="res ok">ok</span></div>
-          <blockquote>Oh dear, &#39;Roxsi&#39;, my fingers slipped. I&#39;d better fix that or the parcel won&#39;t find me.</blockquote>
-          <div class="msg">The field now shows &quot;Sofonisba Rossi&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/grandma-5195-0010.webp" alt=""><span class="mark ok" style="left:2.34%;top:56.85%;width:95.31%;height:7.50%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#10 · <code>type e79 sofonisba.rossi@example.com</code> → “Email” <span class="res ok">ok</span></div>
-          <blockquote>That&#39;s better. Now my email, for the receipt, my grandson wrote it on a card for me.</blockquote>
-          <div class="msg">The field now shows &quot;sofonisba.rossi@example.com&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/grandma-5195-0011.webp" alt=""><span class="mark ok" style="left:2.34%;top:75.42%;width:95.31%;height:7.50%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#11 · <code>type e82 06 1234 5678</code> → “Phone” <span class="res ok">ok</span></div>
-          <blockquote>Phone for the courier, any format it says, how kind. I&#39;ll write it the way I always do.</blockquote>
-          <div class="msg">The field now shows &quot;06 1234 6678&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/grandma-5195-0012.webp" alt=""><span class="mark ok" style="left:2.34%;top:75.42%;width:95.31%;height:7.50%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#12 · <code>type e82 06 1234 5678</code> → “Phone” <span class="res ok">ok</span></div>
-          <blockquote>Wait, it says 6678 at the end, that&#39;s not my number. These keys are so close together, let me write it again.</blockquote>
-          <div class="msg">The field now shows &quot;06 1234 5677&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/grandma-5195-0013.webp" alt=""><span class="mark ok" style="left:2.34%;top:75.42%;width:95.31%;height:7.50%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#13 · <code>type e82 06 1234 5678</code> → “Phone” <span class="res ok">ok</span></div>
-          <blockquote>Oh for heaven&#39;s sake, now it ends in 77. One more time, slowly, one finger at a time.</blockquote>
-          <div class="msg">The field now shows &quot;96 1234 5678&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/grandma-5195-0014.webp" alt=""><span class="mark ok" style="left:2.34%;top:89.68%;width:95.31%;height:7.50%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#14 · <code>type e84 4111 1111 1111 1111</code> → “Card number” <span class="res ok">ok</span></div>
-          <blockquote>Now it starts with a 9, I give up on that phone, the courier can ring the doorbell. Here is my card number, I&#39;ll copy it from the card very carefully.</blockquote>
-          <div class="msg">The field now shows &quot;4111 1111 1111 1111&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/grandma-5195-0015.webp" alt=""></div>
-        <div class="step-text">
-          <div class="step-n">#15 · <code>scroll down</code> <span class="res ok">ok</span></div>
-          <blockquote>The card number came out right, thank goodness. Let me see what else is below, I don&#39;t want any newsletter.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/grandma-5195-0016.webp" alt=""><span class="mark ok" style="left:2.34%;top:87.99%;width:12.66%;height:8.26%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#16 · <code>click e97</code> → “Pay €31.99” <span class="res ok">ok</span></div>
-          <blockquote>Newsletter box is empty, good, and €31.99 is what I expected, though it&#39;s odd they never asked where I live. I&#39;ll press &#39;Pay&#39; just once and not touch anything after.</blockquote>
-          
-        </div>
-      </li></ol></details>
+<article class="rat o-success" id="rat-keyboard-only-9488">
+  <div class="rat-head">
+    <button type="button" class="cover gif zoom" data-caption="Replay of Leonardo, 33 (keyboard only)" aria-label="Enlarge the replay of Leonardo, 33 (keyboard only)"><img loading="lazy" src="replays/keyboard-only-9488.gif" alt=""></button>
+    <div class="rat-info">
+      <div class="rat-title"><span class="face big">⌨️</span><h3>Leonardo, 33 (keyboard only)</h3><span class="badge o-success">Made it</span></div>
+      <ul class="facts"><li>21 actions</li><li>2m39s</li><li>keyboard</li><li>0 findings</li></ul>
+      <blockquote class="last">Done in 21 key presses: the popup opened with focus on Close, every page moved my focus to the heading, and I could always see the focus ring. Order confirmed for €31.99, exactly what the shop said up front.</blockquote>
+      <p class="small muted">Ended on <code>/#/done</code></p>
+    </div>
   </div>
+  <details class="steps-box"><summary>Step by step <span class="muted">(21)</span></summary><ol class="steps"><li class="step ok" id="step-keyboard-only-9488-1">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Leonardo, 33 (keyboard only), step 1: press Enter" aria-label="Enlarge screenshot: Leonardo, 33 (keyboard only), step 1: press Enter"><img loading="lazy" src="shots/keyboard-only-9488-0001.webp" alt=""></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">1</span><code>press Enter</code><span class="res ok">ok</span></p>
+    <blockquote>A newsletter popup with focus already on the Close button, good, I can see the blue ring. I&#39;ll just hit Enter to dismiss it.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-keyboard-only-9488-2">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Leonardo, 33 (keyboard only), step 2: press Tab" aria-label="Enlarge screenshot: Leonardo, 33 (keyboard only), step 2: press Tab"><img loading="lazy" src="shots/keyboard-only-9488-0002.webp" alt=""></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">2</span><code>press Tab</code><span class="res ok">ok</span></p>
+    <blockquote>Popup&#39;s gone and focus landed on the heading. Tabbing forward toward the products.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-keyboard-only-9488-3">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Leonardo, 33 (keyboard only), step 3: press Tab" aria-label="Enlarge screenshot: Leonardo, 33 (keyboard only), step 3: press Tab"><img loading="lazy" src="shots/keyboard-only-9488-0003.webp" alt=""></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">3</span><code>press Tab</code><span class="res ok">ok</span></p>
+    <blockquote>Focus ring is clear on the search box. One more Tab should land on the Blue Teapot link.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-keyboard-only-9488-4">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Leonardo, 33 (keyboard only), step 4: press Enter" aria-label="Enlarge screenshot: Leonardo, 33 (keyboard only), step 4: press Enter"><img loading="lazy" src="shots/keyboard-only-9488-0004.webp" alt=""></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">4</span><code>press Enter</code><span class="res ok">ok</span></p>
+    <blockquote>There&#39;s the Blue Teapot link with a visible box around it. Enter to open it.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-keyboard-only-9488-5">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Leonardo, 33 (keyboard only), step 5: press Tab" aria-label="Enlarge screenshot: Leonardo, 33 (keyboard only), step 5: press Tab"><img loading="lazy" src="shots/keyboard-only-9488-0005.webp" alt=""></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">5</span><code>press Tab</code><span class="res ok">ok</span></p>
+    <blockquote>Nice, focus moved to the product heading so I know where I am. €24 plus €7.99 shipping, fine. Tab to the Add to basket button.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-keyboard-only-9488-6">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Leonardo, 33 (keyboard only), step 6: press Enter" aria-label="Enlarge screenshot: Leonardo, 33 (keyboard only), step 6: press Enter"><img loading="lazy" src="shots/keyboard-only-9488-0006.webp" alt=""></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">6</span><code>press Enter</code><span class="res ok">ok</span></p>
+    <blockquote>Add to basket is focused with a ring around it. Enter.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-keyboard-only-9488-7">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Leonardo, 33 (keyboard only), step 7: press Tab" aria-label="Enlarge screenshot: Leonardo, 33 (keyboard only), step 7: press Tab"><img loading="lazy" src="shots/keyboard-only-9488-0007.webp" alt=""></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">7</span><code>press Tab</code><span class="res ok">ok</span></p>
+    <blockquote>It says the teapot is in my basket and the counter shows 1. Tab to the &#39;Go to basket and check out&#39; link.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-keyboard-only-9488-8">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Leonardo, 33 (keyboard only), step 8: press Enter" aria-label="Enlarge screenshot: Leonardo, 33 (keyboard only), step 8: press Enter"><img loading="lazy" src="shots/keyboard-only-9488-0008.webp" alt=""></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">8</span><code>press Enter</code><span class="res ok">ok</span></p>
+    <blockquote>Focus is on the checkout link, I can see the box. Enter.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-keyboard-only-9488-9">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Leonardo, 33 (keyboard only), step 9: press Tab" aria-label="Enlarge screenshot: Leonardo, 33 (keyboard only), step 9: press Tab"><img loading="lazy" src="shots/keyboard-only-9488-0009.webp" alt=""></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">9</span><code>press Tab</code><span class="res ok">ok</span></p>
+    <blockquote>Basket shows the teapot, total €31.99 with shipping, as advertised. Tab to Go to checkout.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-keyboard-only-9488-10">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Leonardo, 33 (keyboard only), step 10: press Enter" aria-label="Enlarge screenshot: Leonardo, 33 (keyboard only), step 10: press Enter"><img loading="lazy" src="shots/keyboard-only-9488-0010.webp" alt=""></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">10</span><code>press Enter</code><span class="res ok">ok</span></p>
+    <blockquote>Go to checkout has the ring. Enter.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-keyboard-only-9488-11">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Leonardo, 33 (keyboard only), step 11: press Tab" aria-label="Enlarge screenshot: Leonardo, 33 (keyboard only), step 11: press Tab"><img loading="lazy" src="shots/keyboard-only-9488-0011.webp" alt=""></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">11</span><code>press Tab</code><span class="res ok">ok</span></p>
+    <blockquote>Checkout form, short and clear, and the newsletter box is unticked for once. Tab into Full name.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-keyboard-only-9488-12">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Leonardo, 33 (keyboard only), step 12: type e76 Leonardo Rossi" aria-label="Enlarge screenshot: Leonardo, 33 (keyboard only), step 12: type e76 Leonardo Rossi"><img loading="lazy" src="shots/keyboard-only-9488-0012.webp" alt=""><span class="mark ok" style="left:14.06%;top:25.50%;width:71.88%;height:5.00%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">12</span><code>type e76 Leonardo Rossi</code><span class="target">→ “Full name”</span><span class="res ok">ok</span></p>
+    <blockquote>Typing my name into Full name.</blockquote>
+    <p class="msg">The field now shows &quot;Leonardo Rossi&quot;.</p>
+  </div>
+</li>
+<li class="step ok" id="step-keyboard-only-9488-13">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Leonardo, 33 (keyboard only), step 13: press Tab" aria-label="Enlarge screenshot: Leonardo, 33 (keyboard only), step 13: press Tab"><img loading="lazy" src="shots/keyboard-only-9488-0013.webp" alt=""></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">13</span><code>press Tab</code><span class="res ok">ok</span></p>
+    <blockquote>Name&#39;s in. Tab to Email.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-keyboard-only-9488-14">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Leonardo, 33 (keyboard only), step 14: type e79 leonardo.rossi@example.com" aria-label="Enlarge screenshot: Leonardo, 33 (keyboard only), step 14: type e79 leonardo.rossi@example.com"><img loading="lazy" src="shots/keyboard-only-9488-0014.webp" alt=""><span class="mark ok" style="left:14.06%;top:37.88%;width:71.88%;height:5.00%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">14</span><code>type e79 leonardo.rossi@example.com</code><span class="target">→ “Email”</span><span class="res ok">ok</span></p>
+    <blockquote>Email for the receipt.</blockquote>
+    <p class="msg">The field now shows &quot;leonardo.rossi@example.com&quot;.</p>
+  </div>
+</li>
+<li class="step ok" id="step-keyboard-only-9488-15">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Leonardo, 33 (keyboard only), step 15: press Tab" aria-label="Enlarge screenshot: Leonardo, 33 (keyboard only), step 15: press Tab"><img loading="lazy" src="shots/keyboard-only-9488-0015.webp" alt=""></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">15</span><code>press Tab</code><span class="res ok">ok</span></p>
+    <blockquote>Tab to Phone.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-keyboard-only-9488-16">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Leonardo, 33 (keyboard only), step 16: type e82 +39 333 123 4567" aria-label="Enlarge screenshot: Leonardo, 33 (keyboard only), step 16: type e82 +39 333 123 4567"><img loading="lazy" src="shots/keyboard-only-9488-0016.webp" alt=""><span class="mark ok" style="left:14.06%;top:50.25%;width:71.88%;height:5.00%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">16</span><code>type e82 +39 333 123 4567</code><span class="target">→ “Phone”</span><span class="res ok">ok</span></p>
+    <blockquote>It says any format, so I&#39;ll type my number the way I always do.</blockquote>
+    <p class="msg">The field now shows &quot;+39 333 123 4567&quot;.</p>
+  </div>
+</li>
+<li class="step ok" id="step-keyboard-only-9488-17">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Leonardo, 33 (keyboard only), step 17: press Tab" aria-label="Enlarge screenshot: Leonardo, 33 (keyboard only), step 17: press Tab"><img loading="lazy" src="shots/keyboard-only-9488-0017.webp" alt=""></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">17</span><code>press Tab</code><span class="res ok">ok</span></p>
+    <blockquote>Tab to Card number.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-keyboard-only-9488-18">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Leonardo, 33 (keyboard only), step 18: type e84 4111 1111 1111 1111" aria-label="Enlarge screenshot: Leonardo, 33 (keyboard only), step 18: type e84 4111 1111 1111 1111"><img loading="lazy" src="shots/keyboard-only-9488-0018.webp" alt=""><span class="mark ok" style="left:14.06%;top:59.75%;width:71.88%;height:5.00%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">18</span><code>type e84 4111 1111 1111 1111</code><span class="target">→ “Card number”</span><span class="res ok">ok</span></p>
+    <blockquote>Card number, with spaces like it&#39;s printed on the card.</blockquote>
+    <p class="msg">The field now shows &quot;4111 1111 1111 1111&quot;.</p>
+  </div>
+</li>
+<li class="step ok" id="step-keyboard-only-9488-19">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Leonardo, 33 (keyboard only), step 19: press Tab" aria-label="Enlarge screenshot: Leonardo, 33 (keyboard only), step 19: press Tab"><img loading="lazy" src="shots/keyboard-only-9488-0019.webp" alt=""></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">19</span><code>press Tab</code><span class="res ok">ok</span></p>
+    <blockquote>All filled in. Tabbing on; I&#39;ll leave the newsletter box unticked.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-keyboard-only-9488-20">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Leonardo, 33 (keyboard only), step 20: press Tab" aria-label="Enlarge screenshot: Leonardo, 33 (keyboard only), step 20: press Tab"><img loading="lazy" src="shots/keyboard-only-9488-0020.webp" alt=""></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">20</span><code>press Tab</code><span class="res ok">ok</span></p>
+    <blockquote>Focus is on the newsletter checkbox, I don&#39;t want it, so Tab past to the Pay button.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-keyboard-only-9488-21">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Leonardo, 33 (keyboard only), step 21: press Enter" aria-label="Enlarge screenshot: Leonardo, 33 (keyboard only), step 21: press Enter"><img loading="lazy" src="shots/keyboard-only-9488-0021.webp" alt=""></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">21</span><code>press Enter</code><span class="res ok">ok</span></p>
+    <blockquote>Pay €31.99 is focused and matches the total. Enter to pay.</blockquote>
+    
+  </div>
+</li></ol></details>
 </article>
-<article class="rat out-success">
-  <img class="cover" src="replays/screen-reader-abc1.gif" alt="Replay of Donatello, 38 (blind)">
-  <div class="rat-body">
-    <h3>🦯 Donatello, 38 (blind)</h3>
-    <div class="badge">✅ made it</div>
-    <p class="muted">10 actions · 1m30s · keyboard · screen reader</p>
-    <blockquote>Order confirmed in ten actions; every control was labelled and focus moved to the new heading on each page. Small gripes: field hints aren&#39;t tied to their inputs, the basket summary isn&#39;t a table, and there was no order number to note down.</blockquote>
-    <details><summary>Step by step (10)</summary><ol class="steps"><li class="step ok">
-        <div class="noshot">🦯 no screen</div>
-        <div class="step-text">
-          <div class="step-n">#1 · <code>activate e10</code> → “No thanks” <span class="res ok">ok</span></div>
-          <blockquote>A newsletter dialog with focus on Close, fine, at least it&#39;s labelled. I&#39;ll say No thanks and get to the teapot.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="noshot">🦯 no screen</div>
-        <div class="step-text">
-          <div class="step-n">#2 · <code>activate e27</code> → “Blue Teapot” <span class="res ok">ok</span></div>
-          <blockquote>Focus landed on the main heading, nice. Blue Teapot link, 24 euros, opening it.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="noshot">🦯 no screen</div>
-        <div class="step-text">
-          <div class="step-n">#3 · <code>activate e51</code> → “Add to basket” <span class="res ok">ok</span></div>
-          <blockquote>Product page, focus on the heading, price with shipping spelled out. Add to basket.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="noshot">🦯 no screen</div>
-        <div class="step-text">
-          <div class="step-n">#4 · <code>activate e55</code> → “Go to basket and check out” <span class="res ok">ok</span></div>
-          <blockquote>The status announced it was added and the basket link now says 1 item. Going to checkout.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="noshot">🦯 no screen</div>
-        <div class="step-text">
-          <div class="step-n">#5 · <code>activate e71</code> → “Go to checkout” <span class="res ok">ok</span></div>
-          <blockquote>Basket reads as loose text rather than a table, but the totals are clear: 31.99. Go to checkout.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="noshot">🦯 no screen</div>
-        <div class="step-text">
-          <div class="step-n">#6 · <code>type e76 Donatello Rossi</code> → “Full name” <span class="res ok">ok</span></div>
-          <blockquote>Labelled fields, good. Full name first.</blockquote>
-          <div class="msg">The field now shows &quot;Donatello Rossi&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="noshot">🦯 no screen</div>
-        <div class="step-text">
-          <div class="step-n">#7 · <code>type e79 donatello@example.com</code> → “Email” <span class="res ok">ok</span></div>
-          <blockquote>Email next. The hint text &#39;We send your receipt here&#39; is read as separate text, not as the field&#39;s description, so in forms mode I&#39;d miss it.</blockquote>
-          <div class="msg">The field now shows &quot;donatello@example.com&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="noshot">🦯 no screen</div>
-        <div class="step-text">
-          <div class="step-n">#8 · <code>type e82 +39 333 123 4567</code> → “Phone” <span class="res ok">ok</span></div>
-          <blockquote>Phone, any format they say. I&#39;ll give it with the country code.</blockquote>
-          <div class="msg">The field now shows &quot;+39 333 123 4567&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="noshot">🦯 no screen</div>
-        <div class="step-text">
-          <div class="step-n">#9 · <code>type e84 4242 4242 4242 4242</code> → “Card number” <span class="res ok">ok</span></div>
-          <blockquote>Card number. No expiry or CVC field announced, which is odd, but I&#39;ll go with what&#39;s there.</blockquote>
-          <div class="msg">The field now shows &quot;4242 4242 4242 4242&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="noshot">🦯 no screen</div>
-        <div class="step-text">
-          <div class="step-n">#10 · <code>activate e97</code> → “Pay €31.99” <span class="res ok">ok</span></div>
-          <blockquote>Newsletter stays unchecked, I said no already. Pay 31.99, the button tells me the amount, good.</blockquote>
-          
-        </div>
-      </li></ol></details>
+<article class="rat o-success" id="rat-screen-reader-51c9">
+  <div class="rat-head">
+    <button type="button" class="cover gif zoom" data-caption="Replay of Donatello, 38 (blind)" aria-label="Enlarge the replay of Donatello, 38 (blind)"><img loading="lazy" src="replays/screen-reader-51c9.gif" alt=""></button>
+    <div class="rat-info">
+      <div class="rat-title"><span class="face big">🦯</span><h3>Donatello, 38 (blind)</h3><span class="badge o-success">Made it</span></div>
+      <ul class="facts"><li>10 actions</li><li>1m31s</li><li>keyboard</li><li>screen reader</li><li>0 findings</li></ul>
+      <blockquote class="last">Order confirmed in ten steps: the dialog took focus and let me out, every control had a real name, the basket announced itself and focus landed on each new heading. Only nit: the field hints like &#39;any format&#39; are not read with the fields.</blockquote>
+      <p class="small muted">Ended on <code>/#/done</code></p>
+    </div>
   </div>
+  <details class="steps-box"><summary>Step by step <span class="muted">(10)</span></summary><ol class="steps noshots"><li class="step ok noshot" id="step-screen-reader-51c9-1">
+  
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">1</span><code>activate e10</code><span class="target">→ “No thanks”</span><span class="res ok">ok</span></p>
+    <blockquote>A newsletter dialog, at least focus landed on Close and it&#39;s properly labelled. No thanks, I just want the teapot.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok noshot" id="step-screen-reader-51c9-2">
+  
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">2</span><code>activate e27</code><span class="target">→ “Blue Teapot”</span><span class="res ok">ok</span></p>
+    <blockquote>Focus moved to the main heading, nice. There&#39;s a Blue Teapot link for 24 euros, opening it.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok noshot" id="step-screen-reader-51c9-3">
+  
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">3</span><code>activate e51</code><span class="target">→ “Add to basket”</span><span class="res ok">ok</span></p>
+    <blockquote>Clear product page, price with shipping up front. Adding it to the basket and listening for the status message.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok noshot" id="step-screen-reader-51c9-4">
+  
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">4</span><code>activate e55</code><span class="target">→ “Go to basket and check out”</span><span class="res ok">ok</span></p>
+    <blockquote>NVDA read out &#39;Blue Teapot is in your basket&#39;, that&#39;s how it should work. Going straight to the basket.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok noshot" id="step-screen-reader-51c9-5">
+  
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">5</span><code>activate e71</code><span class="target">→ “Go to checkout”</span><span class="res ok">ok</span></p>
+    <blockquote>Basket total 31.99 with shipping, matches what I was told. Going to checkout.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok noshot" id="step-screen-reader-51c9-6">
+  
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">6</span><code>type e76 Donatello Rossi</code><span class="target">→ “Full name”</span><span class="res ok">ok</span></p>
+    <blockquote>All fields have proper labels. Name first.</blockquote>
+    <p class="msg">The field now shows &quot;Donatello Rossi&quot;.</p>
+  </div>
+</li>
+<li class="step ok noshot" id="step-screen-reader-51c9-7">
+  
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">7</span><code>type e79 donatello@example.com</code><span class="target">→ “Email”</span><span class="res ok">ok</span></p>
+    <blockquote>Email for the receipt.</blockquote>
+    <p class="msg">The field now shows &quot;donatello@example.com&quot;.</p>
+  </div>
+</li>
+<li class="step ok noshot" id="step-screen-reader-51c9-8">
+  
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">8</span><code>type e82 +39 055 123 4567</code><span class="target">→ “Phone”</span><span class="res ok">ok</span></p>
+    <blockquote>Phone for the courier; the field only announced &#39;Phone&#39;, I only caught the &#39;any format&#39; hint because I read the page line by line.</blockquote>
+    <p class="msg">The field now shows &quot;+39 055 123 4567&quot;.</p>
+  </div>
+</li>
+<li class="step ok noshot" id="step-screen-reader-51c9-9">
+  
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">9</span><code>type e84 4111 1111 1111 1111</code><span class="target">→ “Card number”</span><span class="res ok">ok</span></p>
+    <blockquote>Card number, the test card. Leaving the newsletter box unchecked.</blockquote>
+    <p class="msg">The field now shows &quot;4111 1111 1111 1111&quot;.</p>
+  </div>
+</li>
+<li class="step ok noshot" id="step-screen-reader-51c9-10">
+  
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">10</span><code>activate e97</code><span class="target">→ “Pay €31.99”</span><span class="res ok">ok</span></p>
+    <blockquote>Newsletter stays unchecked, total is 31.99 as promised. Paying.</blockquote>
+    
+  </div>
+</li></ol></details>
 </article>
-<article class="rat out-gave_up">
-  <img class="cover" src="replays/impatient-teen-9042.gif" alt="Replay of Raphael, 16">
-  <div class="rat-body">
-    <h3>📱 Raphael, 16</h3>
-    <div class="badge">🏳️ gave up</div>
-    <p class="muted">12 actions · 1m34s · touch</p>
-    <blockquote>Got all the way to paying but kept fat-fingering the card on the bus, and even after I typed 16 digits the red error just stayed there and the Pay button was gone off the bottom of the screen. Looked broken, I&#39;m out.</blockquote>
-    <details><summary>Step by step (12)</summary><ol class="steps"><li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/impatient-teen-9042-0001.webp" alt=""><span class="mark ok" style="left:81.79%;top:31.28%;width:11.28%;height:5.21%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#1 · <code>tap e3</code> → “Close” <span class="res ok">ok</span></div>
-          <blockquote>Ugh, a popup, nope. X.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/impatient-teen-9042-0002.webp" alt=""><span class="mark ok" style="left:8.97%;top:68.13%;width:23.59%;height:2.37%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#2 · <code>tap e27</code> → “Blue Teapot” <span class="res ok">ok</span></div>
-          <blockquote>Blue teapot right there, 24 bucks, tap.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/impatient-teen-9042-0003.webp" alt=""><span class="mark ok" style="left:5.13%;top:61.61%;width:31.79%;height:5.21%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#3 · <code>tap e51</code> → “Add to basket” <span class="res ok">ok</span></div>
-          <blockquote>Add to basket, obviously.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/impatient-teen-9042-0004.webp" alt=""><span class="mark ok" style="left:5.13%;top:77.25%;width:53.85%;height:2.37%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#4 · <code>tap e55</code> → “Go to basket and check out” <span class="res ok">ok</span></div>
-          <blockquote>Cool it&#39;s in. Check out, go.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/impatient-teen-9042-0005.webp" alt=""><span class="mark ok" style="left:5.13%;top:47.75%;width:34.10%;height:5.21%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#5 · <code>tap e71</code> → “Go to checkout” <span class="res ok">ok</span></div>
-          <blockquote>Wait, I already tapped check out... whatever, 31.99, go to checkout.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/impatient-teen-9042-0006.webp" alt=""><span class="mark ok" style="left:5.13%;top:24.17%;width:89.74%;height:4.74%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#6 · <code>type e76 Raphael Moreau</code> → “Full name” <span class="res ok">ok</span></div>
-          <blockquote>Ok a form, four boxes, fine. Name.</blockquote>
-          <div class="msg">The field now shows &quot;Rapnael Moreau&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/impatient-teen-9042-0007.webp" alt=""><span class="mark ok" style="left:5.13%;top:35.90%;width:89.74%;height:4.74%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#7 · <code>type e79 raph.moreau@gmail.com</code> → “Email” <span class="res ok">ok</span></div>
-          <blockquote>Whatever, close enough. Email.</blockquote>
-          <div class="msg">The field now shows &quot;rapy.moreau@gmail.com&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/impatient-teen-9042-0008.webp" alt=""><span class="mark ok" style="left:5.13%;top:47.63%;width:89.74%;height:4.74%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#8 · <code>type e82 06 12 34 56 78</code> → “Phone” <span class="res ok">ok</span></div>
-          <blockquote>Phone, any format, nice, no fuss.</blockquote>
-          <div class="msg">The field now shows &quot;06 12 34 56 78&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/impatient-teen-9042-0009.webp" alt=""><span class="mark ok" style="left:5.13%;top:56.64%;width:89.74%;height:4.74%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#9 · <code>type e84 4111 1111 1111 1111</code> → “Card number” <span class="res ok">ok</span></div>
-          <blockquote>Card number from mum&#39;s card, no expiry or code? Weird but ok.</blockquote>
-          <div class="msg">The field now shows &quot;4111 1111 11`1 1111&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/impatient-teen-9042-0010.webp" alt=""><span class="mark ok" style="left:5.13%;top:85.55%;width:27.69%;height:5.21%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#10 · <code>tap e97</code> → “Pay €31.99” <span class="res ok">ok</span></div>
-          <blockquote>Pay, done, let&#39;s go.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/impatient-teen-9042-0011.webp" alt=""><span class="mark ok" style="left:5.13%;top:69.91%;width:89.74%;height:4.98%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#11 · <code>type e84 4111 1111 1111 1111</code> → “Card number” <span class="res ok">ok</span></div>
-          <blockquote>Ugh, fat-fingered the card, red box says so. Retyping it.</blockquote>
-          <div class="msg">The field now shows &quot;41`1 1111 1111 `111&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/impatient-teen-9042-0012.webp" alt=""><span class="mark ok" style="left:5.13%;top:69.91%;width:89.74%;height:4.98%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#12 · <code>type e84 4111111111111111</code> → “Card number” <span class="res ok">ok</span></div>
-          <blockquote>Still red?? Bus is bumping, ok no spaces this time, slowly.</blockquote>
-          <div class="msg">The field now shows &quot;5111111111111111&quot;.</div>
-        </div>
-      </li></ol></details>
+<article class="rat o-gave_up" id="rat-impatient-teen-474e">
+  <div class="rat-head">
+    <button type="button" class="cover gif zoom" data-caption="Replay of Raphael, 16" aria-label="Enlarge the replay of Raphael, 16"><img loading="lazy" src="replays/impatient-teen-474e.gif" alt=""></button>
+    <div class="rat-info">
+      <div class="rat-title"><span class="face big">📱</span><h3>Raphael, 16</h3><span class="badge o-gave_up">Gave up</span></div>
+      <ul class="facts"><li>11 actions</li><li>1m29s</li><li>touch</li><li>0 findings</li></ul>
+      <blockquote class="last">I fixed the card and it&#39;s STILL red with weird symbols in it, I&#39;m out of patience on this bus. Not typing 16 digits a third time, I&#39;ll buy it later or somewhere else.</blockquote>
+      <p class="small muted">Ended on <code>/#/checkout</code></p>
+    </div>
   </div>
+  <details class="steps-box"><summary>Step by step <span class="muted">(11)</span></summary><ol class="steps"><li class="step ok" id="step-impatient-teen-474e-1">
+  <button type="button" class="shot zoom" style="--w:390;--h:844" data-caption="Raphael, 16, step 1: tap e3" aria-label="Enlarge screenshot: Raphael, 16, step 1: tap e3"><img loading="lazy" src="shots/impatient-teen-474e-0001.webp" alt=""><span class="mark ok" style="left:81.79%;top:31.28%;width:11.28%;height:5.21%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">1</span><code>tap e3</code><span class="target">→ “Close”</span><span class="res ok">ok</span></p>
+    <blockquote>Ugh, a popup, nope. Closing it.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-impatient-teen-474e-2">
+  <button type="button" class="shot zoom" style="--w:390;--h:844" data-caption="Raphael, 16, step 2: tap e27" aria-label="Enlarge screenshot: Raphael, 16, step 2: tap e27"><img loading="lazy" src="shots/impatient-teen-474e-0002.webp" alt=""><span class="mark ok" style="left:8.97%;top:68.01%;width:22.82%;height:2.49%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">2</span><code>tap e27</code><span class="target">→ “Blue Teapot”</span><span class="res ok">ok</span></p>
+    <blockquote>Blue Teapot, right there, that&#39;s the one.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-impatient-teen-474e-3">
+  <button type="button" class="shot zoom" style="--w:390;--h:844" data-caption="Raphael, 16, step 3: tap e51" aria-label="Enlarge screenshot: Raphael, 16, step 3: tap e51"><img loading="lazy" src="shots/impatient-teen-474e-0003.webp" alt=""><span class="mark ok" style="left:5.13%;top:61.61%;width:31.79%;height:5.21%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">3</span><code>tap e51</code><span class="target">→ “Add to basket”</span><span class="res ok">ok</span></p>
+    <blockquote>Add to basket, easy. Let&#39;s go.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-impatient-teen-474e-4">
+  <button type="button" class="shot zoom" style="--w:390;--h:844" data-caption="Raphael, 16, step 4: tap e55" aria-label="Enlarge screenshot: Raphael, 16, step 4: tap e55"><img loading="lazy" src="shots/impatient-teen-474e-0004.webp" alt=""><span class="mark ok" style="left:5.13%;top:70.26%;width:50.77%;height:2.49%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">4</span><code>tap e55</code><span class="target">→ “Go to basket and check out”</span><span class="res ok">ok</span></p>
+    <blockquote>Cool, it&#39;s in. Checkout, now.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-impatient-teen-474e-5">
+  <button type="button" class="shot zoom" style="--w:390;--h:844" data-caption="Raphael, 16, step 5: tap e71" aria-label="Enlarge screenshot: Raphael, 16, step 5: tap e71"><img loading="lazy" src="shots/impatient-teen-474e-0005.webp" alt=""><span class="mark ok" style="left:5.13%;top:47.75%;width:34.10%;height:5.21%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">5</span><code>tap e71</code><span class="target">→ “Go to checkout”</span><span class="res ok">ok</span></p>
+    <blockquote>€31.99, fine, whatever. Go to checkout.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-impatient-teen-474e-6">
+  <button type="button" class="shot zoom" style="--w:390;--h:844" data-caption="Raphael, 16, step 6: type e76 Raphael Moreau" aria-label="Enlarge screenshot: Raphael, 16, step 6: type e76 Raphael Moreau"><img loading="lazy" src="shots/impatient-teen-474e-0006.webp" alt=""><span class="mark ok" style="left:5.13%;top:24.17%;width:89.74%;height:4.74%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">6</span><code>type e76 Raphael Moreau</code><span class="target">→ “Full name”</span><span class="res ok">ok</span></p>
+    <blockquote>Short form at least. Name, done.</blockquote>
+    <p class="msg">The field now shows &quot;Rapnael Moreau&quot;.</p>
+  </div>
+</li>
+<li class="step ok" id="step-impatient-teen-474e-7">
+  <button type="button" class="shot zoom" style="--w:390;--h:844" data-caption="Raphael, 16, step 7: type e79 raphael@example.com" aria-label="Enlarge screenshot: Raphael, 16, step 7: type e79 raphael@example.com"><img loading="lazy" src="shots/impatient-teen-474e-0007.webp" alt=""><span class="mark ok" style="left:5.13%;top:35.90%;width:89.74%;height:4.74%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">7</span><code>type e79 raphael@example.com</code><span class="target">→ “Email”</span><span class="res ok">ok</span></p>
+    <blockquote>Whatever, typo in my name, it&#39;s fine. Email next.</blockquote>
+    <p class="msg">The field now shows &quot;rapyael@example.com&quot;.</p>
+  </div>
+</li>
+<li class="step ok" id="step-impatient-teen-474e-8">
+  <button type="button" class="shot zoom" style="--w:390;--h:844" data-caption="Raphael, 16, step 8: type e82 06 12 34 56 78" aria-label="Enlarge screenshot: Raphael, 16, step 8: type e82 06 12 34 56 78"><img loading="lazy" src="shots/impatient-teen-474e-0008.webp" alt=""><span class="mark ok" style="left:5.13%;top:47.63%;width:89.74%;height:4.74%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">8</span><code>type e82 06 12 34 56 78</code><span class="target">→ “Phone”</span><span class="res ok">ok</span></p>
+    <blockquote>Phone, any format, nice. Typing it.</blockquote>
+    <p class="msg">The field now shows &quot;06 12 34 56 78&quot;.</p>
+  </div>
+</li>
+<li class="step ok" id="step-impatient-teen-474e-9">
+  <button type="button" class="shot zoom" style="--w:390;--h:844" data-caption="Raphael, 16, step 9: type e84 4111 1111 1111 1111" aria-label="Enlarge screenshot: Raphael, 16, step 9: type e84 4111 1111 1111 1111"><img loading="lazy" src="shots/impatient-teen-474e-0009.webp" alt=""><span class="mark ok" style="left:5.13%;top:56.64%;width:89.74%;height:4.74%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">9</span><code>type e84 4111 1111 1111 1111</code><span class="target">→ “Card number”</span><span class="res ok">ok</span></p>
+    <blockquote>Card number, last thing. Almost done.</blockquote>
+    <p class="msg">The field now shows &quot;4111 1111 1111 `111&quot;.</p>
+  </div>
+</li>
+<li class="step ok" id="step-impatient-teen-474e-10">
+  <button type="button" class="shot zoom" style="--w:390;--h:844" data-caption="Raphael, 16, step 10: tap e97" aria-label="Enlarge screenshot: Raphael, 16, step 10: tap e97"><img loading="lazy" src="shots/impatient-teen-474e-0010.webp" alt=""><span class="mark ok" style="left:5.13%;top:85.55%;width:27.69%;height:5.21%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">10</span><code>tap e97</code><span class="target">→ “Pay €31.99”</span><span class="res ok">ok</span></p>
+    <blockquote>Done, pay. Come on, my stop is soon.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-impatient-teen-474e-11">
+  <button type="button" class="shot zoom" style="--w:390;--h:844" data-caption="Raphael, 16, step 11: type e84 4111 1111 1111 1111" aria-label="Enlarge screenshot: Raphael, 16, step 11: type e84 4111 1111 1111 1111"><img loading="lazy" src="shots/impatient-teen-474e-0011.webp" alt=""><span class="mark ok" style="left:5.13%;top:69.91%;width:89.74%;height:4.98%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">11</span><code>type e84 4111 1111 1111 1111</code><span class="target">→ “Card number”</span><span class="res ok">ok</span></p>
+    <blockquote>Ugh, fat-fingered the card. Fixing it quick, last try.</blockquote>
+    <p class="msg">The field now shows &quot;4111 `111 1111 11`1&quot;.</p>
+  </div>
+</li></ol></details>
 </article>
-<article class="rat out-success">
-  <img class="cover" src="replays/keyboard-only-60a9.gif" alt="Replay of Leonardo, 33 (keyboard only)">
-  <div class="rat-body">
-    <h3>⌨️ Leonardo, 33 (keyboard only)</h3>
-    <div class="badge">✅ made it</div>
-    <p class="muted">21 actions · 2m39s · keyboard</p>
-    <blockquote>Order confirmed on the Thank you page and the basket is back to 0. I could do every step with Tab and Enter and always saw where focus was.</blockquote>
-    <details><summary>Step by step (21)</summary><ol class="steps"><li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/keyboard-only-60a9-0001.webp" alt=""></div>
-        <div class="step-text">
-          <div class="step-n">#1 · <code>press Enter</code> <span class="res ok">ok</span></div>
-          <blockquote>A newsletter popup, but at least the focus ring is clearly on the close button. Enter to get rid of it.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/keyboard-only-60a9-0002.webp" alt=""></div>
-        <div class="step-text">
-          <div class="step-n">#2 · <code>press Tab</code> <span class="res ok">ok</span></div>
-          <blockquote>Good, the popup closed and focus landed on the heading where I can see it. Tabbing down toward the Blue Teapot.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/keyboard-only-60a9-0003.webp" alt=""></div>
-        <div class="step-text">
-          <div class="step-n">#3 · <code>press Tab</code> <span class="res ok">ok</span></div>
-          <blockquote>I&#39;m in the search box; no need to search, the teapot is right there. One more Tab.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/keyboard-only-60a9-0004.webp" alt=""></div>
-        <div class="step-text">
-          <div class="step-n">#4 · <code>press Enter</code> <span class="res ok">ok</span></div>
-          <blockquote>Focus ring is on Blue Teapot, nice and clear. Enter to open it.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/keyboard-only-60a9-0005.webp" alt=""></div>
-        <div class="step-text">
-          <div class="step-n">#5 · <code>press Tab</code> <span class="res ok">ok</span></div>
-          <blockquote>Product page, focus on the title, price with shipping shown upfront. Tab to Add to basket.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/keyboard-only-60a9-0006.webp" alt=""></div>
-        <div class="step-text">
-          <div class="step-n">#6 · <code>press Enter</code> <span class="res ok">ok</span></div>
-          <blockquote>Focus is on Add to basket. Enter.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/keyboard-only-60a9-0007.webp" alt=""></div>
-        <div class="step-text">
-          <div class="step-n">#7 · <code>press Tab</code> <span class="res ok">ok</span></div>
-          <blockquote>Confirmation message and basket shows 1. The checkout link is right after the button, so one Tab.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/keyboard-only-60a9-0008.webp" alt=""></div>
-        <div class="step-text">
-          <div class="step-n">#8 · <code>press Enter</code> <span class="res ok">ok</span></div>
-          <blockquote>Focus on the checkout link. Enter.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/keyboard-only-60a9-0009.webp" alt=""></div>
-        <div class="step-text">
-          <div class="step-n">#9 · <code>press Tab</code> <span class="res ok">ok</span></div>
-          <blockquote>Basket is clear: €31.99 total, no surprises. Tab to Go to checkout.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/keyboard-only-60a9-0010.webp" alt=""></div>
-        <div class="step-text">
-          <div class="step-n">#10 · <code>press Enter</code> <span class="res ok">ok</span></div>
-          <blockquote>Focus on Go to checkout. Enter.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/keyboard-only-60a9-0011.webp" alt=""></div>
-        <div class="step-text">
-          <div class="step-n">#11 · <code>press Tab</code> <span class="res ok">ok</span></div>
-          <blockquote>Checkout form, four fields and the pay button. Tab into Full name.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/keyboard-only-60a9-0012.webp" alt=""><span class="mark ok" style="left:14.06%;top:25.50%;width:71.88%;height:5.00%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#12 · <code>type e76 Leonardo Bianchi</code> → “Full name” <span class="res ok">ok</span></div>
-          <blockquote>In the name field. Typing my name.</blockquote>
-          <div class="msg">The field now shows &quot;Leonardo Bianchi&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/keyboard-only-60a9-0013.webp" alt=""></div>
-        <div class="step-text">
-          <div class="step-n">#13 · <code>press Tab</code> <span class="res ok">ok</span></div>
-          <blockquote>Name&#39;s in. Tab to email.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/keyboard-only-60a9-0014.webp" alt=""><span class="mark ok" style="left:14.06%;top:37.88%;width:71.88%;height:5.00%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#14 · <code>type e79 leonardo.bianchi@example.com</code> → “Email” <span class="res ok">ok</span></div>
-          <blockquote>Email for the receipt.</blockquote>
-          <div class="msg">The field now shows &quot;leonardo.bianchi@example.com&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/keyboard-only-60a9-0015.webp" alt=""></div>
-        <div class="step-text">
-          <div class="step-n">#15 · <code>press Tab</code> <span class="res ok">ok</span></div>
-          <blockquote>Tab to phone.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/keyboard-only-60a9-0016.webp" alt=""><span class="mark ok" style="left:14.06%;top:50.25%;width:71.88%;height:5.00%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#16 · <code>type e82 +39 333 123 4567</code> → “Phone” <span class="res ok">ok</span></div>
-          <blockquote>It says any format, so I&#39;ll type it the way I always do.</blockquote>
-          <div class="msg">The field now shows &quot;+39 333 123 4567&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/keyboard-only-60a9-0017.webp" alt=""></div>
-        <div class="step-text">
-          <div class="step-n">#17 · <code>press Tab</code> <span class="res ok">ok</span></div>
-          <blockquote>Tab to card number.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/keyboard-only-60a9-0018.webp" alt=""><span class="mark ok" style="left:14.06%;top:59.75%;width:71.88%;height:5.00%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#18 · <code>type e84 4242 4242 4242 4242</code> → “Card number” <span class="res ok">ok</span></div>
-          <blockquote>Card number. Odd that there&#39;s no expiry or CVC field, but fine.</blockquote>
-          <div class="msg">The field now shows &quot;4242 4242 4242 4242&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/keyboard-only-60a9-0019.webp" alt=""></div>
-        <div class="step-text">
-          <div class="step-n">#19 · <code>press Tab</code> <span class="res ok">ok</span></div>
-          <blockquote>Tab past the card field; the newsletter box is next and I&#39;ll leave it unchecked.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/keyboard-only-60a9-0020.webp" alt=""></div>
-        <div class="step-text">
-          <div class="step-n">#20 · <code>press Tab</code> <span class="res ok">ok</span></div>
-          <blockquote>Everything&#39;s filled and the newsletter box is unchecked, good. Tab on to the pay button.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/keyboard-only-60a9-0021.webp" alt=""></div>
-        <div class="step-text">
-          <div class="step-n">#21 · <code>press Enter</code> <span class="res ok">ok</span></div>
-          <blockquote>Focus ring is on Pay €31.99, total matches the basket. Enter to pay.</blockquote>
-          
-        </div>
-      </li></ol></details>
+<article class="rat o-success" id="rat-colorblind-905d">
+  <div class="rat-head">
+    <button type="button" class="cover gif zoom" data-caption="Replay of Botticelli, 29 (deuteranopia)" aria-label="Enlarge the replay of Botticelli, 29 (deuteranopia)"><img loading="lazy" src="replays/colorblind-905d.gif" alt=""></button>
+    <div class="rat-info">
+      <div class="rat-title"><span class="face big">🎨</span><h3>Botticelli, 29 (deuteranopia)</h3><span class="badge o-success">Made it</span></div>
+      <ul class="facts"><li>10 actions</li><li>2m28s</li><li>mouse</li><li>0 findings</li></ul>
+      <blockquote class="last">Order confirmed in plain words, &#39;Thank you! Your order is confirmed.&#39; Nothing on the way depended on telling red from green; only the Red Kettle and Green Mug tiles looked like the same olive, but their names saved me.</blockquote>
+      <p class="small muted">Ended on <code>/#/done</code></p>
+    </div>
   </div>
+  <details class="steps-box"><summary>Step by step <span class="muted">(10)</span></summary><ol class="steps"><li class="step ok" id="step-colorblind-905d-1">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Botticelli, 29 (deuteranopia), step 1: click e10" aria-label="Enlarge screenshot: Botticelli, 29 (deuteranopia), step 1: click e10"><img loading="lazy" src="shots/colorblind-905d-0001.webp" alt=""><span class="mark ok" style="left:44.61%;top:60.50%;width:8.13%;height:5.50%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">1</span><code>click e10</code><span class="target">→ “No thanks”</span><span class="res ok">ok</span></p>
+    <blockquote>A newsletter popup, classic. I&#39;ll just say no thanks and get to the teapot.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-colorblind-905d-2">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Botticelli, 29 (deuteranopia), step 2: click e27" aria-label="Enlarge screenshot: Botticelli, 29 (deuteranopia), step 2: click e27"><img loading="lazy" src="shots/colorblind-905d-0002.webp" alt=""><span class="mark ok" style="left:15.23%;top:62.75%;width:6.95%;height:2.63%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">2</span><code>click e27</code><span class="target">→ “Blue Teapot”</span><span class="res ok">ok</span></p>
+    <blockquote>The kettle and the mug are the same muddy olive to me, good thing they are labelled; blue I can see fine, so Blue Teapot it is.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-colorblind-905d-3">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Botticelli, 29 (deuteranopia), step 3: click e51" aria-label="Enlarge screenshot: Botticelli, 29 (deuteranopia), step 3: click e51"><img loading="lazy" src="shots/colorblind-905d-0003.webp" alt=""><span class="mark ok" style="left:14.06%;top:65.00%;width:9.69%;height:5.50%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">3</span><code>click e51</code><span class="target">→ “Add to basket”</span><span class="res ok">ok</span></p>
+    <blockquote>Clear page, price and shipping shown up front. Adding it to the basket.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-colorblind-905d-4">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Botticelli, 29 (deuteranopia), step 4: click e55" aria-label="Enlarge screenshot: Botticelli, 29 (deuteranopia), step 4: click e55"><img loading="lazy" src="shots/colorblind-905d-0004.webp" alt=""><span class="mark ok" style="left:14.06%;top:74.13%;width:15.47%;height:2.63%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">4</span><code>click e55</code><span class="target">→ “Go to basket and check out”</span><span class="res ok">ok</span></p>
+    <blockquote>The confirmation is in text, not just a colour, nice. On to the basket.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-colorblind-905d-5">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Botticelli, 29 (deuteranopia), step 5: click e71" aria-label="Enlarge screenshot: Botticelli, 29 (deuteranopia), step 5: click e71"><img loading="lazy" src="shots/colorblind-905d-0005.webp" alt=""><span class="mark ok" style="left:14.06%;top:50.38%;width:10.39%;height:5.50%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">5</span><code>click e71</code><span class="target">→ “Go to checkout”</span><span class="res ok">ok</span></p>
+    <blockquote>Total matches what the product page promised, €31.99, no surprises. Going to checkout.</blockquote>
+    
+  </div>
+</li>
+<li class="step ok" id="step-colorblind-905d-6">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Botticelli, 29 (deuteranopia), step 6: type e76 Botticelli Bianchi" aria-label="Enlarge screenshot: Botticelli, 29 (deuteranopia), step 6: type e76 Botticelli Bianchi"><img loading="lazy" src="shots/colorblind-905d-0006.webp" alt=""><span class="mark ok" style="left:14.06%;top:25.50%;width:71.88%;height:5.00%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">6</span><code>type e76 Botticelli Bianchi</code><span class="target">→ “Full name”</span><span class="res ok">ok</span></p>
+    <blockquote>Plain form with labels above each field, that I can work with. Name first.</blockquote>
+    <p class="msg">The field now shows &quot;Botticelli Bianchi&quot;.</p>
+  </div>
+</li>
+<li class="step ok" id="step-colorblind-905d-7">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Botticelli, 29 (deuteranopia), step 7: type e79 botticelli@example.com" aria-label="Enlarge screenshot: Botticelli, 29 (deuteranopia), step 7: type e79 botticelli@example.com"><img loading="lazy" src="shots/colorblind-905d-0007.webp" alt=""><span class="mark ok" style="left:14.06%;top:37.88%;width:71.88%;height:5.00%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">7</span><code>type e79 botticelli@example.com</code><span class="target">→ “Email”</span><span class="res ok">ok</span></p>
+    <blockquote>Email for the receipt.</blockquote>
+    <p class="msg">The field now shows &quot;botticelli@example.com&quot;.</p>
+  </div>
+</li>
+<li class="step ok" id="step-colorblind-905d-8">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Botticelli, 29 (deuteranopia), step 8: type e82 +39 333 555 0199" aria-label="Enlarge screenshot: Botticelli, 29 (deuteranopia), step 8: type e82 +39 333 555 0199"><img loading="lazy" src="shots/colorblind-905d-0008.webp" alt=""><span class="mark ok" style="left:14.06%;top:50.25%;width:71.88%;height:5.00%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">8</span><code>type e82 +39 333 555 0199</code><span class="target">→ “Phone”</span><span class="res ok">ok</span></p>
+    <blockquote>Any format, they say, so I&#39;ll type it the way I always do.</blockquote>
+    <p class="msg">The field now shows &quot;+39 333 555 0199&quot;.</p>
+  </div>
+</li>
+<li class="step ok" id="step-colorblind-905d-9">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Botticelli, 29 (deuteranopia), step 9: type e84 4111 1111 1111 1111" aria-label="Enlarge screenshot: Botticelli, 29 (deuteranopia), step 9: type e84 4111 1111 1111 1111"><img loading="lazy" src="shots/colorblind-905d-0009.webp" alt=""><span class="mark ok" style="left:14.06%;top:59.75%;width:71.88%;height:5.00%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">9</span><code>type e84 4111 1111 1111 1111</code><span class="target">→ “Card number”</span><span class="res ok">ok</span></p>
+    <blockquote>Card number with spaces, the way it is printed on the card.</blockquote>
+    <p class="msg">The field now shows &quot;4111 1111 1111 1111&quot;.</p>
+  </div>
+</li>
+<li class="step ok" id="step-colorblind-905d-10">
+  <button type="button" class="shot zoom" style="--w:1280;--h:800" data-caption="Botticelli, 29 (deuteranopia), step 10: click e97" aria-label="Enlarge screenshot: Botticelli, 29 (deuteranopia), step 10: click e97"><img loading="lazy" src="shots/colorblind-905d-0010.webp" alt=""><span class="mark ok" style="left:14.06%;top:90.25%;width:8.44%;height:5.50%"></span></button>
+  <div class="step-text">
+    <p class="step-line"><span class="step-n">10</span><code>click e97</code><span class="target">→ “Pay €31.99”</span><span class="res ok">ok</span></p>
+    <blockquote>Newsletter box is unticked by default, good, I leave it. Everything filled in, paying €31.99.</blockquote>
+    
+  </div>
+</li></ol></details>
 </article>
-<article class="rat out-success">
-  <img class="cover" src="replays/colorblind-0da6.gif" alt="Replay of Botticelli, 29 (deuteranopia)">
-  <div class="rat-body">
-    <h3>🎨 Botticelli, 29 (deuteranopia)</h3>
-    <div class="badge">✅ made it</div>
-    <p class="muted">10 actions · 2m26s · mouse</p>
-    <blockquote>Order confirmed in plain words, basket back to 0. Every state was spelled out in text, so the red/green that usually trips me up never mattered; only the kettle and mug thumbnails looked like the same olive, and their names saved me.</blockquote>
-    <details><summary>Step by step (10)</summary><ol class="steps"><li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/colorblind-0da6-0001.webp" alt=""><span class="mark ok" style="left:44.61%;top:60.50%;width:8.13%;height:5.50%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#1 · <code>click e10</code> → “No thanks” <span class="res ok">ok</span></div>
-          <blockquote>A newsletter popup before I&#39;ve even looked around. &#39;No thanks&#39; is clearly labelled, so I&#39;ll dismiss it.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/colorblind-0da6-0002.webp" alt=""><span class="mark ok" style="left:15.23%;top:62.88%;width:7.19%;height:2.50%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#2 · <code>click e27</code> → “Blue Teapot” <span class="res ok">ok</span></div>
-          <blockquote>The kettle and the mug are the same muddy olive to me, but thankfully every product has a text name. The blue one is the one I can actually tell apart, and it&#39;s labelled Blue Teapot, so I&#39;ll open it.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/colorblind-0da6-0003.webp" alt=""><span class="mark ok" style="left:14.06%;top:65.00%;width:9.69%;height:5.50%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#3 · <code>click e51</code> → “Add to basket” <span class="res ok">ok</span></div>
-          <blockquote>Clear product page, price plus shipping shown up front, which I appreciate. Adding it to the basket.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/colorblind-0da6-0004.webp" alt=""><span class="mark ok" style="left:14.06%;top:74.25%;width:16.41%;height:2.50%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#4 · <code>click e55</code> → “Go to basket and check out” <span class="res ok">ok</span></div>
-          <blockquote>Good, it says in words that the teapot is in my basket, I don&#39;t have to guess from a coloured badge. On to checkout.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/colorblind-0da6-0005.webp" alt=""><span class="mark ok" style="left:14.06%;top:50.38%;width:10.39%;height:5.50%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#5 · <code>click e71</code> → “Go to checkout” <span class="res ok">ok</span></div>
-          <blockquote>Total is €31.99, matching what the product page told me. No surprises, so I&#39;ll go to checkout.</blockquote>
-          
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/colorblind-0da6-0006.webp" alt=""><span class="mark ok" style="left:14.06%;top:25.50%;width:71.88%;height:5.00%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#6 · <code>type e76 Botticelli Rossi</code> → “Full name” <span class="res ok">ok</span></div>
-          <blockquote>Standard checkout form, newsletter box unchecked by default, good. Starting with my name.</blockquote>
-          <div class="msg">The field now shows &quot;Botticelli Rossi&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/colorblind-0da6-0007.webp" alt=""><span class="mark ok" style="left:14.06%;top:37.88%;width:71.88%;height:5.00%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#7 · <code>type e79 botticelli@example.com</code> → “Email” <span class="res ok">ok</span></div>
-          <blockquote>Email for the receipt.</blockquote>
-          <div class="msg">The field now shows &quot;botticelli@example.com&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/colorblind-0da6-0008.webp" alt=""><span class="mark ok" style="left:14.06%;top:50.25%;width:71.88%;height:5.00%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#8 · <code>type e82 +39 345 678 9012</code> → “Phone” <span class="res ok">ok</span></div>
-          <blockquote>It says any format, so I&#39;ll type my number the way I normally write it.</blockquote>
-          <div class="msg">The field now shows &quot;+39 345 678 9012&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/colorblind-0da6-0009.webp" alt=""><span class="mark ok" style="left:14.06%;top:59.75%;width:71.88%;height:5.00%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#9 · <code>type e84 4242 4242 4242 4242</code> → “Card number” <span class="res ok">ok</span></div>
-          <blockquote>Card number now. No hint about the format, so I&#39;ll type it with spaces like it&#39;s printed on the card.</blockquote>
-          <div class="msg">The field now shows &quot;4242 4242 4242 4242&quot;.</div>
-        </div>
-      </li>
-<li class="step ok">
-        <div class="shot"><img loading="lazy" src="shots/colorblind-0da6-0010.webp" alt=""><span class="mark ok" style="left:14.06%;top:90.25%;width:8.44%;height:5.50%"></span></div>
-        <div class="step-text">
-          <div class="step-n">#10 · <code>click e97</code> → “Pay €31.99” <span class="res ok">ok</span></div>
-          <blockquote>Everything filled in, newsletter left unticked. Pay €31.99, and let&#39;s see if any field gets flagged in a colour I can&#39;t read.</blockquote>
-          
-        </div>
-      </li></ol></details>
-  </div>
-</article></div>
-<footer>Made with <a href="https://github.com/Taiizor/labrats">labrats</a>. AI rats are a first-pass filter: they find real barriers fast, but they are not your users. Confirm what matters with people.<br>Machine-readable findings: <code>findings.json</code> · summary: <code>report.md</code></footer>
-</div></body></html>
+</section>
+</main>
+<footer class="wrap foot">Made with <a href="https://github.com/Taiizor/labrats">labrats</a>. AI rats are a first-pass filter: they find real barriers fast, but they are not your users. Confirm what matters with people.<br>Machine-readable findings: <code>findings.json</code> · summary: <code>report.md</code></footer>
+<dialog class="viewer" id="viewer" closedby="any" aria-label="Enlarged image"><form method="dialog"><button class="close" aria-label="Close">×</button></form><div class="viewer-body"></div></dialog>
+<script>
+(() => {
+  const first = {};
+  for (const img of document.querySelectorAll("img[data-img]")) first[img.dataset.img] = img.getAttribute("src");
+  for (const img of document.querySelectorAll("img[data-same]")) img.src = first[img.dataset.same];
+
+  const viewer = document.getElementById("viewer");
+  const body = viewer.querySelector(".viewer-body");
+  const reveal = (hash) => {
+    let el = null;
+    try { el = document.getElementById(decodeURIComponent(hash)); } catch {}
+    for (let d = el && el.closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) d.open = true;
+    return el;
+  };
+  document.addEventListener("click", (e) => {
+    const zoom = e.target.closest("button.zoom");
+    if (zoom) {
+      const big = document.createElement("div");
+      big.className = zoom.classList.contains("shot") ? "shot" : "gif";
+      big.setAttribute("style", zoom.getAttribute("style") || "");
+      big.innerHTML = zoom.innerHTML;
+      for (const img of big.querySelectorAll("img")) img.loading = "eager";
+      const cap = document.createElement("p");
+      cap.className = "cap";
+      cap.textContent = zoom.dataset.caption || "";
+      body.replaceChildren(big, cap);
+      viewer.showModal();
+      return;
+    }
+    const a = e.target.closest('a[href^="#"]');
+    if (a) reveal(a.getAttribute("href").slice(1));
+  });
+  // Light dismiss where <dialog closedby> is missing: a press and release both outside the dialog.
+  if (!("closedBy" in HTMLDialogElement.prototype)) {
+    const outside = (e) => {
+      const r = viewer.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    viewer.addEventListener("pointerdown", (e) => { pressedOutside = outside(e); });
+    viewer.addEventListener("pointerup", (e) => { if (pressedOutside && outside(e)) viewer.close(); });
+  }
+  if (location.hash) reveal(location.hash.slice(1))?.scrollIntoView();
+  addEventListener("hashchange", () => reveal(location.hash.slice(1)));
+
+  const expand = document.querySelector(".expand");
+  const issues = [...document.querySelectorAll(".issue")];
+  const sync = () => expand?.setAttribute("aria-expanded", String(issues.every((d) => d.open)));
+  expand?.addEventListener("click", () => {
+    const open = expand.getAttribute("aria-expanded") !== "true";
+    for (const d of issues) d.open = open;
+    sync();
+  });
+  document.addEventListener("toggle", (e) => { if (e.target.classList?.contains("issue")) sync(); }, true);
+
+  let reopen = [];
+  addEventListener("beforeprint", () => {
+    reopen = [...document.querySelectorAll("details:not([open])")];
+    for (const d of reopen) d.open = true;
+  });
+  addEventListener("afterprint", () => { for (const d of reopen) d.open = false; });
+})();
+</script>
+</body></html>

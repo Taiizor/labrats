@@ -180,7 +180,7 @@ export function createRun(opts: {
 export function ensureStateGitignore(state: string): void {
   mkdirSync(state, { recursive: true });
   const file = join(state, ".gitignore");
-  const want = ["runs/", "auth/", "daemon.json", "daemon.log", "current-run"];
+  const want = ["runs/", "auth/", "daemon.json", "daemon.lock", "daemon.log", "current-run"];
   let have: string[] = [];
   try {
     have = readFileSync(file, "utf8").split(/\r?\n/);

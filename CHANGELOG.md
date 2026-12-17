@@ -38,7 +38,8 @@ All notable changes to this project are documented here. The format follows
   in a list you open one by one and filter by severity; screenshots kept to a set height and enlarged on
   click, so a phone screenshot no longer makes each issue a screen tall; tables that turn into cards on a
   phone; each rat full width with its steps as a timeline; a section menu that stays on screen; dark mode
-  throughout. `--single-file` stores an image used more than once only once.
+  throughout. `--single-file` stores an image used more than once only once. The sample reports in
+  `docs/demo` come from a fresh run with it: still 2 of 5 before the fixes and 4 of 5 after.
 - Skills, from a test on a live shop in another language: `user-test` takes a first look in a throwaway
   run, says where a task ends when the real end (payment, sign-up) is off limits, adapts the rats to an
   app in another language, and sets apart what the test itself caused (blocked requests, bot checks).
@@ -51,6 +52,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Rats started at the same moment, as the `user-test` skill sends them, could each start a daemon. A
+  session opened on one that lost the race was gone at its first action ("No live session"), and that
+  daemon kept its browser running. One daemon now serves a state folder (`daemon.lock`); the others exit,
+  and every client uses the one that serves. A lock left by a daemon that died is taken over.
 - `skills install` and `init` failed under Yarn's Plug'n'Play (`yarn dlx labrats`): `cpSync` cannot read
   the package's zip archive. They copy with plain reads and writes now.
 - `skills install --target` with an unknown name (a typo such as `claud` for `claude`) installed the skills into a

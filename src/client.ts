@@ -55,11 +55,13 @@ export async function ensureDaemon(state: string): Promise<DaemonInfo> {
   });
   child.unref();
 
+  // Accept whichever daemon answers: when several clients start one at the same moment, only one serves
+  // the folder (see daemon.lock) and the others exit.
   const deadline = Date.now() + 20_000;
   while (Date.now() < deadline) {
     await new Promise((r) => setTimeout(r, 150));
     const info = readInfo(state);
-    if (info && info.pid === child.pid && (await alive(info))) return info;
+    if (info && (await alive(info))) return info;
   }
   throw new Error(`The labrats daemon did not start. See ${join(state, "daemon.log")}.`);
 }

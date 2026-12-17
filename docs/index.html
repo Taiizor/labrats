@@ -3,28 +3,144 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>labrats: sample reports</title>
+  <meta name="description" content="Five AI rats with real limits try to buy a teapot in a deliberately flawed demo shop: the labrats reports before and after the fixes.">
   <link rel="icon" type="image/svg+xml" href="media/logo.svg">
+  <meta property="og:title" content="labrats: sample reports">
+  <meta property="og:description" content="Five AI rats with real limits try to buy a teapot. Two make it; after the fixes, four do.">
   <meta property="og:image" content="https://taiizor.github.io/labrats/media/social-preview.png">
   <style>
-    body { margin: 0; font: 17px/1.55 system-ui, sans-serif; color: #1c1917; background: #f5f5f4; }
-    main { max-width: 760px; margin: 0 auto; padding: 48px 20px; }
-    a { color: #4338ca; }
-    img { max-width: 100%; border-radius: 10px; }
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f6f5f1, #131312); --card: light-dark(#fff, #1d1d1b); --sunk: light-dark(#eeece5, #272724);
+      --ink: light-dark(#1c1c1a, #f0efe9); --muted: light-dark(#5e5d57, #a8a79f); --line: light-dark(#e3e0d7, #35342f);
+      --accent: light-dark(#4f3fd0, #aaa0f8);
+      --ok: light-dark(#15803d, #4ade80); --bad: light-dark(#c2410c, #fb923c); --stuck: light-dark(#7e22ce, #c084fc);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    a { color: var(--accent); }
+    code { font: 14px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--sunk); padding: 2px 6px; border-radius: 6px; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+    .top { border-bottom: 1px solid var(--line); }
+    .top .wrap { display: flex; align-items: center; gap: 12px; height: 60px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: var(--ink); text-decoration: none; }
+    .top nav { margin-left: auto; display: flex; gap: 4px; }
+    .top nav a { color: var(--muted); text-decoration: none; padding: 6px 10px; border-radius: 8px; font-size: 15px; }
+    .top nav a:hover { background: var(--sunk); color: var(--ink); }
+    .hero { padding: 48px 0 8px; max-width: 760px; }
+    .eyebrow { margin: 0; color: var(--muted); font-size: 14px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+    h1 { font-size: clamp(32px, 5vw, 50px); line-height: 1.06; letter-spacing: -.025em; margin: 10px 0 14px; }
+    .lede { margin: 0; font-size: 18px; color: var(--muted); }
+    .lede strong { color: var(--ink); }
+    .runs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 36px 0 0; padding: 0; list-style: none; }
+    @media (max-width: 720px) { .runs { grid-template-columns: minmax(0, 1fr); } }
+    .run { position: relative; display: flex; flex-direction: column; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; }
+    .run:hover { border-color: var(--muted); }
+    .run h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--muted); }
+    .run h2 a { color: inherit; text-decoration: none; }
+    /* The whole card opens the report. */
+    .run h2 a::after { content: ""; position: absolute; inset: 0; border-radius: 16px; }
+    .run h2 a:focus-visible { outline: none; }
+    .run:has(a:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .score { margin: 0; font-size: 34px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; }
+    .score small { font-size: 18px; color: var(--muted); font-weight: 600; }
+    .bar { display: flex; gap: 3px; height: 10px; }
+    .bar span { border-radius: 3px; }
+    .g-ok { background: var(--ok); } .g-bad { background: var(--bad); } .g-stuck { background: var(--stuck); }
+    .rats { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 15px; }
+    .rats li { display: flex; align-items: center; gap: 10px; }
+    .rats .who { flex: 1; min-width: 0; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 1px 9px 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--c) 13%, transparent); color: var(--c); white-space: nowrap; }
+    .badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .o-ok { --c: var(--ok); } .o-bad { --c: var(--bad); } .o-stuck { --c: var(--stuck); }
+    .open { margin-top: auto; font-weight: 600; color: var(--accent); }
+    .replay { margin: 40px 0 0; }
+    .replay img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); background: #111; }
+    .replay figcaption { margin-top: 8px; font-size: 14px; color: var(--muted); }
+    section { margin: 48px 0 0; }
+    section h2 { font-size: 24px; letter-spacing: -.01em; margin: 0 0 8px; }
+    .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 16px 0 0; padding: 0; list-style: none; counter-reset: step; }
+    @media (max-width: 720px) { .steps { grid-template-columns: minmax(0, 1fr); } }
+    .steps li { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; counter-increment: step; }
+    .steps li::before { content: counter(step); display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--sunk); font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+    .steps b { display: block; margin-bottom: 4px; }
+    .steps p { margin: 0; color: var(--muted); font-size: 15px; }
+    .steps code { font-size: 13px; overflow-wrap: anywhere; }
+    footer { margin: 56px 0 40px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
   </style>
 </head>
 <body>
-  <main>
-    <h1><img src="media/logo.svg" width="56" height="56" alt="" style="vertical-align:middle;border-radius:0;margin-right:10px">labrats: sample reports</h1>
-    <p>Five AI rats with real limits tried to buy a teapot in the
-      <a href="https://github.com/Taiizor/labrats/tree/main/examples/demo-shop">deliberately flawed demo shop</a>.
-      Two made it. After the fixes, four did.</p>
-    <ul>
-      <li><a href="demo/before/">Before the fixes: 2 of 5 made it</a></li>
-      <li><a href="demo/after/">After the fixes: 4 of 5 made it</a></li>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="https://github.com/Taiizor/labrats"><img src="media/logo.svg" width="30" height="30" alt="">labrats</a>
+      <nav aria-label="labrats">
+        <a href="https://github.com/Taiizor/labrats#readme">Docs</a>
+        <a href="https://www.npmjs.com/package/labrats">npm</a>
+        <a href="https://github.com/Taiizor/labrats">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="hero">
+      <p class="eyebrow">Sample reports</p>
+      <h1>Five rats, one teapot</h1>
+      <p class="lede">Five AI rats with real limits tried to buy a teapot in a
+        <a href="https://github.com/Taiizor/labrats/tree/main/examples/demo-shop">deliberately flawed demo shop</a>.
+        Nobody told them where the traps were. <strong>Two made it. After the fixes, four did.</strong></p>
+    </div>
+
+    <ul class="runs">
+      <li class="run">
+        <h2><a href="demo/before/">Before the fixes</a></h2>
+        <p class="score">2 <small>of 5 made it</small></p>
+        <div class="bar" role="img" aria-label="2 made it, 2 gave up, 1 got stuck"><span class="g-ok" style="flex:2"></span><span class="g-bad" style="flex:2"></span><span class="g-stuck" style="flex:1"></span></div>
+        <ul class="rats">
+          <li><span aria-hidden="true">👵</span><span class="who">Sofonisba, 72</span><span class="badge o-bad">Gave up</span></li>
+          <li><span aria-hidden="true">🦯</span><span class="who">Donatello, 38 (blind)</span><span class="badge o-ok">Made it</span></li>
+          <li><span aria-hidden="true">📱</span><span class="who">Raphael, 16</span><span class="badge o-bad">Gave up</span></li>
+          <li><span aria-hidden="true">⌨️</span><span class="who">Leonardo, 33 (keyboard only)</span><span class="badge o-stuck">Got stuck</span></li>
+          <li><span aria-hidden="true">🎨</span><span class="who">Botticelli, 29 (deuteranopia)</span><span class="badge o-ok">Made it</span></li>
+        </ul>
+        <span class="open" aria-hidden="true">Open the report →</span>
+      </li>
+      <li class="run">
+        <h2><a href="demo/after/">After the fixes</a></h2>
+        <p class="score">4 <small>of 5 made it</small></p>
+        <div class="bar" role="img" aria-label="4 made it, 1 gave up"><span class="g-ok" style="flex:4"></span><span class="g-bad" style="flex:1"></span></div>
+        <ul class="rats">
+          <li><span aria-hidden="true">👵</span><span class="who">Sofonisba, 72</span><span class="badge o-ok">Made it</span></li>
+          <li><span aria-hidden="true">🦯</span><span class="who">Donatello, 38 (blind)</span><span class="badge o-ok">Made it</span></li>
+          <li><span aria-hidden="true">📱</span><span class="who">Raphael, 16</span><span class="badge o-bad">Gave up</span></li>
+          <li><span aria-hidden="true">⌨️</span><span class="who">Leonardo, 33 (keyboard only)</span><span class="badge o-ok">Made it</span></li>
+          <li><span aria-hidden="true">🎨</span><span class="who">Botticelli, 29 (deuteranopia)</span><span class="badge o-ok">Made it</span></li>
+        </ul>
+        <span class="open" aria-hidden="true">Open the report →</span>
+      </li>
     </ul>
-    <p><img src="demo/before/replays/all-rats.gif" alt="Five rats try to buy a teapot, side by side"></p>
-    <p><a href="https://github.com/Taiizor/labrats">github.com/Taiizor/labrats</a></p>
+
+    <figure class="replay">
+      <img src="demo/before/replays/all-rats.gif" width="1080" height="600" alt="The five rats try to buy a teapot side by side, before the fixes" loading="lazy">
+      <figcaption>Before the fixes, every rat side by side: what each one saw, where it aimed and what it thought.</figcaption>
+    </figure>
+
+    <section>
+      <h2>How these were made</h2>
+      <p class="lede">Each rat was played by a Claude subagent with the <code>user-test</code> skill's prompt. labrats decided what each one could see and do.</p>
+      <ol class="steps">
+        <li><b>Send in the rats</b><p>A grandmother, a blind screen-reader user, a teenager on a phone, a keyboard-only user and a colour-blind buyer, each held to their limits.</p></li>
+        <li><b>Fix what they hit</b><p>13 of the 14 issues were gone after the fixes. Diff <code>examples/demo-shop</code> against <code>examples/demo-shop-fixed</code>.</p></li>
+        <li><b>Prove it</b><p>The same rats with the same seeds went through again, and <code>labrats compare</code> showed what changed.</p></li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Try it yourself</h2>
+      <p class="lede">Serve the demo shop with <code>npx labrats demo</code>, or the fixed one with <code>npx labrats demo --fixed</code>, and point your coding agent at it with the <code>user-test</code> skill.</p>
+    </section>
+
+    <footer>labrats is a first-pass filter: AI rats find real barriers fast, but they are not your users. Confirm what matters with people. · <a href="https://github.com/Taiizor/labrats">github.com/Taiizor/labrats</a></footer>
   </main>
 </body>
 </html>

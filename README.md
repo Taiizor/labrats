@@ -24,24 +24,25 @@ shop. Open the full report: **[before the fixes](https://taiizor.github.io/labra
 ```text
 🐀 5 rats · 2 made it · 2 gave up · 1 got stuck
 Top issues:
-  🔴 L01 "0" has no meaningful label (👵🦯📱⌨️🎨)
-  🔴 L02 Text with too little contrast (👵📱⌨️🎨)
-  🔴 L03 A checkbox has no meaningful label (👵🦯📱🎨)
-  🟠 L04 Rats struggled on /#/checkout (👵🦯📱🎨)
-  🔴 L05 Rats gave up on /#/checkout (👵📱)
+  🔴 L01 "0" has no meaningful label (📱👵🎨🦯⌨️)
+  🔴 L02 Text with too little contrast (📱👵🎨⌨️)
+  🔴 L03 A checkbox has no meaningful label (📱👵🎨🦯)
+  🟠 L04 Rats struggled on /#/checkout (📱👵🎨🦯)
+  🔴 L05 Rats gave up on /#/checkout (📱👵)
 ```
 
 Nobody told them where the traps were. In their own words:
 
-> 👵 “The basket says the teapot is 24 euros but the paying button wants 31 euros 99 and nobody tells me
-> why, […] I am not giving my card number to a shop that changes the price; I will ask my grandson on
-> Sunday.”
+> 👵 “The basket said my teapot was 24 euros, but the button now says Pay 31.99 and nowhere does it tell me
+> what the extra 8 euros is for. I am not pressing a final button for more money than I was told; I will
+> ask my grandson to look at it with me first.”
 >
-> ⌨️ “The page has only three Tab stops (logo, cart, back link) and then drops me into the browser bar, so
-> 'Add to cart' can't be reached with the keyboard at all.”
+> ⌨️ “I tabbed through the teapot page twice: logo, cart, All products, and then focus falls straight out
+> of the page. The Add to cart button never takes keyboard focus, […] so I physically cannot add the
+> teapot to my cart.”
 >
-> 📱 “It just says 'Invalid input' and turns my phone red without saying what's wrong, […] and the price
-> went from 24 to 31.99 for no reason. Not typing all this again, bye.”
+> 📱 “It just keeps saying Invalid input and won't tell me what's wrong, plus the price jumped from 24 to
+> 31.99 for no reason. I'm on the bus, I'm not doing this, closing the tab.”
 
 ## Then fix it, and prove it
 
@@ -57,30 +58,24 @@ more sessions with other `--seed`s.
 
 | Rat                              | Before       | After      |    |
 |----------------------------------|--------------|------------|----|
-| 👵 Sofonisba, 72                 | 🏳️ gave up   | ✅ made it | ⬆️ |
-| 🦯 Donatello, 38 (blind)         | ✅ made it   | ✅ made it |    |
 | 📱 Raphael, 16                   | 🏳️ gave up   | 🏳️ gave up |    |
-| ⌨️ Leonardo, 33 (keyboard only)  | 🪤 got stuck | ✅ made it | ⬆️ |
+| 👵 Sofonisba, 72                 | 🏳️ gave up   | ✅ made it | ⬆️ |
 | 🎨 Botticelli, 29 (deuteranopia) | ✅ made it   | ✅ made it |    |
+| 🦯 Donatello, 38 (blind)         | ✅ made it   | ✅ made it |    |
+| ⌨️ Leonardo, 33 (keyboard only)  | 🪤 got stuck | ✅ made it | ⬆️ |
 
-Resolved (11) · Still there (2) · New (0)
+Resolved (13) · Still there (1) · New (0)
 ```
 
-Raphael still gave up, and the report says why. On a bumpy bus, Raphael fat-fingered the card number
-twice. With 16 digits finally in, the red error was still there, because the fixed checkout only checks
-again when you press Pay, and the error box had pushed Pay off the screen. Raphael's patience ran out first.
+Raphael still gave up, and the report says why. On a bumpy bus, Raphael's thumb slipped a backtick into
+the card number (``4111 1111 1111 `111``). The fixed checkout named the field and what it wanted, but the
+retyped number slipped twice more (``4111 `111 1111 11`1``), and with 11 of 12 actions spent, Raphael was
+done. The shop also took `rapyael@example.com` without a word.
 
-So the checkout now checks a field again as you type, and only Raphael went through again:
-
-```text
-Re-ran 1 of 5 rats; the rest were not sent again. Before: 0/1 made it · After: 1/1 made it
-
-| 📱 Raphael, 16 | 🏳️ gave up | ✅ made it | ⬆️ |
-```
-
-Raphael made it, but one run is one sample: this time the typo kept the card at 16 digits, so the error
-never showed up at all. The shop took a card number that fails the checksum, and an email with a typo in
-it, without a word. That is the next fix.
+One run is one sample, but a thumb slipping on a bus is not rare. A card field that ignores anything but
+digits (and brings up the phone's number pad), and a second look at an email address that seems mistyped,
+would have let Raphael through. That is the next fix. When a fix concerns one rat, send only that rat
+again: `compare` says which rats were not re-run.
 
 The fixed shop ships with labrats (`npx labrats demo --fixed`). To see what each fix took, diff
 [`examples/demo-shop`](examples/demo-shop) against [`examples/demo-shop-fixed`](examples/demo-shop-fixed).
@@ -103,7 +98,7 @@ not by the prompt:
 | 🎨 Colour blind | is told it is colour blind | sees screenshots through a deuteranopia filter; red-only error states vanish |
 | 🐌 Slow 3G | is told the network is slow | gets real network and CPU throttling, and the waiting counts against its patience |
 | 🤲 Shaky hands | — | misses targets smaller than 24 px, reproducibly (seeded) |
-| 👵 Clumsy typing | — | makes seeded neighbour-key slips: in the run above "Sofonisba Rossi" came out as "Sofonisba Rlssi" |
+| 👵 Clumsy typing | — | makes seeded neighbour-key slips: in the run above "Sofonisba Rossi" came out as "Sofonisba Roxsi" |
 | 🎙️ Voice control | — | can only click what answers to the words on it: a button that reads "Add to cart" but is named "Submit" in code does not answer, and the slow mouse grid costs it patience |
 | 🧭 Every rat but the power user | is told not to guess URLs | `goto` only reaches addresses it has seen (a link, a page it was on); only the power user types URLs |
 
