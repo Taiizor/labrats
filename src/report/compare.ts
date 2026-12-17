@@ -12,9 +12,20 @@ const ICON: Record<RatSummary["outcome"], string> = {
   in_progress: "⏳ running",
 };
 
+/** Could the change in how many rats made it be luck? */
+export interface Chance {
+  before: { success: number; total: number };
+  after: { success: number; total: number };
+  /** Two-sided Fisher's exact test: how likely a gap at least this big is if nothing changed. */
+  p: number;
+  verdict: "no-change" | "likely-real" | "could-be-chance";
+}
+
 export interface Comparison {
   before: ReportModel["totals"];
   after: ReportModel["totals"];
+  /** Over the rats that went through again (all of them, unless only some were re-run). */
+  chance: Chance;
   rats: {
     emoji: string;
     name: string;
@@ -38,6 +49,50 @@ const issueKey = (i: Issue) => `${i.kind}|${i.title.toLowerCase()}`;
 
 function score(outcomes: string[]): number {
   return outcomes.filter((o) => o === "success").length / Math.max(outcomes.length, 1);
+}
+
+/**
+ * Two-sided Fisher's exact test on the table [[a, b], [c, d]] (made it / did not, before and after): the
+ * probability of a split at least as uneven as this one if both came from the same success rate. Exact,
+ * which matters for the handful of rats a run has.
+ */
+export function fisherExact(a: number, b: number, c: number, d: number): number {
+  const n = a + b + c + d;
+  const row = a + b;
+  const col = a + c;
+  if (row === 0 || row === n || col === 0 || col === n) return 1;
+  const lf = [0];
+  for (let k = 1; k <= n; k++) lf.push(lf[k - 1]! + Math.log(k));
+  const logP = (x: number) =>
+    lf[row]! + lf[n - row]! + lf[col]! + lf[n - col]! - lf[n]! - lf[x]! - lf[row - x]! - lf[col - x]! - lf[n - row - col + x]!;
+  const observed = logP(a);
+  let p = 0;
+  for (let x = Math.max(0, row + col - n); x <= Math.min(row, col); x++) {
+    const lp = logP(x);
+    if (lp <= observed + 1e-7) p += Math.exp(lp);
+  }
+  return Math.min(1, p);
+}
+
+export function chanceOf(before: Chance["before"], after: Chance["after"]): Chance {
+  const p = fisherExact(before.success, before.total - before.success, after.success, after.total - after.success);
+  const rate = (x: Chance["before"]) => (x.total ? x.success / x.total : 0);
+  const verdict = rate(before) === rate(after) ? "no-change" : p < 0.05 ? "likely-real" : "could-be-chance";
+  return { before, after, p, verdict };
+}
+
+function chanceLine(c: Chance): string | undefined {
+  const p = c.p < 0.001 ? "p < 0.001" : `p = ${c.p.toFixed(c.p < 0.01 ? 3 : 2)}`;
+  const runs = (n: number) => `${n} run${n === 1 ? "" : "s"}`;
+  if (c.verdict === "likely-real") return `Unlikely to be luck (${p}, Fisher's exact test).`;
+  if (c.verdict === "could-be-chance") {
+    return (
+      `Could be luck: with ${runs(c.before.total)} before and ${c.after.total} after, a gap this size can happen by chance ` +
+      `alone (${p}, Fisher's exact test). Send each rat more than once for a firmer answer: \`labrats auto --repeat 3\`, ` +
+      `or more sessions with other \`--seed\`s.`
+    );
+  }
+  return undefined;
 }
 
 /** Before/after: which rats now make it, which issues went away, which are new. */
@@ -88,22 +143,31 @@ export function compareRuns(beforeId: string, afterId: string, state: string): C
   const remaining = after.issues.filter((i) => beforeKeys.has(issueKey(i)));
   const introduced = after.issues.filter((i) => !beforeKeys.has(issueKey(i)));
 
-  const fmt = (o: string[]) => (o.length ? o.map((x) => ICON[x as RatSummary["outcome"]] ?? x).join(", ") : "—");
+  const ok = (o: string[]) => o.filter((x) => x === "success").length;
+  // A rat sent more than once is a rate ("3/5 made it"), not a row of icons.
+  const fmt = (o: string[]) =>
+    o.length > 1 ? `${ok(o)}/${o.length} made it` : o.length ? (ICON[o[0] as RatSummary["outcome"]] ?? o[0]!) : "—";
+  let chance = chanceOf({ success: before.totals.success, total: before.totals.rats }, { success: after.totals.success, total: after.totals.rats });
   let headline = `**Before:** ${before.totals.success}/${before.totals.rats} made it · **After:** ${after.totals.success}/${after.totals.rats} made it`;
   if (partial) {
     const again = rats.filter((r) => r.rerun && r.before.length);
-    const ok = (o: string[]) => o.filter((x) => x === "success").length;
     const sum = (f: (r: Comparison["rats"][number]) => number) => again.reduce((n, r) => n + f(r), 0);
+    chance = chanceOf(
+      { success: sum((r) => ok(r.before)), total: sum((r) => r.before.length) },
+      { success: sum((r) => ok(r.after)), total: sum((r) => r.after.length) },
+    );
     headline =
       `Re-ran ${again.length} of ${b.size} rats; the rest were not sent again. ` +
-      `**Before:** ${sum((r) => ok(r.before))}/${sum((r) => r.before.length)} made it · ` +
-      `**After:** ${sum((r) => ok(r.after))}/${sum((r) => r.after.length)} made it`;
+      `**Before:** ${chance.before.success}/${chance.before.total} made it · ` +
+      `**After:** ${chance.after.success}/${chance.after.total} made it`;
   }
+  const luck = chanceLine(chance);
   const lines = [
     `# 🐀 labrats: ${beforeId} → ${afterId}`,
     "",
     headline,
     "",
+    ...(luck ? [luck, ""] : []),
     "| Rat | Before | After | |",
     "|---|---|---|---|",
     ...rats.map(
@@ -127,5 +191,5 @@ export function compareRuns(beforeId: string, afterId: string, state: string): C
   mkdirSync(dir, { recursive: true });
   const path = join(dir, `compare-${beforeId}.md`);
   writeFileSync(path, markdown);
-  return { before: before.totals, after: after.totals, rats, resolved, remaining, introduced, unchecked, markdown, path };
+  return { before: before.totals, after: after.totals, chance, rats, resolved, remaining, introduced, unchecked, markdown, path };
 }

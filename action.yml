@@ -27,6 +27,9 @@ inputs:
   parallel:
     description: Rats running at the same time.
     default: "3"
+  repeat:
+    description: Times each persona plays the task (that many times the tokens), so fail-under gates on a rate rather than on one try.
+    default: "1"
   fail-under:
     description: Fail the job when fewer than this percentage of rats succeed. Empty to never fail.
     default: ""
@@ -85,11 +88,13 @@ runs:
         MODEL: ${{ inputs.model }}
         EFFORT: ${{ inputs.effort }}
         PARALLEL: ${{ inputs.parallel }}
+        REPEAT: ${{ inputs.repeat }}
         STORAGE_STATE: ${{ inputs.storage-state }}
         ALLOW_SUBMIT: ${{ inputs.allow-submit }}
       run: |
         args=(auto --url "$URL" --task "$TASK" --personas "$PERSONAS" --model "$MODEL" --effort "$EFFORT" \
           --parallel "$PARALLEL" --single-file --json)
+        [ -n "$REPEAT" ] && [ "$REPEAT" != "1" ] && args+=(--repeat "$REPEAT")
         [ -n "$STORAGE_STATE" ] && args+=(--storage-state "$STORAGE_STATE")
         [ "$ALLOW_SUBMIT" = "true" ] && args+=(--allow-submit)
         labrats "${args[@]}" > "$RUNNER_TEMP/labrats.json"

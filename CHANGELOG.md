@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `labrats auto --repeat <n>` (and the Action's `repeat` input) plays each persona n times, each round
+  with its own seed, so a result is a rate rather than one try.
+- `compare` says whether a change in how many rats made it could be luck (two-sided Fisher's exact test,
+  also in `--json` as `chance`), and shows a rat that went more than once as "3/5 made it".
+
+### Fixed
+
+- Downloads: the rat was told where a file was saved before it was completely on disk (on Windows,
+  opening it right away failed with `EBUSY`), and a second file with the same name replaced the first.
+  An action now waits for its downloads (up to 10 s; a bigger file is reported as still downloading, and
+  again once it is done), and names are made safe and numbered as a browser does (`logo (1).svg`).
+
 ## [0.1.1] - 2026-12-17
 
 ### Changed

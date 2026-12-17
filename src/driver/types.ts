@@ -33,13 +33,26 @@ export interface ContrastIssue {
   placeholder: boolean;
 }
 
+/** A file the browser downloaded. */
+export interface Download {
+  /** The name the site gave it. */
+  name: string;
+  /** Where it was saved. Only set once the whole file is on disk. */
+  path?: string;
+  /** Still downloading: it is reported again, with its path, when it is done. */
+  pending?: boolean;
+}
+
 export interface PageEvents {
   /** Console errors and uncaught page errors since the last call. */
   drainErrors(): { kind: "console-error" | "page-error"; message: string }[];
   /** Navigations the allowlist blocked since the last call. */
   drainBlocked(): string[];
-  /** Files the browser downloaded since the last call, where the driver can see them. */
-  drainDownloads?(): { name: string; path?: string }[];
+  /**
+   * Files the browser downloaded since the last call, where the driver can see them. Waits a little for
+   * downloads in progress, so a `path` always points at a complete file.
+   */
+  drainDownloads?(): Promise<Download[]>;
 }
 
 /** One persona's browser tab. Everything a session needs, nothing persona-specific. */

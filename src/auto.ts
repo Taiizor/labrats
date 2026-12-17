@@ -25,6 +25,8 @@ export interface AutoOptions {
   model: string;
   effort: "low" | "medium" | "high" | "xhigh" | "max";
   parallel: number;
+  /** Times each persona plays the task; later rounds get their own seed. Default 1. */
+  repeat?: number;
   images: boolean;
   state: string;
   name?: string;
@@ -46,6 +48,8 @@ export interface Usage {
 
 export interface RatResult {
   persona: string;
+  /** 1 for the first time this persona played the task, 2 for the second (`--repeat`)... */
+  round: number;
   sessionId?: string;
   outcome: string;
   reason: string;
@@ -158,17 +162,22 @@ async function playRat(
   run: RunMeta,
   persona: Persona,
   opts: AutoOptions,
+  round: number,
 ): Promise<RatResult> {
   const usage = emptyUsage();
   const log = opts.log ?? (() => undefined);
+  const label = round > 1 ? `${persona.id} #${round}` : persona.id;
+  // The first round keeps the seed a single run uses, so runs with and without --repeat line up in
+  // `compare`; later rounds get their own, so their typos and missed clicks differ too.
+  const seed = round > 1 ? `${persona.id}:${opts.task}#${round}` : undefined;
   let session: Session;
   let startText: string;
   try {
-    const started = await Session.start(driver, { run, persona, task: opts.task, state: opts.state });
+    const started = await Session.start(driver, { run, persona, task: opts.task, seed, state: opts.state });
     session = started.session;
     startText = started.text;
   } catch (err) {
-    return { persona: persona.id, outcome: "error", reason: (err as Error).message, usage };
+    return { persona: persona.id, round, outcome: "error", reason: (err as Error).message, usage };
   }
 
   const messages: Anthropic.Beta.BetaMessageParam[] = [
@@ -231,7 +240,7 @@ async function playRat(
             const input = call.input as { outcome?: string; reason?: string };
             const o = input.outcome === "success" || input.outcome === "gave_up" || input.outcome === "stuck" ? input.outcome : "stuck";
             await finish(o, typeof input.reason === "string" ? input.reason : "");
-            log(`${persona.emoji} ${persona.id}: ${o}`);
+            log(`${persona.emoji} ${label}: ${o}`);
             results.push({ type: "tool_result", tool_use_id: call.id, content: "Session ended." });
           } else if (call.name === "observe") {
             results.push({ type: "tool_result", tool_use_id: call.id, content: await perceived(session, await session.observe(), opts.images) });
@@ -239,7 +248,7 @@ async function playRat(
             const a = call.input;
             const args = [a.ref, a.value].filter((x): x is string => typeof x === "string" && x.length > 0);
             const text = await session.act(a.action, args, a.thought, { replace: a.replace === true });
-            log(`${persona.emoji} ${persona.id}: ${a.action}${a.ref ? ` ${a.ref}` : ""} — ${a.thought}`);
+            log(`${persona.emoji} ${label}: ${a.action}${a.ref ? ` ${a.ref}` : ""} — ${a.thought}`);
             if (session.isEnded) {
               outcome = { outcome: session.meta.outcome ?? "gave_up", reason: session.meta.reason ?? "" };
               results.push({ type: "tool_result", tool_use_id: call.id, content: text });
@@ -264,11 +273,13 @@ async function playRat(
   }
 
   writeFileSync(join(session.dir, "usage.json"), `${JSON.stringify({ model: opts.model, effort: opts.effort, ...usage }, null, 2)}\n`);
-  return { persona: persona.id, sessionId: session.id, outcome: outcome?.outcome ?? "error", reason: outcome?.reason ?? "", usage };
+  return { persona: persona.id, round, sessionId: session.id, outcome: outcome?.outcome ?? "error", reason: outcome?.reason ?? "", usage };
 }
 
 export async function runAuto(opts: AutoOptions): Promise<AutoResult> {
   if (opts.personas.length === 0) throw new UserError("Name at least one persona.");
+  const repeat = opts.repeat ?? 1;
+  if (!Number.isInteger(repeat) || repeat < 1 || repeat > 20) throw new UserError("--repeat must be a whole number from 1 to 20.");
   const personas = opts.personas.map((id) => getPersona(id, opts.state));
   const client = opts.client ?? new Anthropic({ maxRetries: 4 });
   const run = createRun({
@@ -282,11 +293,12 @@ export async function runAuto(opts: AutoOptions): Promise<AutoResult> {
   });
   const driver = new PlaywrightDriver();
   const results: RatResult[] = [];
-  const queue = [...personas];
+  // Round by round, so the first rats to finish already cover every persona.
+  const queue = Array.from({ length: repeat }, (_, i) => personas.map((persona) => ({ persona, round: i + 1 }))).flat();
   try {
     const workers = Array.from({ length: Math.max(1, Math.min(opts.parallel, queue.length)) }, async () => {
-      for (let p = queue.shift(); p; p = queue.shift()) {
-        results.push(await playRat(client, driver, run, p, opts));
+      for (let job = queue.shift(); job; job = queue.shift()) {
+        results.push(await playRat(client, driver, run, job.persona, opts, job.round));
       }
     });
     await Promise.all(workers);

@@ -523,11 +523,14 @@ export class Session {
     const said: string[] = [];
     // A person feels the wait: say so when the page took a while to respond.
     if (waited >= NOTICEABLE_WAIT_MS) said.push(`You waited ${formatDuration(waited)} for the page.`);
-    const downloads = this.page.drainDownloads?.() ?? [];
-    if (downloads.length) {
-      said.push(`Your browser downloaded ${downloads.map((d) => `"${d.name}"${d.path ? ` (saved as ${d.path}; open it only if the persona would)` : ""}`).join(", ")}.`);
-      for (const d of downloads) this.trace.write({ type: "note", t: this.elapsed(), step: this.meta.steps, thought: `[labrats] downloaded: ${d.name}` });
+    const downloads = (await this.page.drainDownloads?.()) ?? [];
+    const downloaded = downloads.filter((d) => !d.pending);
+    const downloading = downloads.filter((d) => d.pending);
+    if (downloaded.length) {
+      said.push(`Your browser downloaded ${downloaded.map((d) => `"${d.name}"${d.path ? ` (saved as ${d.path}; open it only if the persona would)` : ""}`).join(", ")}.`);
+      for (const d of downloaded) this.trace.write({ type: "note", t: this.elapsed(), step: this.meta.steps, thought: `[labrats] downloaded: ${d.name}` });
     }
+    if (downloading.length) said.push(`Your browser is still downloading ${downloading.map((d) => `"${d.name}"`).join(", ")}.`);
     if (said.length) message = [message, ...said].filter(Boolean).join(" ");
     const waitedOnPurpose = action === "wait" ? Math.min(Math.max(Number(rest[0] ?? 2000) || 2000, 100), 15_000) : 0;
     this.personaMs += actionCostMs(p, action, typed?.length ?? 0, waitedOnPurpose) + waited;

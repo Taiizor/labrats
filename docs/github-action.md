@@ -17,6 +17,9 @@ On your own machine you can sign in with `ant auth login` instead of setting a k
 - **Cost:** the conversation is cached as it grows, and token use is printed at the end and written to
   `.labrats/runs/<run>/auto.json` and to each session's `usage.json`.
 - **Exit code:** with `--fail-under <percent>`, `auto` exits 1 when fewer rats succeed.
+- **Repeats:** `--repeat 3` plays each persona three times (three times the tokens), each time with its
+  own seed. The report's Consistency section shows how often each one made it, and `labrats compare`
+  says whether a change between two runs could be luck.
 
 ## GitHub Action
 
@@ -47,11 +50,12 @@ replays) as the `labrats-report` artifact, writes the summary to the job summary
 request (updating its earlier comment), and fails the job under `fail-under`.
 
 Inputs: `url`, `task`, `anthropic-api-key` (required); `personas`, `model`, `effort`, `parallel`,
-`fail-under`, `storage-state`, `allow-submit`, `comment`, `version` (empty: the labrats version the
+`repeat`, `fail-under`, `storage-state`, `allow-submit`, `comment`, `version` (empty: the labrats version the
 action was released with; or an npm version; or the path to a tarball from `npm pack`), `github-token`. Outputs: `success-rate`, `report-dir`.
 
 Use a release tag such as `@v0.1.1`, `@v0` for the latest 0.x release, or pin the action to a release's
 commit SHA.
 
 The action needs labrats on npm (see [RELEASING.md](../RELEASING.md)). AI rats vary from run to run: gate
-on a margin you have seen hold over several runs, not on a single result.
+on a margin you have seen hold over several runs, not on a single result. `repeat: 3` makes each run a
+rate in itself.

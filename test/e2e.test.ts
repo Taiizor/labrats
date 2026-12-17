@@ -373,9 +373,15 @@ describe("downloads", () => {
       const { session, text } = await Session.start(driver, { run, persona: getPersona("power-user"), state });
       const t = await session.act("click", [refOf(text, /link "Logo SVG"/)], "The logo.");
       expect(t).toContain('Your browser downloaded "logo-dark.svg" (saved as ');
+      // The file is completely on disk by the time the rat hears about it: it can open it right away.
       const saved = t.match(/saved as (.+?logo-dark\.svg);/)?.[1] ?? "";
-      for (let i = 0; i < 20 && !existsSync(saved); i++) await new Promise((r) => setTimeout(r, 100));
-      expect(readFileSync(saved, "utf8")).toContain("<svg"); // the rat can open it, like a person would
+      expect(readFileSync(saved, "utf8")).toContain("<svg");
+      // The same file again does not replace the first one: it is numbered, as a browser does.
+      const again = await session.act("click", [refOf(t, /link "Logo SVG"/)], "Once more, to be sure.");
+      const second = again.match(/saved as (.+?logo-dark \(1\)\.svg);/)?.[1] ?? "";
+      expect(second).not.toBe("");
+      expect(readFileSync(second, "utf8")).toContain("<svg");
+      expect(existsSync(saved)).toBe(true);
       expect(await session.act("scroll", ["down", "300"], "A little lower.")).toContain("result: ok");
       await expect(session.act("scroll", ["down", "-5"], "x")).rejects.toThrow("positive number of pixels");
       await session.end("success", "Got it.");

@@ -1,14 +1,15 @@
 import { spawnSync } from "node:child_process";
-import { renameSync, rmSync } from "node:fs";
+import { existsSync, renameSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
 import { type FakeControl, NETWORK_PRESETS, type SNode, visionInitScript } from "../constraints.ts";
 import { resolveDevice, type Persona } from "../persona.ts";
 import type { RunMeta } from "../trace.ts";
-import { UserError } from "../util.ts";
+import { safeFileName, uniqueFileName, UserError } from "../util.ts";
 import {
   type ContrastIssue,
+  type Download,
   type Driver,
   type DriverPage,
   type FocusInfo,
@@ -21,6 +22,20 @@ import { CONTRAST_SCRIPT, FAKE_CONTROLS_SCRIPT, FOCUS_INFO_SCRIPT } from "./page
 const CLICK_EVENTS = new Set(["click", "mousedown", "mouseup", "pointerdown", "pointerup", "touchstart", "touchend"]);
 
 const STATE_CHANGING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+/** How long an action waits for a download in progress before the rat is told it is still downloading. */
+const DOWNLOAD_WAIT_MS = 10_000;
+
+interface DownloadInProgress {
+  name: string;
+  path?: string;
+  /** The file is completely on disk (or saving it failed, and `path` is unset). */
+  done: boolean;
+  /** The rat was already told it is still downloading. */
+  told: boolean;
+  /** Settles when `done` is set; never rejects. */
+  saved: Promise<void>;
+}
 
 export async function launchBrowser(headless = true): Promise<Browser> {
   const explicit = process.env.LABRATS_CHROMIUM;
@@ -100,7 +115,9 @@ export class PlaywrightDriver implements Driver {
 
 class PwPage implements DriverPage {
   private errors: { kind: "console-error" | "page-error"; message: string }[] = [];
-  private downloads: { name: string; path?: string }[] = [];
+  private downloads: DownloadInProgress[] = [];
+  /** File names given out in this session's downloads folder, also before the files exist. */
+  private readonly downloadNames = new Set<string>();
   private blocked: string[] = [];
 
   constructor(
@@ -137,10 +154,27 @@ class PwPage implements DriverPage {
     // A person sees the browser's download bar; the rat is told the file name.
     p.on("download", (d) => {
       const name = d.suggestedFilename();
-      // Kept in the session folder, so the rat can open the file like a person would.
-      const path = this.dir ? join(this.dir, "downloads", name.replace(/[\\/]/g, "_")) : undefined;
-      if (path) void d.saveAs(path).catch(() => undefined);
-      this.downloads.push({ name, path });
+      const entry: DownloadInProgress = { name, done: true, told: false, saved: Promise.resolve() };
+      if (this.dir) {
+        // Kept in the session folder, so the rat can open the file like a person would. A second file
+        // with the same name does not replace the first: "logo.svg", then "logo (1).svg", as in a browser.
+        const folder = join(this.dir, "downloads");
+        const file = uniqueFileName(safeFileName(name), (n) => this.downloadNames.has(n) || existsSync(join(folder, n)));
+        this.downloadNames.add(file);
+        entry.path = join(folder, file);
+        entry.done = false;
+        // saveAs resolves once the whole file is on disk: the rat is not told where it is before that.
+        entry.saved = d.saveAs(entry.path).then(
+          () => {
+            entry.done = true;
+          },
+          () => {
+            entry.done = true;
+            entry.path = undefined;
+          },
+        );
+      }
+      this.downloads.push(entry);
     });
     p.on("console", (msg) => {
       if (msg.type() !== "error") return;
@@ -179,10 +213,34 @@ class PwPage implements DriverPage {
     return b;
   }
 
-  drainDownloads() {
-    const d = this.downloads;
-    this.downloads = [];
-    return d;
+  async drainDownloads(): Promise<Download[]> {
+    if (!this.downloads.length) return [];
+    // Wait for new downloads only: one the rat already knows is still downloading does not hold up every action.
+    const fresh = this.downloads.filter((d) => !d.told).map((d) => d.saved);
+    if (fresh.length) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([
+        Promise.all(fresh),
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, DOWNLOAD_WAIT_MS);
+        }),
+      ]);
+      clearTimeout(timer);
+    }
+    const out: Download[] = [];
+    const later: DownloadInProgress[] = [];
+    for (const d of this.downloads) {
+      if (d.done) {
+        out.push({ name: d.name, path: d.path });
+        continue;
+      }
+      // A big file: the rat sees it still downloading, and hears about it again once it is done.
+      if (!d.told) out.push({ name: d.name, pending: true });
+      d.told = true;
+      later.push(d);
+    }
+    this.downloads = later;
+    return out;
   }
 
   url(): string {

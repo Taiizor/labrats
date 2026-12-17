@@ -68,4 +68,27 @@ export function flagString(flags: ParsedArgs["flags"], key: string): string | un
   return typeof v === "string" ? v : undefined;
 }
 
+const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+
+/** A file name a site suggested, made safe to create on Windows, macOS and Linux: no separators, no reserved names. */
+export function safeFileName(name: string): string {
+  const s = name
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_")
+    .trim()
+    .replace(/[. ]+$/, "");
+  if (!s) return "download";
+  return WINDOWS_RESERVED.test(s) ? `_${s}` : s;
+}
+
+/** `name`, or `name (1).ext`, `name (2).ext`… as a browser numbers them, until `taken` says it is free. */
+export function uniqueFileName(name: string, taken: (candidate: string) => boolean): string {
+  if (!taken(name)) return name;
+  const dot = name.lastIndexOf(".");
+  const [base, ext] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ""];
+  for (let i = 1; ; i++) {
+    const candidate = `${base} (${i})${ext}`;
+    if (!taken(candidate)) return candidate;
+  }
+}
+
 export class UserError extends Error {}

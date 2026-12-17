@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { runAuto } from "../src/auto.ts";
 import { serveDemo } from "../src/demo.ts";
 import { buildReport } from "../src/report/build.ts";
+import { listSessions } from "../src/trace.ts";
 
 /**
  * A stand-in for the Claude API that plays scripted rats: it reads the latest tool result, finds the
@@ -154,5 +155,21 @@ describe("labrats auto", () => {
 
     const report = await buildReport("auto-mock", state, { gif: false });
     expect(readFileSync(report.markdown, "utf8")).toContain("1 made it");
+  }, 120_000);
+
+  test("--repeat plays each persona again, with a seed of its own", async () => {
+    const client = new Anthropic({ apiKey: "test-key", baseURL: `http://127.0.0.1:${api.port}`, maxRetries: 0 });
+    const task = "Add the blue teapot to your basket";
+    const opts = { url, task, personas: ["power-user"], model: "claude-opus-5-5", effort: "medium" as const, parallel: 2, images: false, state, client };
+    await expect(runAuto({ ...opts, repeat: 0, name: "auto-repeat-0" })).rejects.toThrow("--repeat");
+    expect(existsSync(join(state, "runs", "auto-repeat-0"))).toBe(false);
+
+    const result = await runAuto({ ...opts, repeat: 2, name: "auto-repeat" });
+    expect(result.rats.map((r) => r.round).sort()).toEqual([1, 2]);
+    expect(result.rats.every((r) => r.outcome === "success")).toBe(true);
+    // Round 1 keeps the seed a single run uses, so it lines up with runs made without --repeat.
+    expect(listSessions("auto-repeat", state).map((s) => s.seed).sort()).toEqual([`power-user:${task}`, `power-user:${task}#2`]);
+    const report = await buildReport("auto-repeat", state, { gif: false });
+    expect(readFileSync(report.markdown, "utf8")).toContain("2/2 made it");
   }, 120_000);
 });

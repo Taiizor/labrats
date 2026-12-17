@@ -52,8 +52,9 @@ Logins
 
 Without an agent (CI): Claude plays every rat through the Claude API
   auto --url <url> --task <t> [--personas grandma,screen-reader,...] [--model claude-opus-5-5]
-       [--effort low|medium|high|xhigh|max] [--parallel 3] [--no-images] [--fail-under <percent>]
+       [--effort low|medium|high|xhigh|max] [--parallel 3] [--repeat <n>] [--no-images] [--fail-under <percent>]
        [--storage-state <file>] [--allow-host a,b] [--allow-submit] [--no-gif] [--single-file]
+       --repeat plays each persona n times (n times the tokens), for a success rate rather than one try.
        Credentials: ANTHROPIC_API_KEY, or \`ant auth login\` on your own machine.
 
 Personas & setup
@@ -313,6 +314,7 @@ async function main(argv: string[]): Promise<void> {
         model: flagString(flags, "model") ?? DEFAULT_MODEL,
         effort,
         parallel: Number(flagString(flags, "parallel") ?? 3) || 3,
+        repeat: Number(flagString(flags, "repeat") ?? 1),
         images: flags["no-images"] !== true,
         name: flagString(flags, "name"),
         storageState: flagString(flags, "storage-state"),

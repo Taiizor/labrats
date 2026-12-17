@@ -51,6 +51,10 @@ seeds, through again. `labrats compare` shows what changed:
 ```text
 Before: 2/5 made it · After: 4/5 made it
 
+Could be luck: with 5 runs before and 5 after, a gap this size can happen by chance alone (p = 0.52,
+Fisher's exact test). Send each rat more than once for a firmer answer: `labrats auto --repeat 3`, or
+more sessions with other `--seed`s.
+
 | Rat                              | Before       | After      |    |
 |----------------------------------|--------------|------------|----|
 | 👵 Sofonisba, 72                 | 🏳️ gave up   | ✅ made it | ⬆️ |
@@ -164,7 +168,8 @@ task of 10–30 actions, so 5 rats are roughly 400k tokens. Start with 3 rats if
 
 `labrats auto` lets Claude play every rat through the Claude API, in parallel, with the screenshots of each
 look. It needs `ANTHROPIC_API_KEY` (or `ant auth login` on your own machine), prints the token use, and
-with `--fail-under 60` exits 1 when fewer than 60% of the rats make it.
+with `--fail-under 60` exits 1 when fewer than 60% of the rats make it. `--repeat 3` plays each persona three
+times, so a result is a rate rather than one try (and costs three times the tokens).
 
 ```sh
 npx labrats auto --url http://localhost:3000 --task "Buy the blue teapot" --personas grandma,screen-reader,keyboard-only

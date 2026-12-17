@@ -54,5 +54,5 @@ npx labrats compare <run> <run>-after     # which rats now make it, which issues
 
 Rats you did not send again show as "not re-run", and issues only they hit as "Not re-checked": do not
 call those fixed. Tell the user before/after plainly ("Before: 1/5 made it. After: 4/5.") and list what
-still fails.
+still fails. When `compare` says the change could be luck, say that too: it is a sign, not proof.
 Never claim a fix worked if the rat still failed.
