@@ -60,6 +60,14 @@ try {
   if (!findings.issues.some((i) => i.kind === "not-a-control")) throw new Error("fake button not found");
   run("compare", "smoke", "smoke");
   console.log(`report ok: ${findings.issues.length} issues`);
+
+  // The skills ship inside the package: the built CLI must find them from dist/.
+  const skillsDir = join(home, "agent-skills");
+  run("skills", "install", "--target", skillsDir);
+  for (const s of ["user-test", "persona-session", "fix-friction"]) {
+    if (!existsSync(join(skillsDir, s, "SKILL.md"))) throw new Error(`skills install did not copy ${s}`);
+  }
+  console.log("skills install ok");
   run("daemon", "stop");
   ok = true;
 } finally {

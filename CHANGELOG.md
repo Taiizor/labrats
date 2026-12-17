@@ -39,6 +39,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `skills install --target` with an unknown name (a typo such as `claud` for `claude`) installed the skills into a
+  new folder of that name; it now says the name is unknown. A folder is written as a path (`./my-skills`).
 - `auto`: when antivirus web protection or a company proxy inspects HTTPS (`SELF_SIGNED_CERT_IN_CHAIN`),
   the rat's error says to run with `NODE_USE_SYSTEM_CA=1` or `NODE_EXTRA_CA_CERTS`.
 - A control labelled "W3C" or "Q&A" was reported as having no meaningful label: a label now needs two

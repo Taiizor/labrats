@@ -28,6 +28,10 @@ export function skillsTargets(target: string, global: boolean): string[] {
   const base = global ? homedir() : process.cwd();
   const known = TARGETS[target];
   if (known) return (global ? known.global : known.project).map((p) => join(base, p));
+  // Anything else is a folder, but only when it looks like one: "claud" is a typo, not a place to install to.
+  if (!/[\\/]/.test(target) && !target.startsWith(".")) {
+    throw new UserError(`Unknown target "${target}". Use one of ${SKILL_TARGETS.join(", ")}, or a folder such as ./${target}.`);
+  }
   return [isAbsolute(target) ? target : resolve(target)];
 }
 
@@ -35,9 +39,13 @@ export function installSkills(target: string, global: boolean): string[] {
   if (!existsSync(SKILLS_DIR)) throw new UserError(`Skills folder not found at ${SKILLS_DIR}.`);
   const dests = skillsTargets(target, global);
   for (const dest of dests) {
-    mkdirSync(dest, { recursive: true });
-    for (const name of readdirSync(SKILLS_DIR)) {
-      cpSync(join(SKILLS_DIR, name), join(dest, name), { recursive: true });
+    try {
+      mkdirSync(dest, { recursive: true });
+      for (const name of readdirSync(SKILLS_DIR)) {
+        cpSync(join(SKILLS_DIR, name), join(dest, name), { recursive: true });
+      }
+    } catch (err) {
+      throw new UserError(`Could not install the skills into ${dest}: ${(err as Error).message}`);
     }
   }
   return dests;
