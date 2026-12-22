@@ -23,8 +23,11 @@ drive **your own Chrome or Edge** (your profile, your sessions) through
 
 1. Install browser-mcp and its extension, start your MCP client once so the bridge is running, and keep
    the browser open.
-2. In the extension popup, switch on everything labrats needs. `js_evaluate` is in the **Power**
-   category; `trusted_key` (**Trusted Input**) is optional but makes keys real. Then check:
+2. In the extension popup, switch on everything labrats needs. `js_evaluate` and `cdp_send` are in the **Power**
+   category, which browser-mcp 0.4.2 and later leave off on a new install: labrats refuses to send a rat
+   without it, since every page would look empty. Power lets an agent run any code in your pages, so switch it
+   off again when you are done. `trusted_key` (**Trusted Input**) is optional but makes keys real. If you use the
+   **Sites** tab, it must allow the site under test. Then check:
 
    ```sh
    labrats doctor --browser-mcp
@@ -44,9 +47,10 @@ drive **your own Chrome or Edge** (your profile, your sessions) through
 ## Tested
 
 `scripts/browser-mcp-e2e.ts` runs in CI against the real extension (loaded unpacked into Chromium) and the
-real server: a mouse user buys the teapot, a screen-reader user activates the `clickable` "Add to cart",
+real server: without Power no rat is sent; with it, a mouse user buys the teapot, a screen-reader user activates the `clickable` "Add to cart",
 a keyboard user cannot click and cannot see focus, and on the fixed shop Escape closes the native dialog. Run it yourself with
-`bun scripts/browser-mcp-e2e.ts <browser-mcp checkout>`.
+`bun scripts/browser-mcp-e2e.ts <browser-mcp checkout>`; set `BROWSER_MCP_E2E_PORT=18765` when your own browser-mcp
+is running, so the two do not meet on port 8765.
 
 It was also run on Windows 11 from Windows PowerShell 5.1 with only Bun, in a desktop browser with a real
 profile and Kaspersky web protection on, joining the bridge of an MCP client that was already running:

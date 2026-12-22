@@ -4,7 +4,7 @@
 // Starts the browser-mcp server (answering its MCP pings like a client would), loads the unpacked extension
 // into Chromium, then sends rats through the demo shop with --driver browser-mcp semantics.
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright-core";
@@ -18,8 +18,9 @@ const repo = resolve(process.argv[2] ?? "");
 if (!existsSync(join(repo, "extension", "manifest.json"))) throw new Error(`not a browser-mcp checkout: ${repo}`);
 const work = mkdtempSync(join(tmpdir(), "labrats-bmcp-"));
 const home = join(work, "home");
-// The extension connects to 8765 unless its popup settings say otherwise.
-const port = 8765;
+// The extension dials 8765. With another port (BROWSER_MCP_E2E_PORT=18765, for a machine whose own browser-mcp
+// is on 8765) a copy of the extension is made that dials that one instead.
+const port = Number(process.env.BROWSER_MCP_E2E_PORT ?? 8765);
 process.env.BROWSER_MCP_HOME = home;
 process.env.BROWSER_MCP_PORT = String(port);
 
@@ -45,7 +46,16 @@ server.stdout.on("data", (d) => {
 send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "labrats-e2e", version: "0" } } });
 send({ jsonrpc: "2.0", method: "notifications/initialized" });
 
-const ext = join(repo, "extension");
+let ext = join(repo, "extension");
+if (port !== 8765) {
+  cpSync(ext, join(work, "extension"), { recursive: true });
+  ext = join(work, "extension");
+  const bg = join(ext, "background.js");
+  const source = readFileSync(bg, "utf8");
+  const line = "let currentPort = 8765;";
+  if (source.split(line).length !== 2) throw new Error(`background.js no longer has "${line}" once`);
+  writeFileSync(bg, source.replace(line, `let currentPort = ${port};`));
+}
 const browser = await chromium.launchPersistentContext(join(work, "profile"), {
   channel: "chromium",
   headless: true,
@@ -66,6 +76,26 @@ try {
   const run = createRun({ url, task: "Buy the blue teapot", name: "bmcp", driver: "browser-mcp", state });
   const refOf = (text: string, re: RegExp) =>
     text.split("\n").find((l) => re.test(l))?.match(/\[((?:f\d+)?[ec]\d+)\]/)?.[1] ?? fail(`no ref for ${re} in:\n${text}`);
+
+  // A new install starts without Power: labrats says so, rather than show the rat an empty page.
+  const worker = browser.serviceWorkers()[0] ?? fail("no extension service worker");
+  // What the popup's switches do in the extension. Playwright cannot reach the popup itself, and the extension
+  // takes the change from nowhere else.
+  const setPower = (on: boolean) =>
+    worker.evaluate(
+      `permsReady.then(() => {
+        const next = new Set(disabledActions);
+        for (const a of ["js_evaluate", "cdp_send"]) ${on ? "next.delete(a)" : "next.add(a)"};
+        setDisabled(next, true);
+      })`,
+    );
+  await setPower(false); // versions before 0.4.2 start with everything on
+  const refused = await Session.start(driver, { run, persona: getPersona("power-user"), state }).then(
+    () => "started",
+    (err: Error) => err.message,
+  );
+  if (!/does not let labrats use js_evaluate.*Power/.test(refused)) fail(`expected a refusal without Power, got: ${refused}`);
+  await setPower(true); // what the user does
 
   // A sighted mouse user buys the teapot.
   const buyer = await Session.start(driver, { run, persona: getPersona("power-user"), state });

@@ -151,6 +151,7 @@ export class Session {
       await page.goto(url);
     } catch (err) {
       await session.finish("error", `could not open ${url}: ${(err as Error).message.split("\n")[0]}`);
+      if (err instanceof UserError) throw err; // it says why
       throw new UserError(`Could not open ${url}. Is the app running?`);
     }
     const waited = await page.settle();

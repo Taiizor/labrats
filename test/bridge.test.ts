@@ -4,6 +4,8 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BridgeClient } from "../src/driver/bridge.ts";
+import { getPersona } from "../src/persona.ts";
+import type { RunMeta } from "../src/trace.ts";
 
 const hmac = (key: Buffer, msg: string) => createHmac("sha256", key).update(msg).digest("hex");
 
@@ -70,6 +72,17 @@ describe("browser-mcp bridge client", () => {
     const c = new BridgeClient({ port: p.port, home: p.home });
     await expect(c.connect()).rejects.toThrow(/not the browser-mcp bridge/);
     expect(p.received).toHaveLength(0);
+  });
+
+  test("a rat is not sent into a browser that would show it empty pages", async () => {
+    const p = fakePrimary({ honest: true });
+    servers.push(p.server);
+    const { BrowserMcpDriver } = await import("../src/driver/browser-mcp.ts");
+    const driver = new BrowserMcpDriver({ port: p.port, home: p.home });
+    const run = { url: "http://127.0.0.1:1/", allowHosts: ["127.0.0.1"] } as unknown as RunMeta;
+    await expect(driver.newPage(getPersona("power-user"), run, "")).rejects.toThrow(/does not let labrats use js_evaluate\. .*Power/);
+    expect(p.received).toHaveLength(1); // only asked: no tab was opened
+    await driver.shutdown();
   });
 
   test("doctor names the actions switched off in the extension", async () => {

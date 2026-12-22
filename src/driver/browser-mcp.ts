@@ -76,6 +76,7 @@ export class BrowserMcpDriver implements Driver {
       );
     }
     const bridge = await this.bridge();
+    await bridge.checkPermissions();
     const created = await bridge.send<{ id: number }>("tab_create", { url: "about:blank", active: true });
     const page = new BmcpPage(bridge, created.id, run, persona);
     await page.init();
@@ -217,7 +218,10 @@ class BmcpPage implements DriverPage {
   }
 
   async goto(url: string): Promise<void> {
-    await this.send("tab_navigate", { url });
+    await this.send("tab_navigate", { url }).catch((err: Error) => {
+      if (!/Site blocked/.test(err.message)) throw err;
+      throw new UserError(`The browser-mcp extension keeps agents off ${new URL(url).host}: allow it in the Sites tab of its popup.`);
+    });
   }
 
   async back(): Promise<void> {

@@ -16,6 +16,31 @@ export interface BridgeOptions {
   WebSocketImpl?: typeof WebSocket;
 }
 
+/** Actions the browser-mcp driver sends. Anything switched off in the extension popup breaks a rat. */
+export const BROWSER_MCP_ACTIONS = [
+  "tab_create",
+  "tab_navigate",
+  "tab_back",
+  "tab_close",
+  "js_evaluate",
+  "dom_click",
+  "dom_type",
+  "dom_hover",
+  "dom_focus",
+  "dom_select",
+  "dom_scroll",
+  "keyboard_press",
+  "page_screenshot",
+  "cdp_send",
+  "console_get",
+  "emulation_viewport",
+  "emulation_cpu",
+  "network_throttle",
+];
+
+/** The driver manages without these: another way to take screenshots, or no console findings. */
+const OPTIONAL_ACTIONS = new Set(["cdp_send", "console_get"]);
+
 interface Reply {
   id: string;
   ok: boolean;
@@ -152,6 +177,21 @@ export class BridgeClient {
       });
       ws.send(JSON.stringify({ id, action, payload, tabId, timeoutMs, launch: { auto: false } }));
     });
+  }
+
+  /**
+   * Refuse to start a rat the extension would blind: with `js_evaluate` off, every page looks empty to it.
+   * browser-mcp 0.4.2 and later start that way (its "Standard" profile leaves Power off).
+   */
+  async checkPermissions(): Promise<void> {
+    const perms = await this.send<{ disabled?: string[] }>("perm_list").catch(() => undefined);
+    const off = BROWSER_MCP_ACTIONS.filter((a) => perms?.disabled?.includes(a) && !OPTIONAL_ACTIONS.has(a));
+    if (!off.length) return;
+    throw new UserError(
+      `The browser-mcp extension does not let labrats use ${off.join(", ")}. Switch ${off.length === 1 ? "it" : "them"} on in the extension's popup` +
+        `${off.includes("js_evaluate") ? " (js_evaluate is under Power, which new installs start without; switch it off again when you are done)" : ""}, ` +
+        "or leave out --driver browser-mcp. `labrats doctor --browser-mcp` checks again.",
+    );
   }
 
   close(): void {

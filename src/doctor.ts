@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { BridgeClient, bridgeHome, bridgePort } from "./driver/bridge.ts";
+import { BridgeClient, bridgeHome, bridgePort, BROWSER_MCP_ACTIONS } from "./driver/bridge.ts";
 import { launchBrowser } from "./driver/playwright.ts";
 
 export interface Check {
@@ -10,28 +10,6 @@ export interface Check {
   ok: boolean | "warn";
   detail: string;
 }
-
-/** Actions the browser-mcp driver sends. Anything switched off in the extension popup breaks a rat. */
-export const BROWSER_MCP_ACTIONS = [
-  "tab_create",
-  "tab_navigate",
-  "tab_back",
-  "tab_close",
-  "js_evaluate",
-  "dom_click",
-  "dom_type",
-  "dom_hover",
-  "dom_focus",
-  "dom_select",
-  "dom_scroll",
-  "keyboard_press",
-  "page_screenshot",
-  "cdp_send",
-  "console_get",
-  "emulation_viewport",
-  "emulation_cpu",
-  "network_throttle",
-];
 
 export async function runDoctor(opts: { browserMcp: boolean }): Promise<Check[]> {
   const checks: Check[] = [];
@@ -99,7 +77,7 @@ export async function runDoctor(opts: { browserMcp: boolean }): Promise<Check[]>
           detail:
             off.length === 0
               ? `bridge on port ${client.port} answered; every action labrats uses is switched on`
-              : `switched off in the extension popup: ${off.join(", ")} (js_evaluate is under Power)`,
+              : `switched off in the extension popup: ${off.join(", ")} (js_evaluate and cdp_send are under Power, which new installs start without)`,
         });
       } catch (err) {
         checks.push({

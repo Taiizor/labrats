@@ -34,6 +34,9 @@ All notable changes to this project are documented here. The format follows
 - The other way round, sighted rats were not told about anything inside a `display: contents` wrapper (GitHub's
   "Sign in", for one), nor what a drop-down shows.
 - The screen-reader rat heard text that is `aria-hidden`.
+- With the browser-mcp driver and Power switched off in the extension, which is how browser-mcp 0.4.2 and later
+  start, the rat was shown an empty page. labrats now refuses to send it and says what to switch on, also when the
+  extension's site rules keep agents off the site.
 
 - On Windows, the files that hold secrets were open to other accounts on the computer: the daemon's token
   (`.labrats/daemon.json`) and the cookies `auth save` stores (`.labrats/auth/*.json`). Windows ignores the
