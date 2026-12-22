@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
+**Before you compare with an older run:** sighted rats now know less than they used to (only what is on the
+screen), and the same seed makes other slips. A report made with 0.2.0 or earlier is no fair baseline. With the
+Action's `baseline`, let the workflow run on that branch once with 0.3.0 first; pull requests before that may be
+told of a regression that is not one.
+
 ### Added
 
 - A success check: `--success-url "/orders/*"` and `--success-text "Thank you"` on `run start`, `session start`
@@ -16,7 +23,11 @@ All notable changes to this project are documented here. The format follows
 - `labrats mcp` serves the rat's body as MCP tools, and `skills install` adds a Claude Code agent,
   `labrats-rat`, that has these tools and no others. A subagent playing a rat could read the source code before;
   only its prompt told it not to.
-- `scroll <ref> down` scrolls one area of the page. Pointing at something (`hover`) tells its tooltip.
+- `scroll <ref> down` scrolls one area of the page, and `scroll <ref> right` a strip that goes on sideways: the rat
+  is told how many items are out of sight there. Pointing at something (`hover`) tells its tooltip.
+- `scripts/benchmark-sight.ts` checks what sighted rats are told against the pixels of real sites and writes
+  [docs/sight.md](docs/sight.md): of 3,866 pieces of text on 26 sites, none was missing and 3 were told though not
+  on screen. Each pattern it caught labrats out on is now a small page in `test/pages`, checked on every change.
 
 ### Changed
 
@@ -30,7 +41,10 @@ All notable changes to this project are documented here. The format follows
   under a popup, white on white or (for the colour-blind rat) red on green, and states such as "invalid" that
   the page only shows as a colour. Their text now holds what is on the screen, measured in the page
   with the persona's own eyes; a control without words on it is given by its place in the screenshot. The
-  sample reports in `docs/demo` were made before this.
+  sample reports in `docs/demo` are new runs with this: 3 of 5 rats made it before the fixes, 5 of 5 after.
+- On a page whose body is one screen tall (`body { height: 100% }`, Wikipedia for one), a sighted rat lost sight of
+  everything once it had scrolled a screen down.
+- A phone rat on a page made for desktops was told only of its left part, though the phone shows all of it, small.
 - The other way round, sighted rats were not told about anything inside a `display: contents` wrapper (GitHub's
   "Sign in", for one), nor what a drop-down shows.
 - The screen-reader rat heard text that is `aria-hidden`.
@@ -198,7 +212,8 @@ First release.
 - A deliberately flawed demo shop, and `labrats demo --fixed`: the same shop with every trap fixed,
   for before/after runs (`examples/demo-shop-fixed/`).
 
-[Unreleased]: https://github.com/Taiizor/labrats/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Taiizor/labrats/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Taiizor/labrats/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Taiizor/labrats/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/Taiizor/labrats/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Taiizor/labrats/releases/tag/v0.1.0

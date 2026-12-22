@@ -77,10 +77,11 @@ Inputs: `url`, `task`, `anthropic-api-key` (required); `personas`, `model`, `eff
 `repeat`, `fail-under`, `success-url`, `success-text`, `baseline`, `fail-on-regression`, `storage-state`, `allow-submit`, `comment`, `version` (empty: the labrats version the
 action was released with; or an npm version; or the path to a tarball from `npm pack`), `github-token`. Outputs: `success-rate`, `report-dir`, `regressed`.
 
-Use a release tag such as `@v0.2.0`, `@v0` for the latest 0.x release, or pin the action to a release's
+Use a release tag such as `@v0.3.0`, `@v0` for the latest 0.x release, or pin the action to a release's
 commit SHA. `repeat`, `baseline` and `fail-on-regression` need labrats 0.2.0 or later (see the
-[changelog](../CHANGELOG.md)); 0.1.1 ignores them with a warning. `success-url` and `success-text` need the
-release after 0.2.0.
+[changelog](../CHANGELOG.md)); 0.1.1 ignores them with a warning. `success-url` and `success-text` need
+0.3.0. A report made with 0.2.0 or earlier is no fair `baseline` for 0.3.0: run the workflow on that branch once
+with the new version first.
 
 The action needs labrats on npm (see [RELEASING.md](../RELEASING.md)). AI rats vary from run to run: gate
 on a margin you have seen hold over several runs, not on a single result. `repeat: 3` makes each run a

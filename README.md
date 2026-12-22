@@ -15,34 +15,37 @@
 an impatient teenager on a phone and someone on rural 3G into your web app. labrats makes sure each of
 them can only do what that person can do, and shows you where they gave up.
 
-![Five AI rats try to buy a teapot in the demo shop: two make it](docs/demo/before/replays/all-rats.gif)
+![Five AI rats try to buy a teapot in the demo shop: three make it](docs/demo/before/replays/all-rats.gif)
 
-<sub>Five rats, each played by a Claude subagent with the `user-test` skill's prompt, on the bundled demo
-shop. Open the full report: **[before the fixes](https://taiizor.github.io/labrats/demo/before/)** ·
+<sub>Five rats, each played by a Claude subagent (the `labrats-rat` agent, Claude Opus 5.6) that has the rat's
+tools and nothing else, on the bundled demo shop. One run each, published as it came out. Open the full report: **[before the fixes](https://taiizor.github.io/labrats/demo/before/)** ·
 **[after](https://taiizor.github.io/labrats/demo/after/)**.</sub>
 
 ```text
-🐀 5 rats · 2 made it · 2 gave up · 1 got stuck
+🐀 5 rats · 3 made it · 1 gave up · 1 got stuck
 Top issues:
-  🔴 L01 "0" has no meaningful label (📱👵🎨🦯⌨️)
-  🔴 L02 Text with too little contrast (📱👵🎨⌨️)
-  🔴 L03 A checkbox has no meaningful label (📱👵🎨🦯)
-  🟠 L04 Rats struggled on /#/checkout (📱👵🎨🦯)
-  🔴 L05 Rats gave up on /#/checkout (📱👵)
+  🔴 L01 "0" has no meaningful label (📱🎨⌨️🦯👵)
+  🔴 L02 Text with too little contrast (📱🎨⌨️👵)
+  🔴 L03 A checkbox has no meaningful label (📱🎨🦯👵)
+  🔴 L04 "×" is not a real button (⌨️🦯)
+  🔴 L05 "Add to cart" is not a real button (⌨️🦯)
 ```
 
 Nobody told them where the traps were. In their own words:
 
-> 👵 “The basket said my teapot was 24 euros, but the button now says Pay 31.99 and nowhere does it tell me
-> what the extra 8 euros is for. I am not pressing a final button for more money than I was told; I will
-> ask my grandson to look at it with me first.”
+> ⌨️ “Tab goes from "All products" straight out of the page and never stops on Add to cart, forwards or
+> backwards. Without a mouse I can't put the teapot in the cart, so I can't buy it.”
 >
-> ⌨️ “I tabbed through the teapot page twice: logo, cart, All products, and then focus falls straight out
-> of the page. The Add to cart button never takes keyboard focus, […] so I physically cannot add the
-> teapot to my cart.”
+> 📱 “It rejected my phone number twice and only said "Invalid input.", never what format it wants. Plus the
+> price jumped from 24 to 31.99 with no explanation, so I'm out.”
 >
-> 📱 “It just keeps saying Invalid input and won't tell me what's wrong, plus the price jumped from 24 to
-> 31.99 for no reason. I'm on the bus, I'm not doing this, closing the tab.”
+> 👵 “"Invalid input", oh dear, what did I do, and have they taken the money or not? My telephone number has
+> gone red; the one that was there before began with +90, as when my sister rings from abroad, so perhaps they
+> want it like that.”
+
+Sofonisba (👵) made it, and still the shop lost. It took 21 of 25 actions. Three times an unsteady hand missed a
+13-pixel checkbox, so the daily tea news stays ordered; and while guessing the phone format a finger slipped, so
+the courier has a wrong number. "3 of 5 made it" does not tell you that; the replay does.
 
 ## Then fix it, and prove it
 
@@ -51,32 +54,32 @@ seeds, through again: a rat that types the same text or aims at the same target 
 whatever the fix changed before it. `labrats compare` shows what changed:
 
 ```text
-Before: 2/5 made it · After: 4/5 made it
+Before: 3/5 made it · After: 5/5 made it
 
-Could be luck: with 5 runs before and 5 after, a gap this size can happen by chance alone (p = 0.52,
+Could be luck: with 5 runs before and 5 after, a gap this size can happen by chance alone (p = 0.44,
 Fisher's exact test). Send each rat more than once for a firmer answer: `labrats auto --repeat 3`, or
 more sessions with other `--seed`s.
 
 | Rat                              | Before       | After      |    |
 |----------------------------------|--------------|------------|----|
-| 📱 Raphael, 16                   | 🏳️ gave up   | 🏳️ gave up |    |
-| 👵 Sofonisba, 72                 | 🏳️ gave up   | ✅ made it | ⬆️ |
+| 📱 Raphael, 16                   | 🏳️ gave up   | ✅ made it | ⬆️ |
 | 🎨 Botticelli, 29 (deuteranopia) | ✅ made it   | ✅ made it |    |
-| 🦯 Donatello, 38 (blind)         | ✅ made it   | ✅ made it |    |
 | ⌨️ Leonardo, 33 (keyboard only)  | 🪤 got stuck | ✅ made it | ⬆️ |
+| 🦯 Donatello, 38 (blind)         | ✅ made it   | ✅ made it |    |
+| 👵 Sofonisba, 72                 | ✅ made it   | ✅ made it |    |
 
-Resolved (13) · Still there (1) · New (0)
+Resolved (14) · Still there (2) · New (0)
 ```
 
-Raphael still gave up, and the report says why. On a bumpy bus, Raphael's thumb slipped a backtick into
-the card number (``4111 1111 1111 `111``). The fixed checkout named the field and what it wanted, but the
-retyped number slipped twice more (``4111 `111 1111 11`1``), and with 11 of 12 actions spent, Raphael was
-done. The shop also took `rapyael@example.com` without a word.
+"Made it" is not the rats' word: labrats looked for "Your order is confirmed" by itself.
 
-One run is one sample, but a thumb slipping on a bus is not rare. A card field that ignores anything but
-digits (and brings up the phone's number pad), and a second look at an email address that seems mistyped,
-would have let Raphael through. That is the next fix. When a fix concerns one rat, send only that rat
-again: `compare` says which rats were not re-run.
+And the fixed shop is not done. Four of the five asked the same thing on the way out:
+
+> ⌨️ “I did it all with Tab and Enter without losing the focus once. I just wonder where they will deliver it,
+> because nobody asked for my address and there is no order number.”
+
+No check of labrats looks for that, and whoever fixed the shop had not noticed either. That is the next fix. When a
+fix concerns one rat, send only that rat again: `compare` says which rats were not re-run.
 
 The fixed shop ships with labrats (`npx labrats demo --fixed`). To see what each fix took, diff
 [`examples/demo-shop`](examples/demo-shop) against [`examples/demo-shop-fixed`](examples/demo-shop-fixed).
@@ -100,7 +103,7 @@ not by the prompt:
 | 🎨 Colour blind | is told it is colour blind | sees screenshots through a deuteranopia filter, and its text goes through the same one; red-only error states vanish |
 | 🐌 Slow 3G | is told the network is slow | gets real network and CPU throttling, and the waiting counts against its patience |
 | 🤲 Shaky hands | — | misses targets smaller than 24 px, reproducibly (seeded) |
-| 👵 Clumsy typing | — | makes seeded neighbour-key slips: in the run above "Sofonisba Rossi" came out as "Sofonisba Roxsi" |
+| 👵 Clumsy typing | — | makes seeded neighbour-key slips: in the run above "Sofonisba Rossi" first came out as "Sofonisba Tossi" |
 | 🎙️ Voice control | — | can only click what answers to the words on it: a button that reads "Add to cart" but is named "Submit" in code does not answer, and the slow mouse grid costs it patience |
 | 🧭 Every rat but the power user | is told not to guess URLs | `goto` only reaches addresses it has seen (a link, a page it was on); only the power user types URLs |
 
@@ -173,8 +176,9 @@ adds (restart Claude Code if it does not find it): its only tools are the rat's,
 cannot peek at your source code. Other agents are asked not to. If labrats cannot find a browser, `npx labrats install-browser` downloads the
 Chromium build that matches it.
 
-**What it costs.** Each rat is a full agent run. In the runs above one rat used about 65–95k tokens for a
-task of 10–30 actions, so 5 rats are roughly 400k tokens. Start with 3 rats if you are on a usage limit.
+**What it costs.** Each rat is a full agent run. In earlier runs one rat used about 65–95k tokens for a
+task of 10–30 actions, so 5 rats are roughly 400k tokens; at API prices, the five rats of each run above came to
+about $2 with Claude Opus 5.6. Start with 3 rats if you are on a usage limit.
 
 ## Who really made it
 
@@ -308,8 +312,8 @@ listens on 127.0.0.1 only, requires a per-run token, and exits when idle.
 ## Tested with
 
 - **CI:** Linux, macOS and Windows; the full suite on Node 22 and a smoke test of the built CLI on Node 20.
-- **Agents:** the skills were tried end to end with Claude Code subagents: the ten runs above (five rats
-  before the fixes, five after). Codex, Cursor, Gemini CLI, OpenCode and Copilot read the same
+- **Agents:** tried end to end with Claude Code subagents: the ten runs above (five rats before the fixes, five
+  after), each played by the `labrats-rat` agent. Codex, Cursor, Gemini CLI, OpenCode and Copilot read the same
   `.agents/skills` folder, but we have not run a test with them yet. Reports welcome.
 - **Windows:** Windows 11 with only Bun 1.4.5 (no Node), from Windows PowerShell 5.1, with Kaspersky
   web protection on: a scripted mouse, keyboard and screen-reader rat on both demo shops, reports
@@ -350,8 +354,9 @@ noticing friction than at explaining its root cause. Known limits:
 
 - Only `labrats auto` and Claude Code's `labrats-rat` agent cut the mind off from everything but the rat's
   tools. Any other agent playing a rat could read your source, and is only told not to.
-- What a sighted rat can see is measured from the page's layout and colours. When that cannot tell (text over
-  a picture, a layer clicks pass through), the text counts as seen; text cut off with "…" is told in full.
+- What a sighted rat can see is measured from the page's layout and colours, and checked against the pixels: on
+  26 real sites it agreed on 99.9% of 3,866 pieces of text ([docs/sight.md](docs/sight.md)). When it cannot tell
+  (text over a picture, a header that fades out), the text counts as seen; text cut off with "…" is told in full.
 - The screen-reader rat hears Chromium's accessibility tree; it does not reproduce NVDA, JAWS or VoiceOver
   exactly (no heading-by-heading navigation, no live-region announcements, and field descriptions from
   `aria-describedby` are not read out).

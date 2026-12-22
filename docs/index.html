@@ -88,16 +88,16 @@
       <h1>Five rats, one teapot</h1>
       <p class="lede">Five AI rats with real limits tried to buy a teapot in a
         <a href="https://github.com/Taiizor/labrats/tree/main/examples/demo-shop">deliberately flawed demo shop</a>.
-        Nobody told them where the traps were. <strong>Two made it. After the fixes, four did.</strong></p>
+        Nobody told them where the traps were. <strong>Three made it. After the fixes, all five did.</strong></p>
     </div>
 
     <ul class="runs">
       <li class="run">
         <h2><a href="demo/before/">Before the fixes</a></h2>
-        <p class="score">2 <small>of 5 made it</small></p>
-        <div class="bar" role="img" aria-label="2 made it, 2 gave up, 1 got stuck"><span class="g-ok" style="flex:2"></span><span class="g-bad" style="flex:2"></span><span class="g-stuck" style="flex:1"></span></div>
+        <p class="score">3 <small>of 5 made it</small></p>
+        <div class="bar" role="img" aria-label="3 made it, 1 gave up, 1 got stuck"><span class="g-ok" style="flex:3"></span><span class="g-bad" style="flex:1"></span><span class="g-stuck" style="flex:1"></span></div>
         <ul class="rats">
-          <li><span aria-hidden="true">👵</span><span class="who">Sofonisba, 72</span><span class="badge o-bad">Gave up</span></li>
+          <li><span aria-hidden="true">👵</span><span class="who">Sofonisba, 72</span><span class="badge o-ok">Made it</span></li>
           <li><span aria-hidden="true">🦯</span><span class="who">Donatello, 38 (blind)</span><span class="badge o-ok">Made it</span></li>
           <li><span aria-hidden="true">📱</span><span class="who">Raphael, 16</span><span class="badge o-bad">Gave up</span></li>
           <li><span aria-hidden="true">⌨️</span><span class="who">Leonardo, 33 (keyboard only)</span><span class="badge o-stuck">Got stuck</span></li>
@@ -107,12 +107,12 @@
       </li>
       <li class="run">
         <h2><a href="demo/after/">After the fixes</a></h2>
-        <p class="score">4 <small>of 5 made it</small></p>
-        <div class="bar" role="img" aria-label="4 made it, 1 gave up"><span class="g-ok" style="flex:4"></span><span class="g-bad" style="flex:1"></span></div>
+        <p class="score">5 <small>of 5 made it</small></p>
+        <div class="bar" role="img" aria-label="5 made it"><span class="g-ok" style="flex:5"></span></div>
         <ul class="rats">
           <li><span aria-hidden="true">👵</span><span class="who">Sofonisba, 72</span><span class="badge o-ok">Made it</span></li>
           <li><span aria-hidden="true">🦯</span><span class="who">Donatello, 38 (blind)</span><span class="badge o-ok">Made it</span></li>
-          <li><span aria-hidden="true">📱</span><span class="who">Raphael, 16</span><span class="badge o-bad">Gave up</span></li>
+          <li><span aria-hidden="true">📱</span><span class="who">Raphael, 16</span><span class="badge o-ok">Made it</span></li>
           <li><span aria-hidden="true">⌨️</span><span class="who">Leonardo, 33 (keyboard only)</span><span class="badge o-ok">Made it</span></li>
           <li><span aria-hidden="true">🎨</span><span class="who">Botticelli, 29 (deuteranopia)</span><span class="badge o-ok">Made it</span></li>
         </ul>
@@ -127,10 +127,10 @@
 
     <section>
       <h2>How these were made</h2>
-      <p class="lede">Each rat was played by a Claude subagent with the <code>user-test</code> skill's prompt. labrats decided what each one could see and do.</p>
+      <p class="lede">Each rat was played once by a Claude subagent that has the rat's tools and nothing else. labrats decided what each one could see and do, and checked by itself who really bought the teapot.</p>
       <ol class="steps">
         <li><b>Send in the rats</b><p>A grandmother, a blind screen-reader user, a teenager on a phone, a keyboard-only user and a colour-blind buyer, each held to their limits.</p></li>
-        <li><b>Fix what they hit</b><p>13 of the 14 issues were gone after the fixes. Diff <code>examples/demo-shop</code> against <code>examples/demo-shop-fixed</code>.</p></li>
+        <li><b>Fix what they hit</b><p>14 of the 16 issues were gone after the fixes; the other two are places where rats took their time. Diff <code>examples/demo-shop</code> against <code>examples/demo-shop-fixed</code>.</p></li>
         <li><b>Prove it</b><p>The same rats with the same seeds went through again, and <code>labrats compare</code> showed what changed.</p></li>
       </ol>
     </section>
