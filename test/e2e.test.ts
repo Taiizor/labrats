@@ -512,8 +512,8 @@ describe("what a sighted rat is told is what is on the screen", () => {
 
   test("a keyboard rat is told what focus is on by what it can see there", async () => {
     const { session } = await look("keyboard-only", "e2e-sight-kbd");
-    let t = await session.act("press", ["Tab"], "tab"); // the skip link
-    t = await session.act("press", ["Tab"], "tab");
+    await session.act("press", ["Tab"], "tab"); // the skip link
+    const t = await session.act("press", ["Tab"], "tab");
     expect(t).toMatch(/keyboard focus: button \(no words on it that you can read, at \d+,\d+\)/);
     expect(perceived(t)).not.toContain("Open shopping cart");
     await session.end("stuck", "test");
