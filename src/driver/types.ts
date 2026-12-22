@@ -104,7 +104,7 @@ export interface DriverPage extends PageEvents {
   /** Move keyboard focus to `ref`. Resolves to whether focus actually landed there. */
   focus(ref: string): Promise<boolean>;
   /** Scroll the page, or with `ref` the area it names. */
-  scroll(deltaY: number, ref?: string): Promise<void>;
+  scroll(deltaX: number, deltaY: number, ref?: string): Promise<void>;
   wait(ms: number): Promise<void>;
   /** Wait for the page to settle after an action. Resolves to the time it took in ms. */
   settle(): Promise<number>;

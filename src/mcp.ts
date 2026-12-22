@@ -53,7 +53,7 @@ export const MCP_TOOLS = [
       session: SESSION,
       action: { type: "string", enum: [...ACTIONS], description: "activate is for screen-reader users only." },
       ref: text("Element ref from your latest look (e12, c3, f1e4), when the action needs one."),
-      value: text("Text to type, key to press (Tab, Enter, Shift+Tab, Escape), option to select, up or down to scroll, ms to wait, or an address for goto."),
+      value: text("Text to type, key to press (Tab, Enter, Shift+Tab, Escape), option to select, which way to scroll (down, up, left, right; with a ref: that area only), ms to wait, or an address for goto."),
       replace: { type: "boolean", description: "For type: select what is already in the field first, to fix it in one go." },
       thought: THOUGHT,
     },

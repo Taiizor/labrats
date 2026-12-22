@@ -25,7 +25,7 @@ a wrapper script).
   When a screenshot path is given, look at the image on each new page: colours, icons, contrast and layout
   are only visible there (colour-blind and low-vision personas see a filtered image). The text names a control
   by the words on it; one without words is given by its place in the image ("at x,y").
-- An "area that scrolls on its own" is scrolled with `scroll <ref> down`. Pointing at an icon (`hover`) shows its
+- An "area that scrolls on its own" is scrolled with `scroll <ref> down` (or `right`). Pointing at an icon (`hover`) shows its
   tooltip, if it has one.
 - Screen-reader personas hear the page in reading order. Plain `text:` lines cannot be activated.
   `clickable "…" (no role…)` is what NVDA says for an element with a click handler and no role: you may

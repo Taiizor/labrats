@@ -1,4 +1,4 @@
-import type { Eyes } from "../constraints.ts";
+import type { Box, Eyes } from "../constraints.ts";
 
 /**
  * Scripts that run inside the page. They are plain strings so every driver (Playwright, browser-mcp's
@@ -144,6 +144,38 @@ export const CONTRAST_SCRIPT = `(() => {
   return out;
 })()`;
 
+/** An iframe (its box in the page) and the parts of it nothing shows through (boxes inside it). */
+export interface FrameCover {
+  box: Box;
+  solid: Box[];
+}
+
+/** Run inside an iframe: its `solid` parts, the largest first. A page cannot look into a frame of another site. */
+export const FRAME_COVER_SCRIPT = `(() => {
+  const alpha = (c) => { const m = /^rgba?\\(([^)]+)\\)$/.exec(c); if (!m) return 0; const p = m[1].split(/[ ,\\/]+/).filter(Boolean).map(parseFloat); return p.length > 3 ? p[3] : 1; };
+  const out = [];
+  for (const el of [document.documentElement, ...document.body.querySelectorAll("*"), document.body]) {
+    const cs = getComputedStyle(el);
+    if (alpha(cs.backgroundColor) < 0.9 || cs.visibility !== "visible") continue;
+    let o = 1;
+    for (let n = el; n; n = n.parentElement) o *= parseFloat(getComputedStyle(n).opacity);
+    if (o < 0.9) continue;
+    // The background of html or body fills the whole frame.
+    if (el === document.documentElement || el === document.body) {
+      out.push({ x: 0, y: 0, width: innerWidth, height: innerHeight });
+      continue;
+    }
+    let { left, top, right, bottom } = el.getBoundingClientRect();
+    for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
+      if (getComputedStyle(n).overflow === "visible") continue;
+      const b = n.getBoundingClientRect();
+      left = Math.max(left, b.left); top = Math.max(top, b.top); right = Math.min(right, b.right); bottom = Math.min(bottom, b.bottom);
+    }
+    if (right - left > 10 && bottom - top > 10) out.push({ x: left, y: top, width: right - left, height: bottom - top });
+  }
+  return out.sort((a, b) => b.width * b.height - a.width * a.height).slice(0, 100);
+})()`;
+
 /**
  * What a sighted person can see of the text and controls in the viewport. The accessibility tree also holds
  * what is not on screen: text for screen readers only, labels in attributes, text under a popup or in the
@@ -153,14 +185,16 @@ export const CONTRAST_SCRIPT = `(() => {
  * When something cannot be measured (text over a picture, a see-through layer, `pointer-events: none`), it
  * counts as seen: a made-up barrier would be worse than a missed one.
  */
-export function sightScript(eyes: Eyes): string {
+export function sightScript(eyes: Eyes, frames: FrameCover[] = []): string {
   return `(() => {
   const EYES = ${JSON.stringify(eyes)};
+  const FRAMES = ${JSON.stringify(frames)};
   const vw = innerWidth, vh = innerHeight;
   const styles = new Map();
   const style = (el) => { let s = styles.get(el); if (!s) styles.set(el, (s = getComputedStyle(el))); return s; };
   const up = (n) => n.assignedSlot || n.parentElement || (n.getRootNode && n.getRootNode().host) || null;
-  const clean = (s) => (s || "").replace(/[\\ue000-\\uf8ff]/g, "").replace(/\\s+/g, " ").trim();
+  // Icons from an icon font, and characters that take no room (Playwright drops those too).
+  const clean = (s) => (s || "").replace(/[\\ue000-\\uf8ff\\u200b\\u00ad]/g, "").replace(/\\s+/g, " ").trim();
 
   // Colours, as numbers and as these eyes get them.
   const colours = new Map();
@@ -206,7 +240,7 @@ export function sightScript(eyes: Eyes): string {
   };
 
   /** What is left of a rectangle after every box that clips it: { rect }, or { why, scroller } when nothing is. */
-  const clip = (from, position, rect) => {
+  const clip = (from, position, rect, least = 2) => {
     let r = rect, pos = position;
     for (let n = from; n && n !== document.body && n !== document.documentElement; n = up(n)) {
       const cs = style(n);
@@ -223,14 +257,13 @@ export function sightScript(eyes: Eyes): string {
       if ((cs.overflowX === "visible" && cs.overflowY === "visible") || /^(inline|contents)$/.test(cs.display)) continue;
       const b = n.getBoundingClientRect();
       const next = { left: Math.max(r.left, b.left), right: Math.min(r.right, b.right), top: Math.max(r.top, b.top), bottom: Math.min(r.bottom, b.bottom) };
-      if (next.bottom - next.top < 2) {
+      if (next.bottom - next.top < Math.max(2, least)) {
         const scrolls = /auto|scroll/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1 && b.height > 2;
         return scrolls ? { why: r.top >= b.bottom - 2 ? "scroll-down" : "scroll-up", scroller: n } : { why: "gone" };
       }
       if (next.right - next.left < 2) {
-        // A strip a person swipes sideways: there is no action for that, so what it holds stays reachable.
-        if (/auto|scroll/.test(cs.overflowX) && n.scrollWidth > n.clientWidth + 1) return { rect: null };
-        return { why: "gone" };
+        const scrolls = /auto|scroll/.test(cs.overflowX) && n.scrollWidth > n.clientWidth + 1 && b.width > 2;
+        return scrolls ? { why: r.left >= b.right - 2 ? "scroll-right" : "scroll-left", scroller: n } : { why: "gone" };
       }
       r = next;
     }
@@ -249,19 +282,37 @@ export function sightScript(eyes: Eyes): string {
     if (h.tagName === "IMG") return /\\.jpe?g($|[?#])|^data:image\\/jpeg/i.test(h.currentSrc || "");
     const cs = style(h);
     if (alpha(cs.backgroundColor) >= 0.9) return true;
+    // Bars often paint their background with a pseudo-element that fills them.
+    for (const p of ["::before", "::after"]) {
+      const ps = getComputedStyle(h, p);
+      if (ps.content === "none" || ps.content === "normal" || ps.position !== "absolute" || parseFloat(ps.opacity) < 0.9) continue;
+      if (parseFloat(ps.width) >= 0.95 * r.width && parseFloat(ps.height) >= 0.95 * r.height && alpha(ps.backgroundColor) >= 0.9) return true;
+    }
     const blur = /blur\\(([\\d.]+)px/.exec(cs.backdropFilter || "");
     if (blur && parseFloat(blur[1]) >= 4) return true;
     return /gradient\\(/.test(cs.backgroundImage) && !/rgba\\(|transparent|url\\(/.test(cs.backgroundImage);
   };
-  const stackAt = (el, x, y) => { const root = el.getRootNode(); return (root.elementsFromPoint ? root : document).elementsFromPoint(x, y); };
+  /** What lies at a point, top first. A shadow host stands for what is in it, so look inside. */
+  const layers = (root, x, y) => root.elementsFromPoint(x, y).filter((h) => h.getRootNode() === root).flatMap((h) => (h.shadowRoot ? [...layers(h.shadowRoot, x, y), h] : [h]));
+  const stacks = new Map();
+  const stackAt = (x, y) => { const k = x + "," + y; let s = stacks.get(k); if (!s) stacks.set(k, (s = layers(document, x, y))); return s; };
+  const framed = (h, x, y) => {
+    const r = h.getBoundingClientRect();
+    const f = FRAMES.find((c) => Math.abs(c.box.x - r.x) < 2 && Math.abs(c.box.y - r.y) < 2 && Math.abs(c.box.width - r.width) < 2 && Math.abs(c.box.height - r.height) < 2);
+    const fx = x - r.x - h.clientLeft, fy = y - r.y - h.clientTop;
+    return !!f && f.solid.some((s) => fx >= s.x && fx <= s.x + s.width && fy >= s.y && fy <= s.y + s.height);
+  };
   /** Whether element a holds element n as laid out, across shadow roots and slots. */
   const holds = (a, n) => { for (let x = n; x; x = up(x)) if (x === a) return true; return false; };
   const related = (h, el) => holds(h, el) || holds(el, h);
   const coveredAt = (el, x, y) => {
-    if (style(el).pointerEvents === "none") return false;
-    for (const h of stackAt(el, x, y)) {
-      if (related(h, el)) return false;
-      if (solid(h, x, y)) return true;
+    // Hit-testing skips what clicks pass through (a floating label over its field): ask about what holds it instead.
+    let target = el;
+    while (target && style(target).pointerEvents === "none") target = up(target);
+    if (!target) return false;
+    for (const h of stackAt(x, y)) {
+      if (related(h, target)) return false;
+      if (h.tagName === "IFRAME" ? opacity(h) >= 0.9 && framed(h, x, y) : solid(h, x, y)) return true;
     }
     return false;
   };
@@ -271,7 +322,7 @@ export function sightScript(eyes: Eyes): string {
     if (r.right - r.left < 1 || r.bottom - r.top < 1) return false;
     return spots.every(([fx, fy]) => coveredAt(el, r.left + (r.right - r.left) * fx, r.top + (r.bottom - r.top) * fy));
   };
-  const LINE = [[0.5, 0.5], [0.1, 0.5], [0.9, 0.5]];
+  const LINE = [[0.5, 0.5], [0.1, 0.5], [0.9, 0.5], [0.02, 0.5], [0.98, 0.5], [0.3, 0.25], [0.7, 0.25], [0.3, 0.75], [0.7, 0.75]];
   const AREA = [[0.5, 0.5], [0.15, 0.2], [0.85, 0.2], [0.15, 0.8], [0.85, 0.8]];
 
   // Painted things that hit-testing skips: behind text, they make its background unknown.
@@ -297,7 +348,7 @@ export function sightScript(eyes: Eyes): string {
     if (quietAt(x, y)) return null;
     const layers = [];
     let below = false;
-    const stack = stackAt(el, x, y);
+    const stack = stackAt(x, y);
     for (const h of stack) {
       if (holds(h, el)) below = true;
       if (!below) continue;
@@ -309,7 +360,8 @@ export function sightScript(eyes: Eyes): string {
       if (a > 0) layers.push([c[0], c[1], c[2], a]);
       if (a >= 0.99) break;
     }
-    if (!below) return null;
+    // Its own box was not hit (inert, or clipped away): what lies behind it is anyone's guess.
+    if (!below || !(stack.includes(el) || stack.includes(block(el)))) return null;
     let bg = [255, 255, 255, 1];
     for (const l of layers.reverse()) bg = over(l, bg);
     return bg;
@@ -332,13 +384,20 @@ export function sightScript(eyes: Eyes): string {
 
   const CONTROL = "a[href],button,summary,input,select,textarea,[role=button],[role=link],[role=textbox],[role=searchbox],[role=checkbox],[role=radio],[role=combobox],[role=listbox],[role=option],[role=menuitem],[role=menuitemcheckbox],[role=menuitemradio],[role=tab],[role=switch],[role=slider],[role=spinbutton],[role=treeitem],[contenteditable=true]";
   const NAMED = "h1,h2,h3,h4,h5,h6,[role=heading],td,th,[role=cell],[role=gridcell],[role=columnheader],[role=rowheader],[data-labrats-ref]";
+  const HOLDER = "figure,fieldset,table,[aria-labelledby]";
+  /** The part of a holder that names it on screen. */
+  const caption = (el) => {
+    const own = el.querySelector(":scope > figcaption,:scope > legend,:scope > caption");
+    if (own) return [own];
+    return (el.getAttribute("aria-labelledby") || "").split(/\\s+/).map((id) => id && el.getRootNode().getElementById && el.getRootNode().getElementById(id)).filter((l) => l && el.contains(l));
+  };
   const ICON_FONT = /material (icons|symbols)|font ?awesome|icomoon|glyphicons|bootstrap-icons|\\bicons?\\b/i;
   const block = (el) => { let n = el; while (n && /^inline|^contents/.test(style(n).display)) n = up(n); return n; };
   const scrollers = new Map();
   const inside = (el, why) => {
     let s = scrollers.get(el);
-    if (!s) scrollers.set(el, (s = { above: 0, below: 0 }));
-    s[why === "scroll-up" ? "above" : "below"]++;
+    if (!s) scrollers.set(el, (s = { up: 0, down: 0, left: 0, right: 0 }));
+    s[why.slice("scroll-".length)]++;
   };
 
   // Every run of text on the page: its words, and why they cannot be seen, if they cannot.
@@ -355,13 +414,15 @@ export function sightScript(eyes: Eyes): string {
     if (opacity(el) < 0.05) return { words, why: "gone" };
     let why, scroller, shown;
     for (const r of rects.slice(0, 40)) {
-      const c = clip(el, "static", r);
+      // A sliver of a line shows no letters.
+      const sliver = 0.3 * (r.bottom - r.top);
+      const c = clip(el, "static", r, sliver);
       if (c.why) { why = why || c.why; scroller = scroller || c.scroller; continue; }
-      const v = c.rect || r;
-      if (v.bottom <= 0) { why = "above"; continue; }
-      if (v.top >= vh) { why = why || "below"; continue; }
-      if (c.rect && (v.right <= 0 || v.left >= vw)) { why = why || "gone"; continue; }
-      if (c.rect && covered(el, v, LINE)) { why = why || "gone"; continue; }
+      const v = c.rect;
+      if (v.bottom <= sliver) { why = "above"; continue; }
+      if (v.top >= vh - sliver) { why = why || "below"; continue; }
+      if (v.right <= 0 || v.left >= vw) { why = why || "gone"; continue; }
+      if (covered(el, v, LINE)) { why = why || "gone"; continue; }
       shown = v;
       break;
     }
@@ -427,9 +488,23 @@ export function sightScript(eyes: Eyes): string {
   const controls = [];
   const add = (el) => {
     const control = el.matches(CONTROL);
+    if (!control && !el.matches(NAMED) && el.matches(HOLDER)) {
+      const r = el.getBoundingClientRect(), label = clean(caption(el).map((l) => wordsIn(l).text).join(" "));
+      if (label && r.width > 0 && r.height > 0) controls.push({ box: boxOf(el), control, holder: true, label });
+      return;
+    }
     if (!control && !el.matches(NAMED) && el !== document.activeElement && !(style(el).cursor === "pointer" && up(el) && style(up(el)).cursor !== "pointer")) return;
     const cs = style(el), r = el.getBoundingClientRect();
-    if (r.width <= 0 || r.height <= 0 || !touches(r) || cs.visibility !== "visible" || cs.display === "none") return;
+    if (r.width <= 0 || r.height <= 0 || cs.visibility !== "visible" || cs.display === "none") return;
+    if (!touches(r)) {
+      // Off the screen, in an area that scrolls on its own: scrolling the page would not bring it.
+      const away = control ? clip(up(el), cs.position, r) : {};
+      if (away.scroller && touches(away.scroller.getBoundingClientRect())) {
+        inside(away.scroller, away.why);
+        controls.push({ box: boxOf(el), control, label: "", why: away.why });
+      }
+      return;
+    }
     const tag = el.tagName;
     const push = tag === "INPUT" && /^(submit|button|reset|image)$/.test(el.type);
     const native = /^(INPUT|SELECT|TEXTAREA)$/.test(tag) && !push;
@@ -452,7 +527,7 @@ export function sightScript(eyes: Eyes): string {
     if (push && own.text) { const f = fades(el, r); if (f) own = { text: "", faint: f === "faint", any: true }; }
     if (!c.label) { c.label = own.text; if (own.faint) c.faint = true; }
     if (tag === "SELECT" && el.selectedOptions && el.selectedOptions.length) c.value = clean([...el.selectedOptions].map((o) => o.label).join(", "));
-    else if (field && !native && el.contentEditable !== "true") c.value = wordsIn(el).text;
+    else if (field && !native) c.value = wordsIn(el).text;
     if (native && el.placeholder && !el.value) {
       const f = fades(el, r, "::placeholder");
       if (!f) c.placeholder = clean(el.placeholder);
@@ -468,7 +543,8 @@ export function sightScript(eyes: Eyes): string {
     if (!why && opacity(el) < 0.05) why = "gone";
     // A native box hidden behind a drawn one is still what the visible label works.
     if (why === "gone" && field && (c.label || (opacity(el) < 0.05 && r.width > 8 && !covered(el, r, AREA)))) why = undefined;
-    else if (!why && cut.rect !== null && covered(el, cut.rect || r, AREA)) why = "gone";
+    // When its own words can be seen, so can it, however little of it that is.
+    else if (!why && !own.text && covered(el, cut.rect, AREA)) why = "gone";
     if (!why && control && !field && !c.label && !c.faint && own.any && !paints(el)) why = "gone";
     if (why) c.why = why;
     if (cut.scroller && control) inside(cut.scroller, why);
@@ -496,11 +572,11 @@ export function sightScript(eyes: Eyes): string {
     if (!touches(el.getBoundingClientRect())) continue;
     let id = el.getAttribute("data-labrats-ref");
     if (!id) el.setAttribute("data-labrats-ref", (id = "c" + ++n));
-    areas.push({ ref: id, box: boxOf(el), above: s.above, below: s.below });
+    areas.push({ ref: id, box: boxOf(el), ...s });
   }
   // The same words are on screen elsewhere: a loose match must not take those away.
   for (const h of hidden) if (shownWords.has(h.text)) h.elsewhere = true;
-  return { hidden, controls, extra, areas };
+  return { hidden, controls, extra, areas, viewport: { width: vw, height: vh } };
 })()`;
 }
 

@@ -13,6 +13,7 @@ bun run build            # dist/cli.js, the published Node entry
 bun run src/cli.ts demo  # demo shop on :4173 for manual runs
 node scripts/smoke.mjs   # end-to-end check of dist/cli.js on plain Node (what npx users run)
 bun scripts/benchmark-bad.ts      # labrats' checks on W3C's BAD demo → docs/benchmark.md (needs network)
+bun scripts/benchmark-sight.ts    # what sighted rats are told vs the pixels of real sites → docs/sight.md (network)
 bun scripts/cost-experiment.ts    # cheaper `auto` settings vs the default (real Claude API; --dry-run first)
 ```
 
@@ -32,7 +33,8 @@ bun scripts/cost-experiment.ts    # cheaper `auto` settings vs the default (real
 - `src/auth.ts` (storage-state login capture), `src/doctor.ts` (environment checks), `src/skills.ts`
   (skill install targets per agent).
 - `scripts/` — `smoke.mjs` (built CLI on Node), `browser-mcp-e2e.ts`, `benchmark-bad.ts` (checks vs W3C's BAD),
-  `cost-experiment.ts` (cheaper `auto` settings vs the default), `runners.ts` (a session through npx, pnpm,
+  `sight-oracle.ts` (sighted text vs the pixels, also used by `test/sight.test.ts`) and `benchmark-sight.ts` (the same
+  on real sites), `publish-demo.ts` (a run's report → `docs/demo`), `cost-experiment.ts` (cheaper `auto` settings vs the default), `runners.ts` (a session through npx, pnpm,
   Yarn, Bun or Deno), `release-notes.ts`.
 - `personas/*.yaml` — built-in rats. `skills/*/SKILL.md` — agent skills. `examples/demo-shop/` — traps.
 
@@ -41,7 +43,8 @@ bun scripts/cost-experiment.ts    # cheaper `auto` settings vs the default (real
 - Persona limits are enforced in code, never only in prompts. A new limit needs a test in
   `test/constraints.test.ts` or `test/e2e.test.ts`.
 - What a persona gets as text must not exceed what its senses get: `sightScript` (sighted) and
-  `HEARING_SCRIPT` (screen reader) in `page-scripts.ts` measure it, `applySight` applies it.
+  `HEARING_SCRIPT` (screen reader) in `page-scripts.ts` measure it, `applySight` applies it. When a site proves them
+  wrong, add a small page of your own that does the same to `test/pages`; never copy the site.
 - Randomness (typos, missed clicks) must come from the session's seed through `eventRng`, one roll per event.
 - The success check is labrats' own: never tell a rat about it.
 - Budgets use the persona clock (`actionCostMs`, `readingCostMs`), never the wall clock.

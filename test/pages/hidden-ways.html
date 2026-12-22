@@ -1,0 +1,15 @@
+<!doctype html>
+<!-- The usual ways to put text on a page that nobody sees, and a few that look like them but show. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>hidden-ways</title>
+<style>body{margin:0;font:16px/1.4 sans-serif;color:#222;background:#fff}p,h1,h2,ul{margin:8px 16px}.clip{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}.path{position:absolute;clip-path:inset(50%)}.far{position:absolute;left:-9999px}.indent{text-indent:-9999px;overflow:hidden;white-space:nowrap}.stack{position:relative;height:40px}.stack div{position:absolute;inset:0;background:#333;color:#fff}</style></head>
+<body>
+<p>One <span class="clip">clip recipe</span> two <span class="path">path recipe</span> three <span class="far">far recipe</span> four</p>
+<p>Five <span style="font-size:0">size recipe</span> six <span style="opacity:0">opacity recipe</span> seven <span style="color:transparent">transparent recipe</span></p>
+<p class="indent">indent recipe</p>
+<p style="background:oklch(0.62 0.19 260);color:oklch(0.62 0.19 260)">same colour recipe</p>
+<p style="background:oklch(0.3 0.1 260);color:oklch(0.95 0.02 260)">modern colours that show</p>
+<p style="color:transparent;background:linear-gradient(90deg,#c00,#00c);-webkit-background-clip:text;background-clip:text">gradient letters that show</p>
+<p>dis&shy;ap&shy;pear&shy;ing hyphens show</p><p class="clip">dis&shy;ap&shy;peared recipe</p>
+<p style="background:#6b8e23;color:#a8743a">red on green</p>
+<div class="stack"><p>under the lid recipe</p><div>Lid</div></div>
+</body></html>

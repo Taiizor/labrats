@@ -306,9 +306,10 @@ class BmcpPage implements DriverPage {
     );
   }
 
-  async scroll(deltaY: number, ref?: string): Promise<void> {
-    if (ref) {
-      await this.js(`(() => { const el = document.querySelector(${this.selLiteral(ref)}); if (el) el.scrollBy(0, ${Math.round(deltaY)}); return !!el; })()`);
+  async scroll(deltaX: number, deltaY: number, ref?: string): Promise<void> {
+    if (ref || deltaX) {
+      const what = ref ? `document.querySelector(${this.selLiteral(ref)})` : "window";
+      await this.js(`(() => { const el = ${what}; if (el) el.scrollBy(${Math.round(deltaX)}, ${Math.round(deltaY)}); return !!el; })()`);
       return;
     }
     await this.send("dom_scroll", { direction: deltaY >= 0 ? "down" : "up", pixels: Math.abs(Math.round(deltaY)) });

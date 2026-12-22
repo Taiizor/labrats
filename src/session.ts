@@ -570,14 +570,19 @@ export class Session {
           // "down 300" may arrive as one value.
           const [way, distance] = rest.join(" ").trim().split(/\s+/);
           const dir = (way || "down").toLowerCase();
-          if (dir !== "down" && dir !== "up") throw new UserError("`scroll` takes `down` or `up`, and optionally pixels: `scroll down 300`.");
+          if (dir !== "down" && dir !== "up" && dir !== "left" && dir !== "right") {
+            throw new UserError("`scroll` takes `down`, `up`, `left` or `right`, and optionally pixels: `scroll down 300`.");
+          }
           const px = distance !== undefined ? Number(distance) : NaN;
           if (distance !== undefined && !(px > 0)) throw new UserError("`scroll down <pixels>` needs a positive number of pixels.");
-          if (effectiveInput(p) === "keyboard") await this.page.press(dir === "down" ? "PageDown" : "PageUp");
+          const sideways = dir === "left" || dir === "right";
+          if (effectiveInput(p) === "keyboard") await this.page.press({ down: "PageDown", up: "PageUp", left: "ArrowLeft", right: "ArrowRight" }[dir]);
           else {
-            // One area of the page: most of its own height, so a line or two stay in sight.
-            const height = Math.min(node?.box?.height ?? Number.POSITIVE_INFINITY, resolveDevice(p).viewport.height);
-            await this.page.scroll((dir === "down" ? 1 : -1) * Math.round(px > 0 ? px : height * 0.8), ref);
+            // One area of the page: most of its own size, so a little of what was there stays in sight.
+            const vp = resolveDevice(p).viewport;
+            const size = sideways ? Math.min(node?.box?.width ?? vp.width, vp.width) : Math.min(node?.box?.height ?? vp.height, vp.height);
+            const by = (dir === "down" || dir === "right" ? 1 : -1) * Math.round(px > 0 ? px : size * 0.8);
+            await this.page.scroll(sideways ? by : 0, sideways ? 0 : by, ref);
           }
           break;
         }

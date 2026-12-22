@@ -124,7 +124,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
         ref: nullable("string", "Element ref from your latest look (e12, c3, f1e4); null when the action needs none."),
         value: nullable(
           "string",
-          "Text to type, key to press (Tab, Enter, Shift+Tab, Escape), option to select, up/down to scroll, ms to wait, or a URL for goto. Null otherwise.",
+          "Text to type, key to press (Tab, Enter, Shift+Tab, Escape), option to select, which way to scroll (down, up, left, right; with a ref: that area only), ms to wait, or a URL for goto. Null otherwise.",
         ),
         replace: nullable("boolean", "For type: select what is already in the field first, to fix it in one go."),
         thought: { type: "string", description: "What you think right now, first person, in the persona's voice, at most two sentences." },

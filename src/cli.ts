@@ -38,7 +38,7 @@ Sessions (one per rat)
   observe <sid>                     look again (refs are only valid from your latest look)
   act <sid> <action> [ref] [args] --thought "<what the rat thinks, in its own words>"
       click <ref> · tap <ref> · type [ref] <text> [--replace] · press <key> · select <ref> <option> · check <ref>
-      hover <ref> · scroll [ref] down|up [pixels] · back · goto <url> · wait [ms] · activate <ref> (screen reader)
+      hover <ref> · scroll [ref] down|up|left|right [pixels] · back · goto <url> · wait [ms] · activate <ref> (screen reader)
       goto reaches addresses the rat has seen (links, pages it was on) unless the persona types URLs.
       --replace selects what is already in the field first (Ctrl+A), e.g. to fix a typo in one action.
       One action at a time: wait for each result before the next \`act\`.

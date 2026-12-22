@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- IKEA: a cookie notice inside a custom element's shadow root covers the page, and its buttons get their words through slots. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>shadow-consent</title>
+<style>body{margin:0;font:16px/1.4 sans-serif;color:#222;background:#fff}p,h1,h2,ul{margin:8px 16px}</style></head>
+<body>
+<h1>Deep plates</h1>
+<p>Paragraph number 1 about teapots.</p>
+<p>Paragraph number 2 about teapots.</p>
+<p>Paragraph number 3 about teapots.</p>
+<p>Paragraph number 4 about teapots.</p>
+<p>Paragraph number 5 about teapots.</p>
+<p>Paragraph number 6 about teapots.</p>
+<p>Paragraph number 7 about teapots.</p>
+<p>Paragraph number 8 about teapots.</p>
+<p>Paragraph number 9 about teapots.</p>
+<p>Paragraph number 10 about teapots.</p>
+<p>Paragraph number 11 about teapots.</p>
+<p>Paragraph number 12 about teapots.</p>
+<p>Paragraph number 13 about teapots.</p>
+<p>Paragraph number 14 about teapots.</p>
+<p>Paragraph number 15 about teapots.</p>
+<p>Paragraph number 16 about teapots.</p>
+<p>Paragraph number 17 about teapots.</p>
+<p>Paragraph number 18 about teapots.</p>
+<p>Paragraph number 19 about teapots.</p>
+<p>Paragraph number 20 about teapots.</p>
+<p>Paragraph number 21 about teapots.</p>
+<p>Paragraph number 22 about teapots.</p>
+<p>Paragraph number 23 about teapots.</p>
+<p>Paragraph number 24 about teapots.</p>
+<cookie-notice></cookie-notice>
+<script>
+customElements.define("my-button", class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: "open" }).innerHTML = "<button><span><slot></slot></span></button>"; } });
+customElements.define("cookie-notice", class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: "open" }).innerHTML = '<div style="position:fixed;left:0;bottom:0;width:320px;height:300px;background:#fff;border:1px solid #000"><p>We use cookies here.</p><my-button>Accept all</my-button> <my-button>Reject all</my-button></div>'; } });
+</script>
+</body></html>

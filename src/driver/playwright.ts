@@ -18,7 +18,7 @@ import {
   refSelector,
   submitAllowed,
 } from "./types.ts";
-import { CONTRAST_SCRIPT, FAKE_CONTROLS_SCRIPT, FOCUS_INFO_SCRIPT, FOCUS_LOST_SCRIPT, HEARING_SCRIPT, sightScript, VISIBLE_TEXT_FN } from "./page-scripts.ts";
+import { CONTRAST_SCRIPT, FAKE_CONTROLS_SCRIPT, FOCUS_INFO_SCRIPT, FOCUS_LOST_SCRIPT, FRAME_COVER_SCRIPT, type FrameCover, HEARING_SCRIPT, sightScript, VISIBLE_TEXT_FN } from "./page-scripts.ts";
 
 const visibleTextOf = new Function("el", `return (${VISIBLE_TEXT_FN})(el);`) as (el: Element) => string;
 
@@ -315,10 +315,13 @@ class PwPage implements DriverPage {
 
   async sight(eyes: Eyes | null): Promise<Sight | null> {
     const script = eyes ? sightScript(eyes) : HEARING_SCRIPT;
-    const top = (await this.page.evaluate(script).catch(() => null)) as Sight | null;
+    // The snapshot reaches into iframes, so what can be seen in them is measured there too; and what an iframe
+    // hides behind it (a consent dialog, often) only its own document can tell.
+    const main = this.page.mainFrame();
+    const frames = this.page.frames().filter((f) => f !== main).slice(0, MAX_FRAMES);
+    const covers = eyes ? await Promise.all(frames.filter((f) => f.parentFrame() === main).map((f) => within(FRAME_WAIT_MS, this.frameCover(f)))) : [];
+    const top = (await this.page.evaluate(eyes ? sightScript(eyes, covers.filter((c) => c !== null)) : script).catch(() => null)) as Sight | null;
     if (!top) return null;
-    // The snapshot reaches into iframes, so what can be seen in them is measured there too.
-    const frames = this.page.frames().filter((f) => f !== this.page.mainFrame()).slice(0, MAX_FRAMES);
     const inner = await Promise.all(frames.map((f) => within(FRAME_WAIT_MS, this.frameSight(f, script))));
     for (const s of inner) {
       if (!s) continue;
@@ -327,6 +330,12 @@ class PwPage implements DriverPage {
       top.extra.push(...s.extra);
     }
     return top;
+  }
+
+  private async frameCover(frame: Frame): Promise<FrameCover | null> {
+    const box = await (await frame.frameElement()).boundingBox();
+    if (!box || box.width < 2 || box.height < 2) return null;
+    return { box, solid: (await frame.evaluate(FRAME_COVER_SCRIPT)) as FrameCover["solid"] };
   }
 
   private async frameSight(frame: Frame, script: string): Promise<Sight | null> {
@@ -468,7 +477,7 @@ class PwPage implements DriverPage {
     return loc.evaluate((el) => el === document.activeElement || el.contains(document.activeElement));
   }
 
-  async scroll(deltaY: number, ref?: string): Promise<void> {
+  async scroll(deltaX: number, deltaY: number, ref?: string): Promise<void> {
     if (ref) {
       const box = await this.ref(ref).boundingBox();
       const vp = this.page.viewportSize();
@@ -476,7 +485,7 @@ class PwPage implements DriverPage {
       const middle = (from: number, size: number, max: number) => (Math.max(from, 0) + Math.min(from + size, max)) / 2;
       if (box && vp) await this.page.mouse.move(middle(box.x, box.width, vp.width), middle(box.y, box.height, vp.height));
     }
-    await this.page.mouse.wheel(0, deltaY);
+    await this.page.mouse.wheel(deltaX, deltaY);
   }
 
   async wait(ms: number): Promise<void> {
