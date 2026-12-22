@@ -33,6 +33,12 @@ inputs:
   fail-under:
     description: Fail the job when fewer than this percentage of rats succeed. Empty to never fail.
     default: ""
+  success-url:
+    description: Address only a finished task reaches, with * for anything ("/orders/*"). labrats then checks by itself who made it, instead of taking the rats' word.
+    default: ""
+  success-text:
+    description: Text only a finished task shows ("Thank you for your order"). With success-url, both must hold on the same page.
+    default: ""
   baseline:
     description: Branch to compare with (for example main). The report of the latest run of this workflow there is the baseline, so the workflow must also run on that branch. Needs the actions read permission. Empty for no comparison.
     default: ""
@@ -100,12 +106,17 @@ runs:
         REPEAT: ${{ inputs.repeat }}
         STORAGE_STATE: ${{ inputs.storage-state }}
         ALLOW_SUBMIT: ${{ inputs.allow-submit }}
+        SUCCESS_URL: ${{ inputs.success-url }}
+        SUCCESS_TEXT: ${{ inputs.success-text }}
+        MSYS_NO_PATHCONV: "1" # Git Bash on Windows runners would turn "/orders/*" into a Windows path
       run: |
         args=(auto --url "$URL" --task "$TASK" --personas "$PERSONAS" --model "$MODEL" --effort "$EFFORT" \
           --parallel "$PARALLEL" --single-file --json)
         [ -n "$REPEAT" ] && [ "$REPEAT" != "1" ] && args+=(--repeat "$REPEAT")
         [ -n "$STORAGE_STATE" ] && args+=(--storage-state "$STORAGE_STATE")
         [ "$ALLOW_SUBMIT" = "true" ] && args+=(--allow-submit)
+        [ -n "$SUCCESS_URL" ] && args+=(--success-url "$SUCCESS_URL")
+        [ -n "$SUCCESS_TEXT" ] && args+=(--success-text "$SUCCESS_TEXT")
         labrats "${args[@]}" > "$RUNNER_TEMP/labrats.json"
         node -e '
           const r = require(process.argv[1]);

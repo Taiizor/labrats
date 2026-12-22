@@ -16,6 +16,15 @@ export function seededRng(seed: string): () => number {
   };
 }
 
+/**
+ * The dice for one event of a session: the `nth` time a persona types this text or aims at this target. They
+ * hang on the seed and the event, not on what came before, so in a before/after comparison the same rat
+ * makes the same slips where it does the same things, even when a fix changed its way there.
+ */
+export function eventRng(seed: string, kind: string, what: string, nth: number): () => number {
+  return seededRng(JSON.stringify([seed, kind, what, nth]));
+}
+
 export function shortId(bytes = 2): string {
   return randomBytes(bytes).toString("hex");
 }

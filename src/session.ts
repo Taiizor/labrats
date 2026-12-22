@@ -2,12 +2,14 @@ import { join, relative } from "node:path";
 import {
   actionCostMs,
   addressKey,
+  applySight,
   applyTypos,
   budgetState,
   checkAction,
   checkGoto,
   collectText,
   controlLabel,
+  eyesOf,
   INTERACTIVE_ROLES,
   isAction,
   mergeFakeControls,
@@ -20,6 +22,8 @@ import {
   type ActionName,
   type Rendered,
   renderSnapshot,
+  sameBox,
+  type Sight,
   type SNode,
   SMALL_TARGET_PX,
   VOICE_GRID_MS,
@@ -31,15 +35,19 @@ import { navigationAllowed } from "./driver/types.ts";
 import { effectiveInput, type Persona, resolveDevice } from "./persona.ts";
 import { sessionDir } from "./paths.ts";
 import {
+  describeCheck,
   type FindingKind,
   type Outcome,
   type RunMeta,
+  sameTask,
   type SessionMeta,
   type Severity,
+  type SuccessCheck,
+  successShown,
   type TargetInfo,
   TraceWriter,
 } from "./trace.ts";
-import { formatDuration, seededRng, shortId, UserError } from "./util.ts";
+import { eventRng, formatDuration, shortId, UserError } from "./util.ts";
 
 const TYPING_DELAY = { slow: 120, normal: 40, fast: 0 } as const;
 const SLOW_LOAD_MS = 5000;
@@ -55,18 +63,25 @@ export interface StartOptions {
   /** Path or URL to start at, relative to the run URL. */
   path?: string;
   seed?: string;
+  /** False when the mind playing the rat gets no screenshots: icons are then told by their names. Default true. */
+  images?: boolean;
+  /** Overrides the run's success check, which only applies to the run's own task. */
+  success?: SuccessCheck;
   state: string;
 }
 
 export class Session {
   readonly id: string;
   readonly meta: SessionMeta;
-  private readonly rng: () => number;
+  /** How often this persona typed each text or aimed at each target, for `dice`. */
+  private readonly tries = new Map<string, number>();
   private readonly trace: TraceWriter;
   private readonly started = Date.now();
   private shots = 0;
   private lastShot: string | undefined;
   private last: Rendered | undefined;
+  /** What could be seen at the latest look; undefined for a screen-reader user. */
+  private sight: Sight | undefined;
   private readonly seen = new Set<string>();
   private readonly tabHistory: string[] = [];
   /** Focus cycling in a small loop; `escapeTried` once the rat pressed Escape during the loop. */
@@ -92,10 +107,12 @@ export class Session {
     readonly run: RunMeta,
     readonly dir: string,
     meta: SessionMeta,
+    private readonly images: boolean,
+    /** labrats' own check that the task is done. The rat is never told about it. */
+    private readonly check: SuccessCheck | undefined,
   ) {
     this.id = meta.id;
     this.meta = meta;
-    this.rng = seededRng(meta.seed);
     this.trace = new TraceWriter(dir);
   }
 
@@ -125,7 +142,8 @@ export class Session {
       input: effectiveInput(persona),
     };
     const page = await driver.newPage(persona, run, dir);
-    const session = new Session(page, persona, run, dir, meta);
+    const check = opts.success ?? (!run.task || sameTask(task, run.task) ? run.success : undefined);
+    const session = new Session(page, persona, run, dir, meta, opts.images !== false, check);
     session.knownUrls.add(addressKey(url));
     session.trace.writeMeta(meta);
     session.trace.write({ type: "start", t: 0, persona: persona.id, task, url, seed, viewport: device.viewport });
@@ -141,8 +159,22 @@ export class Session {
       session.finding("slow-load", "medium", `The first page took ${formatDuration(waited)} to settle on ${persona.device.network}.`);
     }
     const text = await session.observe();
+    if (check && session.meta.verified) {
+      const reason = `The success check (${describeCheck(check)}) already holds on the first page, so it cannot tell who made it.`;
+      session.meta.verified = undefined;
+      await session.finish("error", reason);
+      throw new UserError(`${reason} Pick something only the finished task shows.`);
+    }
     const wait = waited >= NOTICEABLE_WAIT_MS ? `\nThe page took ${formatDuration(waited)} to appear.` : "";
     return { session, text: `${session.header("Session started")}${wait}\n${text}` };
+  }
+
+  /** The seeded randomness for typing `what` or aiming at it; doing it again rolls anew. */
+  private dice(kind: "type" | "aim", what: string): () => number {
+    const key = `${kind}|${what}`;
+    const nth = (this.tries.get(key) ?? 0) + 1;
+    this.tries.set(key, nth);
+    return eventRng(this.meta.seed, kind, what, nth);
   }
 
   /** Serialise calls per session: parallel CLI calls for the same rat must not interleave. */
@@ -229,13 +261,22 @@ export class Session {
     // A sighted keyboard user only knows where focus is if the page draws it. A screen reader announces it.
     const focusVisible = sr || !focus || (await this.focusVisible(focus)).visible;
     const nodes = normalizeSnapshot(await this.page.snapshot());
+    this.checkSuccess(nodes);
     mergeFakeControls(nodes, await this.page.fakeControls());
+    // A sighted persona's text says what is on the screen, not what is in the code; a screen reader's leaves out
+    // what the page hides from it.
+    const measured = await this.page.sight(sr ? null : eyesOf(p));
+    if (measured) applySight(nodes, measured);
+    this.sight = sr ? undefined : (measured ?? undefined);
     const rendered = renderSnapshot(nodes, {
       mode: sr ? "screen-reader" : "screen",
       viewport: resolveDevice(p).viewport,
       readingChars: p.budget.reading_chars,
       alreadyRead: this.readLines,
       showFocus: focusVisible,
+      sight: this.sight,
+      pictures: this.images,
+      pointer: !keyboard,
     });
     this.last = rendered;
     this.personaMs += readingCostMs(p, freshReadingChars(rendered.text, this.readLines)) + GLANCE_MS;
@@ -325,7 +366,7 @@ export class Session {
           ? "(focus went past the end of the page, into the browser's own controls — press Tab again to come back in)"
           : "(nothing has focus — press Tab to move into the page)"
         : focusVisible
-          ? focus.description
+          ? this.describeFocus(focus)
           : "somewhere on the page, but you can't see where: nothing is highlighted";
       lines.push(`keyboard focus: ${where}`);
     }
@@ -334,6 +375,21 @@ export class Session {
       lines.push(`screenshot (what you see): ${join(this.dir, shotRel)}`);
     }
     return lines.join("\n");
+  }
+
+  /** Look for what shows that the task is done. Once seen, it stays seen: a rat may browse on. */
+  private checkSuccess(nodes: SNode[]): void {
+    if (!this.check || this.meta.verified) return;
+    const words: string[] = [];
+    const read = (n: SNode): void => {
+      words.push(n.name ?? "", n.text ?? "");
+      for (const c of n.children ?? []) read(c);
+    };
+    for (const n of nodes) read(n);
+    this.meta.verified = successShown(this.check, this.page.url(), words.join(" "));
+    if (this.meta.verified) {
+      this.trace.write({ type: "note", t: this.elapsed(), step: this.meta.steps, thought: `[labrats] the task is done: ${describeCheck(this.check)} was there` });
+    }
   }
 
   private acting = false;
@@ -434,8 +490,10 @@ export class Session {
               message = this.voiceFallback(spoken, node, ref);
             }
           }
-          if (node?.box && missesTarget(node.box, p.motor.tremor, this.rng)) {
-            const pt = missPoint(node.box, this.rng);
+          // By its name, not its role: a fake button that became a real one is still the same target.
+          const rng = this.dice("aim", node ? controlLabel(node) : ref);
+          if (node?.box && missesTarget(node.box, p.motor.tremor, rng)) {
+            const pt = missPoint(node.box, rng);
             await this.page.clickAt(pt.x, pt.y);
             result = "missed";
             message = `${message ? `${message} ` : ""}Your ${action} landed next to it: the target is only ${Math.round(node.box.width)}×${Math.round(node.box.height)} px.`;
@@ -460,12 +518,13 @@ export class Session {
             message = `Pointing at something by voice takes the mouse grid ("mouse grid, 7, 3, move mouse"): ${VOICE_GRID_MS / 1000} seconds of extra commands.`;
           }
           await this.page.hover(ref);
+          if (node?.sight?.tooltip) message = `${message ? `${message} ` : ""}A tooltip says "${node.sight.tooltip}".`;
           break;
         case "type": {
           const text = rest.join(" ");
           if (!text) throw new UserError("`type` needs text, e.g. `type e5 blue teapot`.");
           // Retyping a field on purpose (--replace) is done slowly and carefully: half the slips.
-          const t = applyTypos(text, opts.replace ? p.motor.typo_rate / 2 : p.motor.typo_rate, this.rng);
+          const t = applyTypos(text, opts.replace ? p.motor.typo_rate / 2 : p.motor.typo_rate, this.dice("type", text));
           typed = t.typed;
           if (p.senses.vision === "screen-reader" && ref) {
             if (!(await this.page.focus(ref))) {
@@ -507,12 +566,18 @@ export class Session {
           await this.page.check(ref);
           break;
         case "scroll": {
-          const dir = (rest[0] ?? "down").toLowerCase();
+          // "down 300" may arrive as one value.
+          const [way, distance] = rest.join(" ").trim().split(/\s+/);
+          const dir = (way || "down").toLowerCase();
           if (dir !== "down" && dir !== "up") throw new UserError("`scroll` takes `down` or `up`, and optionally pixels: `scroll down 300`.");
-          const px = rest[1] !== undefined ? Number(rest[1]) : NaN;
-          if (rest[1] !== undefined && !(px > 0)) throw new UserError("`scroll down <pixels>` needs a positive number of pixels.");
+          const px = distance !== undefined ? Number(distance) : NaN;
+          if (distance !== undefined && !(px > 0)) throw new UserError("`scroll down <pixels>` needs a positive number of pixels.");
           if (effectiveInput(p) === "keyboard") await this.page.press(dir === "down" ? "PageDown" : "PageUp");
-          else await this.page.scroll((dir === "down" ? 1 : -1) * Math.round(px > 0 ? px : resolveDevice(p).viewport.height * 0.8));
+          else {
+            // One area of the page: most of its own height, so a line or two stay in sight.
+            const height = Math.min(node?.box?.height ?? Number.POSITIVE_INFINITY, resolveDevice(p).viewport.height);
+            await this.page.scroll((dir === "down" ? 1 : -1) * Math.round(px > 0 ? px : height * 0.8), ref);
+          }
           break;
         }
         case "back":
@@ -632,6 +697,15 @@ export class Session {
     return `You said "click ${v.said}", but nothing on the page answers to those words. ${grid}`;
   }
 
+  /** The focused element as this persona gets it: by the words on it, or for a screen reader by its name. */
+  private describeFocus(f: FocusInfo): string {
+    const seen = this.sight?.controls.find((c) => sameBox(c.box, f.box));
+    if (!seen) return f.description;
+    const words = (seen.label || seen.placeholder || seen.value || "").slice(0, 60);
+    const where = `${Math.round(f.box.x + f.box.width / 2)},${Math.round(f.box.y + f.box.height / 2)}`;
+    return words ? `${f.tag} "${words}"` : `${f.tag} (no words on it that you can read, at ${where})`;
+  }
+
   /** Whether a sighted user can see where focus is: pixels when the driver can compare, else styles. */
   private async focusVisible(f: FocusInfo): Promise<{ visible: boolean; measured: boolean }> {
     const known = this.focusSeen.get(f.key);
@@ -649,9 +723,10 @@ export class Session {
     }
     const f = await this.page.focusInfo();
     if (!f) {
-      const thrown = await this.page.focusThrownAway?.();
-      if (thrown) {
-        this.focusThrown = thrown;
+      const lost = await this.page.focusThrownAway?.();
+      if (lost) {
+        const thrown = lost.description;
+        this.focusThrown = this.persona.senses.vision === "screen-reader" ? thrown : lost.words;
         this.finding(
           "focus-lost",
           "high",
@@ -703,10 +778,13 @@ export class Session {
   end(outcome: Outcome, reason: string): Promise<string> {
     return this.exclusive(async () => {
       if (this.ended) return `Session ${this.id} had already ended.`;
+      // The page may have moved on since the last look.
+      if (this.check && !this.meta.verified) this.checkSuccess(normalizeSnapshot(await this.page.snapshot()));
       await this.finish(outcome, reason);
       const found = this.seen.size;
+      const mistaken = this.meta.claimed ? `labrats checked: the task was not done (${describeCheck(this.check!)} never appeared), so this does not count as success.\n` : "";
       return (
-        `${this.header("Session ended")}\noutcome: ${outcome} after ${this.meta.steps} actions, ${formatDuration(this.personaMs)} of persona time.\n` +
+        `${this.header("Session ended")}\noutcome: ${this.meta.outcome} after ${this.meta.steps} actions, ${formatDuration(this.personaMs)} of persona time.\n${mistaken}` +
         `labrats' own checks (contrast, labels, fake buttons, focus, small targets, errors…) found ${found} issue${found === 1 ? "" : "s"} for this rat. ` +
         `Your thoughts and your reason are kept separately and become the report's quotes. When every rat is done: labrats report`
       );
@@ -722,8 +800,15 @@ export class Session {
     return this.lastShot ? join(this.dir, this.lastShot) : undefined;
   }
 
-  private async finish(outcome: Outcome, reason: string): Promise<void> {
+  private async finish(said: Outcome, reason: string): Promise<void> {
     this.ended = true;
+    let outcome = said;
+    if (this.check && said === "success" && !this.meta.verified) {
+      // It believes it is done, and leaves. For a real person that is worse than giving up: nobody comes back.
+      outcome = "stuck";
+      this.meta.claimed = said;
+      this.finding("false-success", "high", `Thought the task was done, but it was not: ${describeCheck(this.check)} never appeared.`);
+    }
     if (outcome !== "success" && this.last) {
       this.trace.write({ type: "note", t: this.elapsed(), step: this.meta.steps, thought: `[labrats] last page: ${this.page.url()}` });
     }

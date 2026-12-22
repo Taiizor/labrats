@@ -9,6 +9,8 @@ export const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..
 
 export const BUILTIN_PERSONAS_DIR = join(PACKAGE_ROOT, "personas");
 export const SKILLS_DIR = join(PACKAGE_ROOT, "skills");
+/** Claude Code agents: a rat's mind with the rat's tools and no others. */
+export const AGENTS_DIR = join(PACKAGE_ROOT, "agents");
 export const DEMO_DIR = join(PACKAGE_ROOT, "examples", "demo-shop");
 /** The same shop with every trap fixed, for before/after runs (`labrats demo --fixed`). */
 export const DEMO_FIXED_DIR = join(PACKAGE_ROOT, "examples", "demo-shop-fixed");

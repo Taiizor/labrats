@@ -1,4 +1,4 @@
-import type { Box, FakeControl, SNode } from "../constraints.ts";
+import type { Box, Eyes, FakeControl, Sight, SNode } from "../constraints.ts";
 import type { Persona } from "../persona.ts";
 import type { RunMeta } from "../trace.ts";
 
@@ -14,12 +14,20 @@ export interface FocusInfo {
   /** Stable-ish key for the focused element, used to detect focus loops. */
   key: string;
   description: string;
+  tag: string;
+  box: Box;
   /** Style heuristic: an outline or box-shadow is drawn. Drivers that can compare pixels refine this. */
   indicatorVisible: boolean;
   /** Focus is inside a dialog (role=dialog, aria-modal or an open <dialog>). */
   inDialog: boolean;
   /** Number of visible, keyboard-reachable elements on the page. */
   tabbables: number;
+}
+
+/** An element the page took focus away from: by its name, and by the words on it (all a sighted person has to go by). */
+export interface LostFocus {
+  description: string;
+  words: string;
 }
 
 /** Visible text whose contrast against its background is below WCAG AA. */
@@ -65,6 +73,12 @@ export interface DriverPage extends PageEvents {
    * and return them. Call right after `snapshot()`.
    */
   fakeControls(): Promise<FakeControl[]>;
+  /**
+   * What a person with these eyes can see of the text and controls in the viewport (`sightScript`); without
+   * eyes, what a screen reader passes over (`HEARING_SCRIPT`). Null when it could not be measured. Call after
+   * `fakeControls()`, whose tags it uses.
+   */
+  sight(eyes: Eyes | null): Promise<Sight | null>;
   screenshot(path: string): Promise<void>;
   goto(url: string): Promise<void>;
   back(): Promise<void>;
@@ -89,7 +103,8 @@ export interface DriverPage extends PageEvents {
   visibleText?(ref: string): Promise<string | null>;
   /** Move keyboard focus to `ref`. Resolves to whether focus actually landed there. */
   focus(ref: string): Promise<boolean>;
-  scroll(deltaY: number): Promise<void>;
+  /** Scroll the page, or with `ref` the area it names. */
+  scroll(deltaY: number, ref?: string): Promise<void>;
   wait(ms: number): Promise<void>;
   /** Wait for the page to settle after an action. Resolves to the time it took in ms. */
   settle(): Promise<number>;
@@ -98,7 +113,7 @@ export interface DriverPage extends PageEvents {
    * Right after a key press that left nothing focused: the element the page took focus away from as soon as
    * it arrived (`onfocus="blur()"`), or null when focus simply left the page.
    */
-  focusThrownAway?(): Promise<string | null>;
+  focusThrownAway?(): Promise<LostFocus | null>;
   /**
    * Compare how the focused element looks with and without focus. Resolves to whether anything changes
    * on screen, or null when the driver cannot tell (callers then fall back to `indicatorVisible`).

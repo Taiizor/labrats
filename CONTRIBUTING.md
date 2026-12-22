@@ -61,7 +61,8 @@ real extension, and `scripts/runners.ts` through npx, pnpm, Yarn, Bun and Deno.
 
 - **Limits live in code.** A new persona limit or finding needs a test in `test/constraints.test.ts`
   (pure logic) or `test/e2e.test.ts` (real browser).
-- **Randomness is seeded.** Typos and missed clicks come from the session's RNG so runs replay.
+- **Randomness is seeded.** Typos and missed clicks come from the seed and the event (`eventRng`), so runs replay
+  and a fix elsewhere does not change them.
 - **Budgets use the persona clock**, never the wall clock.
 - **Both drivers behave the same.** In-page code goes in `src/driver/page-scripts.ts`.
 - **Runtime code runs on Node 20+.** No `Bun.*` APIs outside tests and scripts.

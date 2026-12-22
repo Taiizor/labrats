@@ -19,6 +19,12 @@ export interface SNode {
   pressed?: boolean | "mixed";
   invalid?: boolean | string;
   level?: number;
+  /** On screen, but hidden from assistive technology. */
+  ariaHidden?: boolean;
+  /** What a sighted person can tell about this element (set by `applySight`). */
+  sight?: SeenControl;
+  /** Text that is on screen, but too faint for this persona to read. */
+  faint?: boolean;
   [key: string]: unknown;
 }
 
@@ -27,6 +33,46 @@ export interface Box {
   y: number;
   width: number;
   height: number;
+}
+
+/** What the persona's eyes do to colours, and the contrast below which they cannot read. See eyesOf(). */
+export interface Eyes {
+  /** 3x3 colour-vision matrix in linear RGB (the one the page is filtered with), or null for full colour vision. */
+  matrix: number[] | null;
+  /** Text under this contrast ratio is there, but too faint to read. 1 = no such limit. */
+  minContrast: number;
+}
+
+/** Why something on the page cannot be seen. The scroll ones: it is further along in an area that scrolls on its own. */
+export type Unseen = "gone" | "faint" | "icon" | "above" | "below" | "scroll-up" | "scroll-down";
+
+/** A control, or another element that can carry a name, as a sighted person sees it. */
+export interface SeenControl {
+  box: Box;
+  /** A control rather than a heading, a cell... */
+  control: boolean;
+  /** The words visibly on it or, for a field, on its label. */
+  label: string;
+  /** It has words, but they are too faint for this persona to read. */
+  faint?: boolean;
+  /** Shown in an empty field. */
+  placeholder?: string;
+  /** What a closed drop-down shows. */
+  value?: string;
+  /** What pointing at it brings up. */
+  tooltip?: string;
+  why?: Unseen;
+}
+
+/** What `sightScript` measured in the page. */
+export interface Sight {
+  /** Runs of text that cannot be seen; `box` is the element they are in. `elsewhere`: the same words can be seen in another place. */
+  hidden: { text: string; box: Box; why: Unseen; elsewhere?: boolean }[];
+  controls: SeenControl[];
+  /** Text on screen that is hidden from the accessibility tree (`aria-hidden`). */
+  extra: { text: string; box: Box }[];
+  /** Areas that scroll on their own, with the number of items out of sight above and below. */
+  areas: { ref: string; box: Box; above: number; below: number }[];
 }
 
 export const INTERACTIVE_ROLES = new Set([
@@ -96,6 +142,15 @@ export interface RenderOptions {
   alreadyRead?: ReadonlySet<string>;
   /** Whether the persona can tell which element has focus. False when the page draws no focus indicator. */
   showFocus?: boolean;
+  /**
+   * What is visible in the page, already put into the snapshot with `applySight`. The `screen` text then says
+   * only what is on screen. Without it, names come from the accessibility tree.
+   */
+  sight?: Sight;
+  /** False when the persona's mind gets no screenshots: pictures and icons are then described by their name. */
+  pictures?: boolean;
+  /** Whether the persona can point at things (to scroll one area of the page). */
+  pointer?: boolean;
 }
 
 export interface Rendered {
@@ -129,20 +184,27 @@ function countMeaningful(node: SNode): number {
   return Math.max(n, 1);
 }
 
+/** Roles whose name is the text inside them. */
+const NAMED_BY_TEXT = new Set(["heading", "cell", "gridcell", "columnheader", "rowheader", "row", "caption", "tooltip"]);
+
 const CHECKABLE_ROLES = new Set(["checkbox", "radio", "switch", "menuitemcheckbox", "menuitemradio"]);
 
-function flags(node: SNode, showFocus = true): string {
+/**
+ * The states told with a control. On screen, a state is told only when it is drawn as a shape (a tick, a
+ * greyed-out button). The others are in the code, and on screen a colour at most: the picture has to show them.
+ */
+function flags(node: SNode, showFocus: boolean, sr: boolean): string {
   const out: string[] = [];
   if (node.active && showFocus) out.push("focused");
   if (node.checked === true) out.push("checked");
   else if (node.checked === "mixed") out.push("partly checked");
   else if (CHECKABLE_ROLES.has(node.role)) out.push("not checked"); // what NVDA says; silence would be ambiguous
   if (node.disabled) out.push("disabled");
-  if (node.expanded === true) out.push("expanded");
-  if (node.expanded === false) out.push("collapsed");
-  if (node.selected) out.push("selected");
-  if (node.pressed === true) out.push("pressed");
-  if (node.invalid) out.push("invalid");
+  if (sr && node.expanded === true) out.push("expanded");
+  if (sr && node.expanded === false) out.push("collapsed");
+  if (node.selected && (sr || node.role === "option")) out.push("selected");
+  if (sr && node.pressed === true) out.push("pressed");
+  if (sr && node.invalid) out.push("invalid");
   if (node.role === "heading" && node.level) out.push(`level ${node.level}`);
   return out.length ? ` (${out.join(", ")})` : "";
 }
@@ -151,12 +213,18 @@ function quote(s: string): string {
   return JSON.stringify(s.length > 120 ? `${s.slice(0, 117)}...` : s);
 }
 
+/** Playwright's snapshot also has what is on screen but `aria-hidden`: a screen reader passes over it. */
+function announced(nodes: SNode[]): SNode[] {
+  return nodes.filter((n) => n.ariaHidden !== true).map((n) => (n.children ? { ...n, children: announced(n.children) } : n));
+}
+
 /**
  * Render a snapshot the way a given persona perceives it.
  *
  * - `screen`: only what is inside the viewport; everything else is summarised as "N more below".
  *   Unnamed wrappers are flattened. A `div` with a pointer cursor shows up as "clickable", because a
- *   sighted user sees it as a button.
+ *   sighted user sees it as a button. With `sight`, a control is told by the words visibly on it (or by its
+ *   place, when there are none), and what cannot be seen is left out.
  * - `screen-reader`: the whole page in reading order, but only real controls get a ref. A `div` with a
  *   known click handler is announced as "clickable" (as NVDA does in Chrome); one that only has a pointer
  *   cursor is plain text.
@@ -173,6 +241,16 @@ export function renderSnapshot(roots: SNode[], opts: RenderOptions): Rendered {
   let focused: SNode | undefined;
   const budget = opts.readingChars ?? Number.POSITIVE_INFINITY;
   const sr = opts.mode === "screen-reader";
+  const sight = sr ? undefined : opts.sight;
+  const pictures = opts.pictures !== false;
+  const showFocus = opts.showFocus !== false;
+  const place = (n: SNode): string => (n.box ? `, at ${Math.round(n.box.x + n.box.width / 2)},${Math.round(n.box.y + n.box.height / 2)}` : "");
+  /** For a control with no words on it: where it is in the screenshot, or what it shows if there is none. */
+  const wordless = (n: SNode, seen: SeenControl, what: string): string => {
+    if (seen.faint) return ` (its text is too faint for you to read${place(n)})`;
+    const name = pictures ? "" : controlLabel(n);
+    return name ? ` (${what}; the picture on it suggests ${quote(name)})` : ` (${what}${place(n)})`;
+  };
 
   // Once the reading budget is spent, a screen reader stops listening. A sighted persona skims on: it skips
   // text but still sees the headings and the controls on screen (and can use them).
@@ -189,10 +267,20 @@ export function renderSnapshot(roots: SNode[], opts: RenderOptions): Rendered {
     return true;
   };
 
+  const emitFaint = (depth: number): void => {
+    const line = "text you can't read (too faint)";
+    if (!lines.at(-1)?.endsWith(line)) emit(depth, line);
+  };
+
   const walk = (node: SNode, depth: number, parentVisible: boolean): void => {
     if (truncated && sr) return;
     if (node.active && node.role !== "generic") focused = node;
     if (!sr) {
+      // A wrapper without a box of its own (`display: contents`) says nothing about what is in it.
+      if (sight && node.box && node.children?.length && (node.box.width <= 0 || node.box.height <= 0)) {
+        for (const c of node.children) walk(c, depth, parentVisible);
+        return;
+      }
       const vis = node.box ? visibility(node.box, opts.viewport) : parentVisible ? "visible" : "below";
       if (vis === "above") {
         hiddenAbove += countMeaningful(node);
@@ -207,24 +295,44 @@ export function renderSnapshot(roots: SNode[], opts: RenderOptions): Rendered {
 
     const interactive = INTERACTIVE_ROLES.has(node.role);
     const clickableDiv = !interactive && node.cursor === "pointer" && TRANSPARENT_ROLES.has(node.role);
-    const label = node.name ?? "";
+    const seen = sight ? node.sight : undefined;
+    if ((interactive || clickableDiv) && seen?.why) {
+      // On the page, not on the screen. What it holds is judged on its own.
+      for (const c of node.children ?? []) walk(c, depth, true);
+      return;
+    }
+    // The name of a region, a dialog or a picture is only in the code; that of a heading or a cell is its text.
+    const label = sight ? (seen && !seen.control ? seen.label : NAMED_BY_TEXT.has(node.role) ? (node.name ?? "") : "") : (node.name ?? "");
 
     if (interactive) {
       const ref = node.ref;
       const textEntry = TEXT_ENTRY_ROLES.has(node.role);
       // For text fields Playwright puts the typed value in `text`; it is not the label.
-      const shown = textEntry ? (node.name ?? "").trim() : controlLabel(node);
-      const fieldValue = textEntry ? (typeof node.value === "string" ? node.value : node.text) : undefined;
+      const named = textEntry ? (node.name ?? "").trim() : controlLabel(node);
+      const shown = seen ? seen.label : named;
+      const fieldValue = textEntry ? (seen?.value ?? (typeof node.value === "string" ? node.value : node.text)) : undefined;
+      const placeholder = seen ? seen.placeholder : node.placeholder;
       const iconish = node.role === "button" || node.role === "link";
-      const missing = sr ? " (unlabelled)" : textEntry ? "" : iconish ? " (no text, icon only)" : " (no label)";
-      let line = `${node.role}${shown ? ` ${quote(shown)}` : missing}${flags(node, opts.showFocus !== false)}`;
-      if (node.placeholder && node.placeholder !== shown) line += ` placeholder ${quote(node.placeholder)}`;
+      const missing = sr
+        ? " (unlabelled)"
+        : seen
+          ? textEntry && (placeholder || fieldValue) && !seen.faint
+            ? ""
+            : wordless(node, seen, iconish ? "no text, icon only" : "no label")
+          : textEntry
+            ? ""
+            : iconish
+              ? " (no text, icon only)"
+              : " (no label)";
+      let line = `${node.role}${shown ? ` ${quote(shown)}` : missing}${flags(node, showFocus, sr)}`;
+      if (placeholder && placeholder !== shown) line += ` placeholder ${quote(placeholder)}`;
       if (fieldValue) line += ` value ${quote(fieldValue)}`;
       else if (textEntry) line += " (empty)";
       if (ref) line += ` [${ref}]`;
       if (!emit(depth, line, "control")) return;
       if (ref) refs.set(ref, node);
-      if (!textEntry && labelIsUnclear(shown)) unlabeled.push(node);
+      // Judged by the name in the code, whatever is on screen: that is the one assistive technology gets.
+      if (!textEntry && labelIsUnclear(named)) unlabeled.push(node);
       if (hasInteractiveDescendant(node)) {
         for (const c of node.children ?? []) walk(c, depth + 1, true);
       }
@@ -247,7 +355,8 @@ export function renderSnapshot(roots: SNode[], opts: RenderOptions): Rendered {
         }
         return;
       }
-      let line = `clickable ${quote(text || "(no text)")}`;
+      const words = seen ? seen.label : sight ? node.text || collectText({ ...node, name: undefined }) : text;
+      let line = `clickable${words || !seen ? ` ${quote(words || "(no text)")}` : wordless(node, seen, "no text on it")}`;
       if (node.ref) line += ` [${node.ref}]`;
       if (!emit(depth, line, "control")) return;
       if (node.ref) refs.set(node.ref, node);
@@ -255,12 +364,14 @@ export function renderSnapshot(roots: SNode[], opts: RenderOptions): Rendered {
     }
 
     if (node.role === "text") {
-      if (node.text) emit(depth, `text: ${quote(node.text)}`);
+      if (node.faint) emitFaint(depth);
+      else if (node.text) emit(depth, `text: ${quote(node.text)}`);
       return;
     }
 
     if (node.role === "img") {
-      if (label) emit(depth, `img ${quote(label)}`);
+      if (sight && node.name && !pictures) emit(depth, `img ${quote(node.name)}`);
+      else if (label) emit(depth, `img ${quote(label)}`);
       else if (sr) emit(depth, "img (unlabelled graphic)");
       else emit(depth, "img");
       return;
@@ -272,7 +383,14 @@ export function renderSnapshot(roots: SNode[], opts: RenderOptions): Rendered {
       return;
     }
 
-    let line = `${node.role}${label ? ` ${quote(label)}` : ""}${flags(node, opts.showFocus !== false)}`;
+    if (sight && !label && (node.role === "heading" || seen?.why)) {
+      // Its words cannot be seen: there is nothing there but what else it holds.
+      if (seen?.faint) emitFaint(depth);
+      for (const c of node.children ?? []) if (!c.faint) walk(c, depth, true);
+      return;
+    }
+
+    let line = `${node.role}${label ? ` ${quote(label)}` : ""}${flags(node, showFocus, sr)}`;
     if (node.text && node.text !== label) line += `: ${quote(node.text)}`;
     const shown = emit(depth, line, node.role === "heading" ? "heading" : "text");
     // A container skipped while skimming still holds controls the persona can see.
@@ -280,11 +398,18 @@ export function renderSnapshot(roots: SNode[], opts: RenderOptions): Rendered {
     for (const c of node.children ?? []) walk(c, shown ? depth + 1 : depth, true);
   };
 
-  for (const r of roots) walk(r, 0, true);
+  for (const r of sr ? announced(roots) : roots) walk(r, 0, true);
 
   if (truncated) lines.push(sr ? "- … (you stop reading here)" : "- … (you stop reading: past this point you only skim headings, links, buttons and fields)");
   if (!sr && hiddenAbove > 0) lines.unshift(`- ↑ ${hiddenAbove} more item(s) above (scroll up to see)`);
   if (!sr && hiddenBelow > 0) lines.push(`- ↓ ${hiddenBelow} more item(s) below (scroll down to see)`);
+  for (const a of sight?.areas ?? []) {
+    for (const [n, arrow, way] of [[a.above, "↑", "up"], [a.below, "↓", "down"]] as const) {
+      if (!n) continue;
+      lines.push(`- ${arrow} ${n} more item(s) further ${way} in an area that scrolls on its own${opts.pointer ? ` (scroll ${a.ref} ${way})` : ""}`);
+    }
+    if (opts.pointer) refs.set(a.ref, { role: "generic", ref: a.ref, box: a.box });
+  }
   if (lines.length === 0) lines.push("- (the page looks empty)");
 
   return { text: lines.join("\n"), refs, truncated, hiddenAbove, hiddenBelow, focused, unlabeled, fakeControls };
@@ -328,7 +453,7 @@ function contains(outer: Box, inner: Box, tolerance = 2): boolean {
   );
 }
 
-function sameBox(a: Box, b: Box, tolerance = 2): boolean {
+export function sameBox(a: Box, b: Box, tolerance = 2): boolean {
   return (
     Math.abs(a.x - b.x) <= tolerance &&
     Math.abs(a.y - b.y) <= tolerance &&
@@ -387,6 +512,76 @@ export function mergeFakeControls(roots: SNode[], fakes: FakeControl[]): void {
     }
     host.children = [...(host.children ?? []), synthetic];
     all.push(synthetic);
+  }
+}
+
+const oneLine = (s: string): string => s.replace(/\s+/g, " ").trim();
+
+/** Take one run of text out of a longer one, at word boundaries when it has them. */
+function without(text: string, run: string): string {
+  const escaped = run.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const whole = new RegExp(`(^|\\s)${escaped}(?=\\s|$)`, "u");
+  return oneLine(whole.test(text) ? text.replace(whole, "$1") : text.replace(run, () => " "));
+}
+
+/**
+ * Put what `sightScript` measured into the snapshot: text that cannot be seen is taken out (or marked as too
+ * faint to read), text on screen that the accessibility tree lacks is added, and each control gets the words
+ * visibly on it. Elements are matched by their boxes. One that matches nothing (the page moved in between)
+ * keeps its accessible name.
+ */
+export function applySight(roots: SNode[], sight: Sight): void {
+  const boxed: SNode[] = [];
+  /** Every piece of text, with the box of the element that holds it. */
+  const pieces: { node: SNode; box?: Box }[] = [];
+  const collect = (n: SNode, around?: Box): void => {
+    const box = n.box ?? around;
+    if (n.box) boxed.push(n);
+    if (n.text && !TEXT_ENTRY_ROLES.has(n.role)) pieces.push({ node: n, box });
+    for (const c of n.children ?? []) collect(c, box);
+  };
+  for (const r of roots) collect(r);
+
+  const taken = new Set<SNode>();
+  for (const c of sight.controls) {
+    const same = boxed.filter((n) => !taken.has(n) && sameBox(n.box!, c.box));
+    const match = c.control
+      ? same.find((n) => INTERACTIVE_ROLES.has(n.role))
+      : (same.find((n) => NAMED_BY_TEXT.has(n.role)) ?? same.find((n) => n.cursor === "pointer" && !INTERACTIVE_ROLES.has(n.role)));
+    if (!match) continue;
+    taken.add(match);
+    match.sight = c;
+  }
+
+  const area = (b: Box | undefined): number => (b ? b.width * b.height : Number.POSITIVE_INFINITY);
+  for (const h of sight.hidden) {
+    const run = oneLine(h.text);
+    if (!run) continue;
+    const holding = pieces.filter((p) => p.node.text && oneLine(p.node.text).includes(run));
+    // The text itself rather than a longer one next to it that happens to have the same words.
+    const extra = (p: { node: SNode }): number => oneLine(p.node.text!).length - run.length;
+    const around = holding.filter((p) => p.box && contains(p.box, h.box)).sort((a, b) => area(a.box) - area(b.box) || extra(a) - extra(b));
+    // Placed outside the element that holds it: only when there is no doubt which text it is.
+    const piece = around[0] ?? (!h.elsewhere && holding.length === 1 && oneLine(holding[0]!.node.text!) === run ? holding[0] : undefined);
+    if (!piece) continue;
+    const node = piece.node;
+    node.text = without(oneLine(node.text!), run) || undefined;
+    const left: SNode | undefined =
+      h.why === "faint" ? { role: "text", faint: true } : h.why === "above" || h.why === "below" ? { role: "text", text: run, box: h.box } : undefined;
+    if (!left) continue;
+    if (node.role === "text" && !node.text) Object.assign(node, left);
+    else node.children = [...(node.children ?? []), left];
+  }
+
+  const squash = (s: string): string => s.replace(/\s+/g, "");
+  const allText = (n: SNode): string => squash(`${n.name ?? ""}${n.text ?? ""}`) + (n.children ?? []).map(allText).join("");
+  for (const x of sight.extra) {
+    const host = boxed.filter((n) => !INTERACTIVE_ROLES.has(n.role) && contains(n.box!, x.box)).sort((a, b) => area(a.box) - area(b.box))[0];
+    // Playwright's snapshot has such text already; the one made from the DOM leaves it out.
+    if ((host ? [host] : roots).some((n) => allText(n).includes(squash(x.text)))) continue;
+    const list = host ? (host.children ??= []) : roots;
+    const next = list.findIndex((n) => n.box && n.box.y > x.box.y + 2);
+    list.splice(next < 0 ? list.length : next, 0, { role: "text", text: x.text, box: x.box });
   }
 }
 
@@ -639,6 +834,7 @@ export function readingCostMs(p: Persona, chars: number): number {
 export function readingKey(line: string): string {
   return line
     .replace(/\s*\[(?:f\d+)?[ec]\d+\]/g, "")
+    .replace(/, at -?\d+,-?\d+\)/g, ")")
     .replace(/\(focused(?:, )?/g, "(")
     .replace(/\s*\(\)/g, "")
     .trim();
@@ -692,6 +888,19 @@ export const COLOR_MATRICES: Record<Exclude<Persona["senses"]["color_vision"], "
   tritanopia: "1.256 -0.077 -0.179 0 0  -0.078 0.931 0.148 0 0  0.005 0.691 0.304 0 0  0 0 0 1 0",
   achromatopsia: "0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0 0 0 1 0",
 };
+
+/** Weak eyes need about twice the contrast before letters come apart at all (WCAG asks 4.5 to read with ease). */
+const WEAK_EYES_CONTRAST = 2;
+
+/** The persona's eyes, for `sightScript`: the text a rat gets goes through the same limits as its screenshots. */
+export function eyesOf(p: Persona): Eyes {
+  const cv = p.senses.color_vision;
+  const m = cv === "normal" ? null : COLOR_MATRICES[cv].split(/\s+/).map(Number);
+  return {
+    matrix: m && [0, 5, 10].flatMap((row) => m.slice(row, row + 3)),
+    minContrast: p.senses.blur > 0 ? WEAK_EYES_CONTRAST : 1,
+  };
+}
 
 /** Script injected into every page to make the persona's eyes part of the page itself (and the screenshots). */
 export function visionInitScript(p: Persona): string | undefined {

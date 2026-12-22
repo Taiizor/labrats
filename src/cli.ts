@@ -5,7 +5,7 @@ import { call, callIfRunning } from "./client.ts";
 import { runDaemon, VERSION } from "./daemon.ts";
 import { loadPersonas, personaBrief, projectPersonasDir, resolveDevice, effectiveInput } from "./persona.ts";
 import { BUILTIN_PERSONAS_DIR, stateDir } from "./paths.ts";
-import { createRun, currentRunId, ensureStateGitignore, listRuns, listSessions, readRun } from "./trace.ts";
+import { createRun, currentRunId, ensureStateGitignore, listRuns, listSessions, readRun, successCheck } from "./trace.ts";
 import { flagString, parseArgs, UserError } from "./util.ts";
 
 const HELP = `labrats ${VERSION} — synthetic users with real limits
@@ -27,14 +27,18 @@ Quick start
 Runs
   run start --url <url> [--task <t>] [--allow-host a,b] [--allow-submit] [--headed] [--video] [--name <id>]
             [--driver playwright|browser-mcp] [--storage-state <file>]
+            [--success-url "/orders/*"] [--success-text "Thank you"]
+            With a success check, a rat's "success" counts only once labrats saw that address or text (both,
+            if both are given) by itself. The rats are not told about it.
   run list | run current
 
 Sessions (one per rat)
   session start --persona <id> [--task <t>] [--path </route>] [--seed <s>] [--run <id>]
+                [--success-url <u>] [--success-text <t>]   for a task other than the run's
   observe <sid>                     look again (refs are only valid from your latest look)
   act <sid> <action> [ref] [args] --thought "<what the rat thinks, in its own words>"
       click <ref> · tap <ref> · type [ref] <text> [--replace] · press <key> · select <ref> <option> · check <ref>
-      hover <ref> · scroll down|up [pixels] · back · goto <url> · wait [ms] · activate <ref> (screen reader)
+      hover <ref> · scroll [ref] down|up [pixels] · back · goto <url> · wait [ms] · activate <ref> (screen reader)
       goto reaches addresses the rat has seen (links, pages it was on) unless the persona types URLs.
       --replace selects what is already in the field first (Ctrl+A), e.g. to fix a typo in one action.
       One action at a time: wait for each result before the next \`act\`.
@@ -58,6 +62,7 @@ Logins
 Without an agent (CI): Claude plays every rat through the Claude API
   auto --url <url> --task <t> [--personas grandma,screen-reader,...] [--model claude-opus-5-5]
        [--effort low|medium|high|xhigh|max] [--parallel 3] [--repeat <n>] [--no-images] [--fail-under <percent>]
+       [--success-url "/orders/*"] [--success-text "Thank you"]
        [--storage-state <file>] [--allow-host a,b] [--allow-submit] [--no-gif] [--single-file]
        --repeat plays each persona n times (n times the tokens), for a success rate rather than one try.
        Credentials: ANTHROPIC_API_KEY, or \`ant auth login\` on your own machine.
@@ -67,7 +72,9 @@ Personas & setup
   init                                   add an example persona to .labrats/personas/
   skills install [--target all|claude|agents|codex|cursor|gemini|opencode|copilot|<dir>] [--global]
                                          default "all": .claude/skills (Claude Code) and .agents/skills
-                                         (Codex, Cursor, Gemini CLI, OpenCode, Copilot...)
+                                         (Codex, Cursor, Gemini CLI, OpenCode, Copilot...). For Claude Code
+                                         also the labrats-rat agent, which has the rat's tools and no others
+  mcp                                    those tools as an MCP server (stdio); agents start it by themselves
   install-browser [--with-deps]          download the Chromium build that matches labrats (Linux: --with-deps)
   doctor [--browser-mcp]                 check Node, browser, ffmpeg, skills (and the browser-mcp bridge)
   daemon stop
@@ -149,6 +156,7 @@ async function main(argv: string[]): Promise<void> {
           video: flags.video === true,
           driver: (flagString(flags, "driver") as "playwright" | "browser-mcp" | undefined) ?? "playwright",
           storageState: flagString(flags, "storage-state"),
+          success: successCheck(flagString(flags, "success-url"), flagString(flags, "success-text")),
           name: flagString(flags, "name"),
           state,
         });
@@ -177,6 +185,7 @@ async function main(argv: string[]): Promise<void> {
         task: flagString(flags, "task"),
         path: flagString(flags, "path"),
         seed: flagString(flags, "seed"),
+        success: successCheck(flagString(flags, "success-url"), flagString(flags, "success-text")),
       });
       out(json, res.text, res);
       return;
@@ -306,7 +315,7 @@ async function main(argv: string[]): Promise<void> {
       const { installSkills, SKILL_TARGETS } = await import("./skills.ts");
       if (sub !== "install") throw new UserError(`Usage: labrats skills install [--target ${SKILL_TARGETS.join("|")}|<dir>] [--global]`);
       const dests = installSkills(flagString(flags, "target") ?? "all", flags.global === true);
-      out(json, `Installed the labrats skills into:\n${dests.map((d) => `  ${d}`).join("\n")}`, { paths: dests });
+      out(json, `Installed the labrats skills${dests.some((d) => d.endsWith(".md")) ? " and the labrats-rat agent" : ""} into:\n${dests.map((d) => `  ${d}`).join("\n")}`, { paths: dests });
       return;
     }
 
@@ -318,11 +327,22 @@ async function main(argv: string[]): Promise<void> {
       return;
     }
 
+    case "mcp": {
+      const { serveMcp } = await import("./mcp.ts");
+      await serveMcp(state);
+      return;
+    }
+
     case "auto": {
       const { DEFAULT_MODEL, DEFAULT_PERSONAS, runAuto } = await import("./auto.ts");
       const { buildReport } = await import("./report/build.ts");
       const effort = (flagString(flags, "effort") ?? "medium") as "low" | "medium" | "high" | "xhigh" | "max";
       if (!["low", "medium", "high", "xhigh", "max"].includes(effort)) throw new UserError("--effort must be low, medium, high, xhigh or max.");
+      const success = successCheck(flagString(flags, "success-url"), flagString(flags, "success-text"));
+      const failUnder = flagString(flags, "fail-under");
+      if (failUnder !== undefined && !success) {
+        process.stderr.write("labrats: --fail-under goes by the rats' own word that they made it. Add --success-url or --success-text and labrats checks it.\n");
+      }
       const result = await runAuto({
         url: requireArg(flagString(flags, "url"), "auto --url <url> --task <task>"),
         task: requireArg(flagString(flags, "task"), "auto --url <url> --task <task>"),
@@ -334,6 +354,7 @@ async function main(argv: string[]): Promise<void> {
         images: flags["no-images"] !== true,
         name: flagString(flags, "name"),
         storageState: flagString(flags, "storage-state"),
+        success,
         allowHosts: flagString(flags, "allow-host")?.split(",").map((s) => s.trim()).filter(Boolean),
         allowSubmit: flags["allow-submit"] === true,
         state,
@@ -341,16 +362,15 @@ async function main(argv: string[]): Promise<void> {
       });
       const report = await buildReport(result.run.id, state, { gif: flags["no-gif"] !== true, singleFile: flags["single-file"] === true });
       const u = result.usage;
-      const success = result.rats.filter((r) => r.outcome === "success").length;
+      const made = result.rats.filter((r) => r.outcome === "success").length;
       const tokens = `tokens: ${u.input_tokens} input, ${u.cache_read_input_tokens} cache read, ${u.cache_creation_input_tokens} cache write, ${u.output_tokens} output (${u.requests} requests)`;
       out(json, `${report.summary}\n${tokens}`, { ...result, report });
       if (result.rats.length > 0 && result.rats.every((r) => r.outcome === "error")) {
         process.stderr.write(`labrats: every rat ended in an error, so nothing was tested. The first: ${result.rats[0]!.reason}\n`);
         process.exitCode = 1;
       }
-      const failUnder = flagString(flags, "fail-under");
       if (failUnder !== undefined) {
-        const pct = (success / Math.max(result.rats.length, 1)) * 100;
+        const pct = (made / Math.max(result.rats.length, 1)) * 100;
         if (pct < Number(failUnder)) {
           process.stderr.write(`labrats: ${pct.toFixed(0)}% of rats made it, below --fail-under ${failUnder}%\n`);
           process.exitCode = 1;

@@ -45,11 +45,13 @@ them, do not make them silently. Keep each fix minimal and in the project's styl
 Re-run only the rats an issue affected, with the same task and seeds:
 
 ```sh
-npx labrats run start --url <same url> --task "<same task>" --name <run>-after
+npx labrats run start --url <same url> --task "<same task>" --name <run>-after   # and the same success check
 npx labrats session start --persona <persona> --seed "<seed from findings.json>"   # one per rat
 ```
 
-Play them again (same subagent prompt as the `user-test` skill), then:
+Play them again as the `user-test` skill says (with the `labrats-rat` agent, add `Seed: <seed>.` to its prompt
+and skip `session start`: it does that itself). The success check, if any, is `run.success` in
+`findings.json`. Then:
 
 ```sh
 npx labrats report

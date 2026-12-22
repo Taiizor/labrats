@@ -108,6 +108,8 @@ export interface ReportModel {
 const SEVERITY_WEIGHT: Record<Severity, number> = { high: 3, medium: 2, low: 1 };
 
 const SUGGESTIONS: Record<Issue["kind"], string> = {
+  "false-success":
+    "Say plainly when the task is done and when it is not yet: a confirmation page of its own, the next step where the eye lands, no success wording before the end. If the rats were right, correct the success check instead.",
   "unlabeled-control":
     "Give the control a label that says what it does: visible text, or an aria-label such as aria-label=\"Cart, 2 items\". Icons and counters alone are not labels.",
   "not-a-control":
@@ -266,7 +268,7 @@ export function buildModel(runId: string, state: string): ReportModel {
       if (e.type === "finding") {
         const target = e.target?.name ?? "";
         const groupBy =
-          e.kind === "focus-invisible" || e.kind === "focus-lost" || e.kind === "slow-load" || e.kind === "low-contrast"
+          e.kind === "false-success" || e.kind === "focus-invisible" || e.kind === "focus-lost" || e.kind === "slow-load" || e.kind === "low-contrast"
             ? e.kind
             : // Unnamed targets group by message, minus the per-persona aside ("(the screen reader only says …)").
               `${e.kind}|${normalise(target || e.message.replace(/\s*\([^)]*\)\s*\.?$/, "").replace(/[.\s]+$/, ""))}`;
@@ -308,7 +310,8 @@ export function buildModel(runId: string, state: string): ReportModel {
       }
     }
 
-    if (rat.outcome === "gave_up" || rat.outcome === "stuck") {
+    // A rat that thought it was done did not give up here: its false-success finding says what happened.
+    if (!meta.claimed && (rat.outcome === "gave_up" || rat.outcome === "stuck")) {
       const path = pathOf(rat.lastUrl);
       const lastShot = [...rat.frames].reverse().find((f) => f.shot)?.shot;
       add(
@@ -483,6 +486,8 @@ function titleFor(kind: FindingKind, target: string, message: string): string {
   // Unnamed: use the kind of control the message names ("A checkbox has no text…"), else "A control".
   const t = target ? `"${target}"` : (/^An? [a-z]+\b/.exec(message)?.[0] ?? "A control");
   switch (kind) {
+    case "false-success":
+      return "Rats thought they were done, but were not";
     case "unlabeled-control":
       return `${t} has no meaningful label`;
     case "not-a-control":

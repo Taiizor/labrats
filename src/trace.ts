@@ -7,7 +7,19 @@ import { shortId, timestampId, UserError } from "./util.ts";
 export type Outcome = "success" | "gave_up" | "stuck" | "error" | "abandoned";
 export const OUTCOMES: readonly Outcome[] = ["success", "gave_up", "stuck", "error", "abandoned"];
 
+/**
+ * How labrats tells by itself that the task is done: the page's address, a text on the page, or both at the
+ * same time. The rats are never told about it.
+ */
+export interface SuccessCheck {
+  /** An address or path, `*` for anything: "/orders/*", "/#/thanks". */
+  url?: string;
+  /** Text on the page, in any case: "Thank you for your order". */
+  text?: string;
+}
+
 export type FindingKind =
+  | "false-success"
   | "unlabeled-control"
   | "not-a-control"
   | "not-focusable"
@@ -96,6 +108,8 @@ export interface RunMeta {
   driver?: "playwright" | "browser-mcp";
   /** Playwright storage state (cookies + localStorage) every rat starts with, e.g. a logged-in test user. */
   storageState?: string;
+  /** What has to be seen before a rat's "success" counts. Without it, the rat's word is all there is. */
+  success?: SuccessCheck;
 }
 
 export interface SessionMeta {
@@ -114,6 +128,10 @@ export interface SessionMeta {
   personaMs?: number;
   outcome?: Outcome;
   reason?: string;
+  /** With a success check: whether the task was really done, whatever the rat says. */
+  verified?: boolean;
+  /** What the rat said, when labrats' check says otherwise. */
+  claimed?: Outcome;
   viewport: { width: number; height: number };
   vision: string;
   input: string;
@@ -136,6 +154,7 @@ export function createRun(opts: {
   video?: boolean;
   driver?: RunMeta["driver"];
   storageState?: string;
+  success?: SuccessCheck;
   name?: string;
   state?: string;
 }): RunMeta {
@@ -170,10 +189,57 @@ export function createRun(opts: {
     video: opts.video ?? false,
     driver: opts.driver ?? "playwright",
     storageState,
+    success: successCheck(opts.success?.url, opts.success?.text),
   };
   writeFileSync(join(dir, "run.json"), `${JSON.stringify(meta, null, 2)}\n`);
   writeFileSync(join(state, "current-run"), id);
   return meta;
+}
+
+/**
+ * A success check from the command line, or undefined when neither part is given. A check that can never hold
+ * would turn every success into a mistake, so an address that is none is refused.
+ */
+export function successCheck(url: string | undefined, text: string | undefined): SuccessCheck | undefined {
+  if (url !== undefined && !/^(\/|\*|https?:\/\/)/.test(url)) {
+    throw new UserError(
+      `--success-url takes a path or an address, with * for anything, such as "/orders/*" (got "${url}").` +
+        (/^[A-Za-z]:[\\/]/.test(url) ? ` Git Bash turns a leading / into a Windows path: write "*/orders/*" instead.` : ""),
+    );
+  }
+  if (text !== undefined && !text.trim()) throw new UserError("--success-text needs some text.");
+  return url || text ? { url, text } : undefined;
+}
+
+/** Whether an address fits the `url` of a success check. Without a `?` or `#` in it, those parts may be anything. */
+export function urlMatches(pattern: string, address: string): boolean {
+  const fits = new RegExp(`^${pattern.split("*").map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*")}$`);
+  let u: URL;
+  try {
+    u = new URL(address);
+  } catch {
+    return false;
+  }
+  const paths = [u.pathname + u.search + u.hash, u.pathname + u.hash, u.pathname + u.search, u.pathname];
+  return paths.some((p) => fits.test(p) || fits.test(u.origin + p));
+}
+
+/** Whether the page a rat is on shows that the task is done. `text` is everything written on it. */
+export function successShown(check: SuccessCheck, address: string, text: string): boolean {
+  const plain = (s: string): string => s.replace(/\s+/g, " ").trim().toLowerCase();
+  if (check.url && !urlMatches(check.url, address)) return false;
+  return !check.text || plain(text).includes(plain(check.text));
+}
+
+/** Whether two tasks are the same but for case, spacing and the punctuation around them: agents retype them. */
+export function sameTask(a: string, b: string): boolean {
+  const plain = (s: string): string => s.toLowerCase().replace(/\s+/g, " ").replace(/^[\s"'“”‘’]+|[\s"'“”‘’.!]+$/g, "");
+  return plain(a) === plain(b);
+}
+
+/** A success check in words, for the report. */
+export function describeCheck(check: SuccessCheck): string {
+  return [check.url && `the address ${check.url}`, check.text && `the text "${check.text}"`].filter(Boolean).join(" with ");
 }
 
 /** Keep runs, logins and daemon files out of git; personas in .labrats/personas are meant to be committed. */

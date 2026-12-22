@@ -62,7 +62,7 @@ interface Side {
 }
 
 /** Issues drawn from what the rats did or said, rather than measured by labrats: never a regression alone. */
-const JUDGED: ReadonlySet<Issue["kind"]> = new Set(["gave-up-here", "failed-action", "struggle"]);
+const JUDGED: ReadonlySet<Issue["kind"]> = new Set(["gave-up-here", "failed-action", "struggle", "false-success"]);
 
 function findingsFile(ref: string): string | undefined {
   const file = ref.endsWith(".json") ? ref : join(ref, "findings.json");

@@ -1,11 +1,11 @@
 import { writeFileSync } from "node:fs";
-import { COLOR_MATRICES, type FakeControl, NETWORK_PRESETS, type SNode } from "../constraints.ts";
+import { COLOR_MATRICES, type Eyes, type FakeControl, NETWORK_PRESETS, type Sight, type SNode } from "../constraints.ts";
 import { resolveDevice, type Persona } from "../persona.ts";
 import type { RunMeta } from "../trace.ts";
 import { UserError } from "../util.ts";
 import { BridgeClient, type BridgeOptions } from "./bridge.ts";
-import { CONTRAST_SCRIPT, DOM_SNAPSHOT_SCRIPT, FAKE_CONTROLS_SCRIPT, FOCUS_INFO_SCRIPT, FOCUS_LOST_SCRIPT, VISIBLE_TEXT_FN } from "./page-scripts.ts";
-import { type ContrastIssue, type Driver, type DriverPage, type FocusInfo, isLocalHost, navigationAllowed } from "./types.ts";
+import { CONTRAST_SCRIPT, DOM_SNAPSHOT_SCRIPT, FAKE_CONTROLS_SCRIPT, FOCUS_INFO_SCRIPT, FOCUS_LOST_SCRIPT, HEARING_SCRIPT, sightScript, VISIBLE_TEXT_FN } from "./page-scripts.ts";
+import { type ContrastIssue, type Driver, type DriverPage, type FocusInfo, isLocalHost, type LostFocus, navigationAllowed } from "./types.ts";
 
 /**
  * page_screenshot brings the tab to the front and captures the visible tab. With several rats in one
@@ -184,6 +184,10 @@ class BmcpPage implements DriverPage {
     return this.js<FakeControl[]>(FAKE_CONTROLS_SCRIPT).catch(() => []);
   }
 
+  async sight(eyes: Eyes | null): Promise<Sight | null> {
+    return this.js<Sight | null>(eyes ? sightScript(eyes) : HEARING_SCRIPT).catch(() => null);
+  }
+
   async contrastIssues(): Promise<ContrastIssue[]> {
     return this.js<ContrastIssue[]>(CONTRAST_SCRIPT).catch(() => []);
   }
@@ -298,7 +302,11 @@ class BmcpPage implements DriverPage {
     );
   }
 
-  async scroll(deltaY: number): Promise<void> {
+  async scroll(deltaY: number, ref?: string): Promise<void> {
+    if (ref) {
+      await this.js(`(() => { const el = document.querySelector(${this.selLiteral(ref)}); if (el) el.scrollBy(0, ${Math.round(deltaY)}); return !!el; })()`);
+      return;
+    }
     await this.send("dom_scroll", { direction: deltaY >= 0 ? "down" : "up", pixels: Math.abs(Math.round(deltaY)) });
   }
 
@@ -333,8 +341,8 @@ class BmcpPage implements DriverPage {
     return this.js<FocusInfo | null>(FOCUS_INFO_SCRIPT).catch(() => null);
   }
 
-  async focusThrownAway(): Promise<string | null> {
-    return this.js<string | null>(FOCUS_LOST_SCRIPT).catch(() => null);
+  async focusThrownAway(): Promise<LostFocus | null> {
+    return this.js<LostFocus | null>(FOCUS_LOST_SCRIPT).catch(() => null);
   }
 
   async close(): Promise<string | undefined> {

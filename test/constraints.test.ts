@@ -2,10 +2,13 @@ import { describe, expect, test } from "bun:test";
 import {
   actionCostMs,
   addressKey,
+  applySight,
   applyTypos,
+  type Box,
   budgetState,
   checkAction,
   checkGoto,
+  eyesOf,
   labelIsUnclear,
   mergeFakeControls,
   missesTarget,
@@ -14,11 +17,13 @@ import {
   freshReadingChars,
   readingKey,
   renderSnapshot,
+  type SeenControl,
+  type Sight,
   type SNode,
   voiceClick,
 } from "../src/constraints.ts";
 import { getPersona, PersonaSchema } from "../src/persona.ts";
-import { seededRng } from "../src/util.ts";
+import { eventRng, seededRng } from "../src/util.ts";
 
 const vp = { width: 800, height: 600 };
 const box = (x: number, y: number, width = 100, height = 30) => ({ x, y, width, height });
@@ -160,6 +165,58 @@ describe("renderSnapshot", () => {
   });
 });
 
+describe("applySight", () => {
+  const seen = (c: Partial<SeenControl> & { box: Box }): SeenControl => ({ control: true, label: "", ...c });
+  const none: Sight = { hidden: [], controls: [], extra: [], areas: [] };
+
+  test("the screen text uses the words on a control, not its name in the code", () => {
+    const nodes: SNode[] = [
+      { role: "button", name: "Close dialog", ref: "e1", box: box(0, 0) },
+      { role: "button", name: "Cart", ref: "e2", box: box(200, 0, 40, 40) },
+      { role: "textbox", name: "Email", ref: "e3", invalid: true, box: box(0, 40) },
+      { role: "link", name: "Under the popup", ref: "e4", box: box(0, 80) },
+    ];
+    const sight: Sight = {
+      ...none,
+      controls: [seen({ box: box(0, 0), label: "×" }), seen({ box: box(200, 0, 40, 40) }), seen({ box: box(0, 40), placeholder: "Email" }), seen({ box: box(0, 80), label: "Under the popup", why: "gone" })],
+    };
+    applySight(nodes, sight);
+    const r = renderSnapshot(nodes, { mode: "screen", viewport: vp, sight });
+    expect(r.text).toBe('- button "×" [e1]\n- button (no text, icon only, at 220,20) [e2]\n- textbox placeholder "Email" (empty) [e3]');
+    expect(r.refs.has("e4")).toBe(false); // what is not seen cannot be clicked
+    expect(r.unlabeled).toEqual([]); // both have a good name in the code
+    const nopics = renderSnapshot(nodes, { mode: "screen", viewport: vp, sight, pictures: false });
+    expect(nopics.text).toContain('button (no text, icon only; the picture on it suggests "Cart") [e2]');
+  });
+
+  test("text that cannot be seen is taken out of the text around it, whole words only", () => {
+    const line: SNode = { role: "paragraph", box: box(0, 0, 400, 20), text: "28 teapots 8 left" };
+    const faint: SNode = { role: "paragraph", box: box(0, 30, 400, 20), text: "Terms apply" };
+    const sight: Sight = { ...none, hidden: [{ text: "8", box: box(80, 0, 10, 20), why: "gone" }, { text: "Terms apply", box: box(0, 30, 400, 20), why: "faint" }] };
+    applySight([line, faint], sight);
+    const { text } = renderSnapshot([line, faint], { mode: "screen", viewport: vp, sight });
+    expect(text).toContain('"28 teapots left"');
+    expect(text).not.toContain("Terms");
+    expect(text).toContain("text you can't read (too faint)");
+  });
+
+  test("states that are only a colour on screen are left to the screenshot; a screen reader announces them", () => {
+    const tab: SNode[] = [{ role: "tab", name: "Prices", ref: "e1", selected: true, expanded: false, pressed: true, invalid: true, disabled: true, box: box(0, 0) }];
+    expect(renderSnapshot(tab, { mode: "screen", viewport: vp }).text).toBe('- tab "Prices" (disabled) [e1]');
+    expect(renderSnapshot(tab, { mode: "screen-reader", viewport: vp }).text).toContain("(disabled, collapsed, selected, pressed, invalid)");
+  });
+
+  test("the eyes that judge the text are the ones the page is filtered with", () => {
+    expect(eyesOf(getPersona("power-user"))).toEqual({ matrix: null, minContrast: 1 });
+    expect(eyesOf(getPersona("colorblind")).matrix).toEqual([0.367, 0.861, -0.228, 0.28, 0.673, 0.047, -0.012, 0.043, 0.969]);
+    expect(eyesOf(getPersona("low-vision")).minContrast).toBe(2);
+  });
+
+  test("moving along the page does not make a control without words new to read", () => {
+    expect(readingKey("- button (no text, icon only, at 220,20) [e2]")).toBe(readingKey("- button (no text, icon only, at 220,-40) [e9]"));
+  });
+});
+
 describe("mergeFakeControls", () => {
   test("re-inserts a clickable div that the snapshot folded into its parent", () => {
     const nodes: SNode[] = [{ role: "generic", ref: "e7", text: "Add to cart", box: box(0, 500, 900, 40) }];
@@ -226,6 +283,22 @@ describe("motor and patience", () => {
     expect(a).toEqual(b);
     expect(a.typos).toBeGreaterThan(0);
     expect(applyTypos("hello", 0, seededRng("s")).typed).toBe("hello");
+  });
+
+  test("a slip belongs to what is typed or aimed at, not to what the rat did before", () => {
+    const text = "Sofonisba Rossi, 12 Garden Street";
+    const slip = (seed: string, nth: number, rate = 0.1) => applyTypos(text, rate, eventRng(seed, "type", text, nth)).typed;
+    expect(slip("s", 1)).toBe(slip("s", 1));
+    // Typed again, or by a rat with another seed: other slips.
+    expect(new Set([slip("s", 1), slip("s", 2), slip("t", 1)]).size).toBe(3);
+    // The parts of the key cannot run into each other.
+    expect(eventRng("s", "a", "b|c", 1)()).not.toBe(eventRng("s", "a|b", "c", 1)());
+    // The same draw against a bigger target: enlarging it can only turn a miss into a hit.
+    for (let i = 0; i < 50; i++) {
+      const draw = () => eventRng(`seed ${i}`, "aim", "Close", 1);
+      if (missesTarget(box(0, 0, 14, 14), 0.3, draw())) expect(missesTarget(box(0, 0, 14, 14), 0.6, draw())).toBe(true);
+      expect(missesTarget(box(0, 0, 24, 24), 0.6, draw())).toBe(false);
+    }
   });
 
   test("only small targets can be missed", () => {

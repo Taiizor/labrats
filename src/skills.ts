@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { isAbsolute, join, resolve } from "node:path";
-import { SKILLS_DIR } from "./paths.ts";
+import { dirname, isAbsolute, join, resolve } from "node:path";
+import { AGENTS_DIR, SKILLS_DIR } from "./paths.ts";
 import { UserError } from "./util.ts";
 
 /**
@@ -50,15 +50,53 @@ function copyDir(from: string, to: string): void {
   }
 }
 
+/**
+ * The command that runs labrats the way it runs now: whoever installed the agent with `bunx` may have no
+ * `npx`. Package managers name themselves in npm_config_user_agent ("pnpm/12.1.0 npm/? node/v26").
+ */
+export function runnerCommand(env: NodeJS.ProcessEnv = process.env, entry = process.argv[1] ?? "", versions: Record<string, string | undefined> = process.versions): string[] {
+  // From a checkout: this very source, not the published package.
+  if (entry.endsWith(".ts")) return ["bun", resolve(entry).split("\\").join("/")];
+  if (versions.deno) return ["deno", "run", "-A", "npm:labrats"];
+  const manager = env.npm_config_user_agent?.split("/")[0];
+  if (manager === "pnpm" || manager === "yarn") return [manager, "dlx", "labrats"];
+  if (manager === "bun" || (!manager && versions.bun)) return ["bunx", "labrats"];
+  return ["npx", "-y", "labrats"];
+}
+
+/** The agent file, set to start its tools with `runner`. */
+export function agentFile(source: string, runner: string[]): string {
+  const [command, ...args] = [...runner, "mcp"];
+  return source
+    .replace(/^(\s+command: ).*$/m, (_, key: string) => `${key}${JSON.stringify(command)}`)
+    .replace(/^(\s+args: ).*$/m, (_, key: string) => `${key}${JSON.stringify(args)}`);
+}
+
+/** Claude Code reads agents from `agents` next to its `skills` folder. */
+function installAgents(skills: string): string[] {
+  const dest = join(dirname(skills), "agents");
+  mkdirSync(dest, { recursive: true });
+  return readdirSync(AGENTS_DIR)
+    .filter((f) => f.endsWith(".md"))
+    .map((f) => {
+      const to = join(dest, f);
+      writeFileSync(to, agentFile(readFileSync(join(AGENTS_DIR, f), "utf8"), runnerCommand()));
+      return to;
+    });
+}
+
 export function installSkills(target: string, global: boolean): string[] {
   if (!existsSync(SKILLS_DIR)) throw new UserError(`Skills folder not found at ${SKILLS_DIR}.`);
   const dests = skillsTargets(target, global);
+  const claude = skillsTargets("claude", global)[0]!;
+  const agents: string[] = [];
   for (const dest of dests) {
     try {
       copyDir(SKILLS_DIR, dest);
+      if (dest === claude) agents.push(...installAgents(dest));
     } catch (err) {
       throw new UserError(`Could not install the skills into ${dest}: ${(err as Error).message}`);
     }
   }
-  return dests;
+  return [...dests, ...agents];
 }

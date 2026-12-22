@@ -23,6 +23,8 @@ bun scripts/cost-experiment.ts    # cheaper `auto` settings vs the default (real
 - `src/driver/` — `playwright.ts` (default), `browser-mcp.ts` + `bridge.ts` (user's real browser),
   `page-scripts.ts` (in-page scripts shared by both).
 - `src/daemon.ts` / `src/client.ts` — loopback, token-authenticated RPC that keeps browsers alive.
+- `src/mcp.ts` — `labrats mcp`: the rat's body as MCP tools, for a mind that has nothing else
+  (`agents/labrats-rat.md`, a Claude Code agent installed with the skills).
 - `src/report/` — `model.ts` (aggregation), `build.ts` (HTML/MD/JSON), `frames.ts` (captioned GIFs),
   `compare.ts` (before/after).
 - `src/auto.ts` — `labrats auto`: Claude API loop (Anthropic TypeScript SDK) playing each rat in-process;
@@ -38,7 +40,10 @@ bun scripts/cost-experiment.ts    # cheaper `auto` settings vs the default (real
 
 - Persona limits are enforced in code, never only in prompts. A new limit needs a test in
   `test/constraints.test.ts` or `test/e2e.test.ts`.
-- Randomness (typos, missed clicks) must come from the session's seeded RNG.
+- What a persona gets as text must not exceed what its senses get: `sightScript` (sighted) and
+  `HEARING_SCRIPT` (screen reader) in `page-scripts.ts` measure it, `applySight` applies it.
+- Randomness (typos, missed clicks) must come from the session's seed through `eventRng`, one roll per event.
+- The success check is labrats' own: never tell a rat about it.
 - Budgets use the persona clock (`actionCostMs`, `readingCostMs`), never the wall clock.
 - In-page scripts live in `src/driver/page-scripts.ts` so both drivers run the same code.
 - Runtime code must work on Node 20+: no `Bun.*` APIs outside tests.

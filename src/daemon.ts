@@ -7,7 +7,7 @@ import { PlaywrightDriver } from "./driver/playwright.ts";
 import type { Driver } from "./driver/types.ts";
 import { getPersona } from "./persona.ts";
 import { Session } from "./session.ts";
-import { OUTCOMES, type Outcome, readRun } from "./trace.ts";
+import { OUTCOMES, type Outcome, readRun, type SuccessCheck, successCheck } from "./trace.ts";
 import { UserError, writePrivateFile } from "./util.ts";
 
 export const VERSION: string = pkg.version;
@@ -144,12 +144,16 @@ export async function runDaemon(state: string): Promise<void> {
         task: typeof p.task === "string" ? p.task : undefined,
         path: typeof p.path === "string" ? p.path : undefined,
         seed: typeof p.seed === "string" ? p.seed : undefined,
+        success: p.success ? successCheck((p.success as SuccessCheck).url, (p.success as SuccessCheck).text) : undefined,
         state,
       });
       sessions.set(s.id, s);
-      return { sessionId: s.id, text };
+      return { sessionId: s.id, text, shot: s.lastScreenshot };
     },
-    "session.observe": async (p) => ({ text: await session(p.sessionId).observe() }),
+    "session.observe": async (p) => {
+      const s = session(p.sessionId);
+      return { text: await s.observe(), shot: s.lastScreenshot };
+    },
     "session.act": async (p) => {
       const s = session(p.sessionId);
       const args = Array.isArray(p.args) ? p.args.map(String) : [];
@@ -157,7 +161,7 @@ export async function runDaemon(state: string): Promise<void> {
         replace: p.replace === true,
       });
       if (s.isEnded) sessions.delete(s.id);
-      return { text };
+      return { text, shot: s.isEnded ? undefined : s.lastScreenshot, ended: s.isEnded };
     },
     "session.note": async (p) => ({ text: await session(p.sessionId).note(str(p.thought, "thought")) }),
     "session.end": async (p) => {

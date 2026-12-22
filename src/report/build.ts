@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 import { runDir } from "../paths.ts";
+import { describeCheck } from "../trace.ts";
 import { formatDuration } from "../util.ts";
 import { renderReplays } from "./frames.ts";
 import { buildModel, pathOf, type Issue, type RatSummary, type ReportModel } from "./model.ts";
@@ -25,6 +26,18 @@ const OUTCOME_LABEL: Record<RatSummary["outcome"], string> = {
   abandoned: "⏹ abandoned",
   in_progress: "⏳ still running",
 };
+
+/** Where labrats' success check and the rat disagree. */
+function checkNote(r: RatSummary, run: ReportModel["run"]): string {
+  if (r.meta.claimed) return "thought it had made it";
+  if (run.success && r.outcome === "success" && r.meta.verified === undefined) return "by its own word: the check is for another task";
+  return r.meta.verified && r.outcome !== "success" ? "the task was done, but it did not notice" : "";
+}
+
+/** What "made it" rests on in this run. */
+function madeItMeans(m: ReportModel): string {
+  return m.run.success ? `"Made it" is checked by labrats: ${describeCheck(m.run.success)}.` : "\"Made it\" is the rats' own word: the run had no success check.";
+}
 
 const SEVERITY_ICON = { high: "🔴", medium: "🟠", low: "🟡" } as const;
 
@@ -51,10 +64,11 @@ export function renderMarkdown(m: ReportModel): string {
   lines.push(`# 🐀 labrats report — ${m.run.id}`, "");
   lines.push(`**${headline(m)}** on ${m.run.url}`, "");
   for (const t of m.tasks) lines.push(`- Task: _${t.task}_ — ${t.success}/${t.total} succeeded`);
-  lines.push("", "| Rat | Outcome | Actions | Time | Last words |", "|---|---|---|---|---|");
+  lines.push("", madeItMeans(m), "", "| Rat | Outcome | Actions | Time | Last words |", "|---|---|---|---|---|");
   for (const r of m.rats) {
     const last = r.reason || r.quotes.at(-1) || "";
-    lines.push(`| ${r.meta.emoji} ${r.meta.personaName} | ${OUTCOME_LABEL[r.outcome]} | ${r.steps} | ${formatDuration(r.durationMs)} | ${mdCell(last.slice(0, 140))} |`);
+    const note = checkNote(r, m.run);
+    lines.push(`| ${r.meta.emoji} ${r.meta.personaName} | ${OUTCOME_LABEL[r.outcome]}${note ? ` (${note})` : ""} | ${r.steps} | ${formatDuration(r.durationMs)} | ${mdCell(last.slice(0, 140))} |`);
   }
   if (m.consistency.length) {
     lines.push("", "## Consistency", "", "The same rat on the same task, run more than once:", "");
@@ -186,7 +200,7 @@ function stepItem(r: RatSummary, f: RatSummary["frames"][number], runPath: strin
 </li>`;
 }
 
-function ratCard(r: RatSummary, runPath: string, reportDir: string, gif?: string): string {
+function ratCard(r: RatSummary, run: ReportModel["run"], runPath: string, reportDir: string, gif?: string): string {
   const acted = r.frames.filter((f) => f.action);
   const last = [...r.frames].reverse().find((f) => f.shot);
   const lastSrc = last ? shotSrc(runPath, reportDir, r.meta.id, last.shot) : undefined;
@@ -202,6 +216,7 @@ function ratCard(r: RatSummary, runPath: string, reportDir: string, gif?: string
     r.meta.input,
     ...(r.meta.vision === "screen-reader" ? ["screen reader"] : []),
     plural(r.findings, "finding"),
+    ...(checkNote(r, run) ? [checkNote(r, run)] : []),
   ];
   const steps = acted.length
     ? `<details class="steps-box"><summary>Step by step <span class="muted">(${acted.length})</span></summary><ol class="steps${acted.every((f) => !f.shot) ? " noshots" : ""}">${acted.map((f) => stepItem(r, f, runPath, reportDir)).join("\n")}</ol></details>`
@@ -567,6 +582,7 @@ export function renderHtml(m: ReportModel, runPath: string, reportDir: string, g
     <p class="target">on ${link(m.run.url)}</p>
     ${stats}
     ${tasks}
+    <p class="small muted">${esc(madeItMeans(m))}</p>
   </div>
   ${replay}
 </section>
@@ -580,7 +596,7 @@ ${struggleSection(m)}
 ${quotes ? `<section id="voices"><div class="sec-head"><h2>What they said</h2><p>Thoughts the rats had along the way. Click a name to see that step.</p></div><div class="quotes">${quotes}</div></section>` : ""}
 <section id="rats">
 <div class="sec-head"><h2>The rats</h2><p>Each rat's replay, last words and every step it took.</p></div>
-${m.rats.map((r) => ratCard(r, runPath, reportDir, gifs.perRat.get(r.meta.id))).join("\n")}
+${m.rats.map((r) => ratCard(r, m.run, runPath, reportDir, gifs.perRat.get(r.meta.id))).join("\n")}
 </section>
 </main>
 <footer class="wrap foot">Made with <a href="https://github.com/Taiizor/labrats">labrats</a>. AI rats are a first-pass filter: they find real barriers fast, but they are not your users. Confirm what matters with people.<br>Machine-readable findings: <code>findings.json</code> · summary: <code>report.md</code></footer>
@@ -649,6 +665,8 @@ export async function buildReport(runId: string, state: string, opts: { gif?: bo
           durationMs: r.durationMs,
           lastUrl: r.lastUrl,
           seed: r.meta.seed,
+          verified: r.meta.verified,
+          claimed: r.meta.claimed,
         })),
         issues: model.issues.map(({ examples, ...i }) => ({
           ...i,

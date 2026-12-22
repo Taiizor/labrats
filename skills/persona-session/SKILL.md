@@ -22,8 +22,11 @@ a wrapper script).
 
 - Each `act` reply ends with what you perceive now. `observe <session>` looks again.
 - Sighted personas: the text lists what is on screen; anything else is "↑/↓ N more", so scroll to see it.
-  When a screenshot path is given, look at the image on each new page: colours, contrast and layout are
-  only visible there (colour-blind and low-vision personas see a filtered image).
+  When a screenshot path is given, look at the image on each new page: colours, icons, contrast and layout
+  are only visible there (colour-blind and low-vision personas see a filtered image). The text names a control
+  by the words on it; one without words is given by its place in the image ("at x,y").
+- An "area that scrolls on its own" is scrolled with `scroll <ref> down`. Pointing at an icon (`hover`) shows its
+  tooltip, if it has one.
 - Screen-reader personas hear the page in reading order. Plain `text:` lines cannot be activated.
   `clickable "…" (no role…)` is what NVDA says for an element with a click handler and no role: you may
   `activate` it, but you cannot know whether it is a button, a link or something else.

@@ -2,8 +2,8 @@ import { spawnSync } from "node:child_process";
 import { existsSync, renameSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
-import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
-import { type FakeControl, NETWORK_PRESETS, type SNode, visionInitScript } from "../constraints.ts";
+import { chromium, type Browser, type BrowserContext, type Frame, type Page } from "playwright-core";
+import { type Eyes, type FakeControl, NETWORK_PRESETS, type Sight, type SNode, visionInitScript } from "../constraints.ts";
 import { resolveDevice, type Persona } from "../persona.ts";
 import type { RunMeta } from "../trace.ts";
 import { safeFileName, uniqueFileName, UserError } from "../util.ts";
@@ -13,11 +13,12 @@ import {
   type Driver,
   type DriverPage,
   type FocusInfo,
+  type LostFocus,
   navigationAllowed,
   refSelector,
   submitAllowed,
 } from "./types.ts";
-import { CONTRAST_SCRIPT, FAKE_CONTROLS_SCRIPT, FOCUS_INFO_SCRIPT, FOCUS_LOST_SCRIPT, VISIBLE_TEXT_FN } from "./page-scripts.ts";
+import { CONTRAST_SCRIPT, FAKE_CONTROLS_SCRIPT, FOCUS_INFO_SCRIPT, FOCUS_LOST_SCRIPT, HEARING_SCRIPT, sightScript, VISIBLE_TEXT_FN } from "./page-scripts.ts";
 
 const visibleTextOf = new Function("el", `return (${VISIBLE_TEXT_FN})(el);`) as (el: Element) => string;
 
@@ -27,6 +28,23 @@ const STATE_CHANGING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 /** How long an action waits for a download in progress before the rat is told it is still downloading. */
 const DOWNLOAD_WAIT_MS = 10_000;
+
+/** Frames looked into per look, and how long a frame that does not answer (still loading) may hold a look up. */
+const MAX_FRAMES = 20;
+const FRAME_WAIT_MS = 1500;
+
+/** The result, or null when it fails or takes too long. */
+async function within<T>(ms: number, work: Promise<T>): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+  try {
+    return await Promise.race([work.catch(() => null), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 interface DownloadInProgress {
   name: string;
@@ -295,6 +313,31 @@ class PwPage implements DriverPage {
     return found;
   }
 
+  async sight(eyes: Eyes | null): Promise<Sight | null> {
+    const script = eyes ? sightScript(eyes) : HEARING_SCRIPT;
+    const top = (await this.page.evaluate(script).catch(() => null)) as Sight | null;
+    if (!top) return null;
+    // The snapshot reaches into iframes, so what can be seen in them is measured there too.
+    const frames = this.page.frames().filter((f) => f !== this.page.mainFrame()).slice(0, MAX_FRAMES);
+    const inner = await Promise.all(frames.map((f) => within(FRAME_WAIT_MS, this.frameSight(f, script))));
+    for (const s of inner) {
+      if (!s) continue;
+      top.hidden.push(...s.hidden);
+      top.controls.push(...s.controls);
+      top.extra.push(...s.extra);
+    }
+    return top;
+  }
+
+  private async frameSight(frame: Frame, script: string): Promise<Sight | null> {
+    const at = await (await frame.frameElement()).boundingBox();
+    if (!at || at.width < 2 || at.height < 2) return null;
+    const s = (await frame.evaluate(script)) as Sight | null;
+    // Boxes in a frame count from the frame's corner; the snapshot's are shifted the same way.
+    for (const x of s ? [...s.hidden, ...s.controls, ...s.extra] : []) x.box = { ...x.box, x: x.box.x + at.x, y: x.box.y + at.y };
+    return s;
+  }
+
   async contrastIssues(): Promise<ContrastIssue[]> {
     return this.page
       .evaluate(CONTRAST_SCRIPT)
@@ -425,7 +468,14 @@ class PwPage implements DriverPage {
     return loc.evaluate((el) => el === document.activeElement || el.contains(document.activeElement));
   }
 
-  async scroll(deltaY: number): Promise<void> {
+  async scroll(deltaY: number, ref?: string): Promise<void> {
+    if (ref) {
+      const box = await this.ref(ref).boundingBox();
+      const vp = this.page.viewportSize();
+      // The pointer goes over the part of the area that is on screen, as a hand would put it.
+      const middle = (from: number, size: number, max: number) => (Math.max(from, 0) + Math.min(from + size, max)) / 2;
+      if (box && vp) await this.page.mouse.move(middle(box.x, box.width, vp.width), middle(box.y, box.height, vp.height));
+    }
     await this.page.mouse.wheel(0, deltaY);
   }
 
@@ -448,10 +498,10 @@ class PwPage implements DriverPage {
       .catch(() => null);
   }
 
-  async focusThrownAway(): Promise<string | null> {
+  async focusThrownAway(): Promise<LostFocus | null> {
     return this.page
       .evaluate(FOCUS_LOST_SCRIPT)
-      .then((r) => (typeof r === "string" ? r : null))
+      .then((r) => r as LostFocus | null)
       .catch(() => null);
   }
 

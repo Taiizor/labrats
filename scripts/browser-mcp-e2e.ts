@@ -76,7 +76,7 @@ try {
     [/clickable "Add to cart"/, []],
     [/button "1"/, []],
     [/Proceed to Legacy/, []],
-    [/textbox "Full name"/, ["Elif Kaya"]],
+    [/placeholder "Full name"/, ["Elif Kaya"]],
     [/placeholder "Email"/, ["elif@example.com"]],
     [/placeholder "\+90/, ["+90 532 123 4567"]],
     [/placeholder "Card number"/, ["4111111111111111"]],

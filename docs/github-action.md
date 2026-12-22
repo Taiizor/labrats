@@ -21,6 +21,9 @@ On your own machine you can sign in with `ant auth login` instead of setting a k
   often, and that is part of what a run is for. With both `--effort low` and `--no-images`, 8 of 9 rats
   made it against 5 of 9: the defaults stay as they are.
 - **Exit code:** with `--fail-under <percent>`, `auto` exits 1 when fewer rats succeed.
+- **Success check:** `--success-url "/orders/*"` and `--success-text "Thank you"` name what only a finished task
+  shows. labrats then checks by itself who made it; without them, a success is the rat's own word. The rats
+  are not told.
 - **Compare:** `labrats compare <before> <after> --fail-on-regression` exits 1 when clearly fewer rats
   make it (Fisher's exact test, p < 0.05) or when labrats measured a new high-severity barrier. Either side
   can be a run id or a report folder (`findings.json`), such as the report artifact of an earlier CI run.
@@ -53,6 +56,7 @@ jobs:
           url: http://localhost:3000
           task: Buy the blue teapot
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          success-text: Thank you for your order # what only a finished task shows
           baseline: main
 ```
 
@@ -70,12 +74,13 @@ nothing to compare with, and the step says so. This gates on change rather than 
 copes with AI rats varying from run to run; `repeat: 3` makes the test sharper.
 
 Inputs: `url`, `task`, `anthropic-api-key` (required); `personas`, `model`, `effort`, `parallel`,
-`repeat`, `fail-under`, `baseline`, `fail-on-regression`, `storage-state`, `allow-submit`, `comment`, `version` (empty: the labrats version the
+`repeat`, `fail-under`, `success-url`, `success-text`, `baseline`, `fail-on-regression`, `storage-state`, `allow-submit`, `comment`, `version` (empty: the labrats version the
 action was released with; or an npm version; or the path to a tarball from `npm pack`), `github-token`. Outputs: `success-rate`, `report-dir`, `regressed`.
 
 Use a release tag such as `@v0.2.0`, `@v0` for the latest 0.x release, or pin the action to a release's
 commit SHA. `repeat`, `baseline` and `fail-on-regression` need labrats 0.2.0 or later (see the
-[changelog](../CHANGELOG.md)); 0.1.1 ignores them with a warning.
+[changelog](../CHANGELOG.md)); 0.1.1 ignores them with a warning. `success-url` and `success-text` need the
+release after 0.2.0.
 
 The action needs labrats on npm (see [RELEASING.md](../RELEASING.md)). AI rats vary from run to run: gate
 on a margin you have seen hold over several runs, not on a single result. `repeat: 3` makes each run a

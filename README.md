@@ -47,7 +47,8 @@ Nobody told them where the traps were. In their own words:
 ## Then fix it, and prove it
 
 The `fix-friction` skill turns the report into code changes, then sends the same rats, with the same
-seeds, through again. `labrats compare` shows what changed:
+seeds, through again: a rat that types the same text or aims at the same target makes the same slips,
+whatever the fix changed before it. `labrats compare` shows what changed:
 
 ```text
 Before: 2/5 made it · After: 4/5 made it
@@ -94,8 +95,9 @@ not by the prompt:
 | 🦯 Screen-reader user | is asked to imagine it | only receives the accessibility tree. A `div` with a click handler is announced as "clickable" (as NVDA does in Chrome); one with only a pointer cursor is plain text |
 | ⌨️ Keyboard only | is asked not to click | `click` is refused; it moves with Tab, and cannot tell where focus is if the page draws no indicator (measured by comparing pixels) |
 | 📱 Impatient teen | is asked to hurry | has 12 actions, 4 minutes and reads ~900 characters per screen, on a phone viewport |
-| 🔍 Low vision | is asked to squint | browses at real 200% zoom with a blur; low-contrast text is measured against WCAG |
-| 🎨 Colour blind | is told it is colour blind | sees screenshots through a deuteranopia filter; red-only error states vanish |
+| 👀 Every sighted rat | is asked to go by looks | is told what is on the screen, not what is in the code: no hidden labels or states, nothing covered, clipped or in the colour of its background. An icon is an icon, at its place in the screenshot |
+| 🔍 Low vision | is asked to squint | browses at real 200% zoom with a blur; text under 2:1 contrast is "too faint to read", and low contrast is measured against WCAG |
+| 🎨 Colour blind | is told it is colour blind | sees screenshots through a deuteranopia filter, and its text goes through the same one; red-only error states vanish |
 | 🐌 Slow 3G | is told the network is slow | gets real network and CPU throttling, and the waiting counts against its patience |
 | 🤲 Shaky hands | — | misses targets smaller than 24 px, reproducibly (seeded) |
 | 👵 Clumsy typing | — | makes seeded neighbour-key slips: in the run above "Sofonisba Rossi" came out as "Sofonisba Roxsi" |
@@ -166,11 +168,28 @@ Then ask your agent:
 > User-test http://127.0.0.1:4173 with labrats. Task: buy the blue teapot.
 
 The `user-test` skill picks the rats, tells you the rough cost, starts one subagent per rat, and ends with
-`npx labrats report --open`. If labrats cannot find a browser, `npx labrats install-browser` downloads the
+`npx labrats report --open`. In Claude Code each rat is played by the `labrats-rat` agent, which `skills install`
+adds (restart Claude Code if it does not find it): its only tools are the rat's, served by `labrats mcp`, so it
+cannot peek at your source code. Other agents are asked not to. If labrats cannot find a browser, `npx labrats install-browser` downloads the
 Chromium build that matches it.
 
 **What it costs.** Each rat is a full agent run. In the runs above one rat used about 65–95k tokens for a
 task of 10–30 actions, so 5 rats are roughly 400k tokens. Start with 3 rats if you are on a usage limit.
+
+## Who really made it
+
+A rat can believe it is done when it is not. Tell labrats what only a finished task shows, and it checks by
+itself; the rats are never told:
+
+```sh
+npx labrats run start --url http://localhost:3000 --task "Buy the blue teapot" --success-url "/orders/*" --success-text "Thank you"
+```
+
+A rat that says it made it without that address (`*` is anything) and text on the page counts as stuck, and
+the report gets a "Rats thought they were done, but were not" issue. One that gives up after the task was
+done is marked too. Without a check, "made it" is the rats' own word, and the report says so. `labrats auto` and the
+GitHub Action take the same check: use it with `--fail-under`. In Git Bash, write "*/orders/*": it turns a leading
+`/` into a Windows path.
 
 ## Without an agent: CI and scheduled runs
 
@@ -329,6 +348,10 @@ AI rats are a **first-pass filter**. They find real barriers fast and cheaply, b
 users: they know the web better than a real grandmother, and research shows agents are better at
 noticing friction than at explaining its root cause. Known limits:
 
+- Only `labrats auto` and Claude Code's `labrats-rat` agent cut the mind off from everything but the rat's
+  tools. Any other agent playing a rat could read your source, and is only told not to.
+- What a sighted rat can see is measured from the page's layout and colours. When that cannot tell (text over
+  a picture, a layer clicks pass through), the text counts as seen; text cut off with "…" is told in full.
 - The screen-reader rat hears Chromium's accessibility tree; it does not reproduce NVDA, JAWS or VoiceOver
   exactly (no heading-by-heading navigation, no live-region announcements, and field descriptions from
   `aria-describedby` are not read out).

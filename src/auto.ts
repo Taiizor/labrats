@@ -6,7 +6,7 @@ import { PlaywrightDriver } from "./driver/playwright.ts";
 import { getPersona, personaBrief, type Persona } from "./persona.ts";
 import { runDir } from "./paths.ts";
 import { Session } from "./session.ts";
-import { createRun, type RunMeta } from "./trace.ts";
+import { createRun, type RunMeta, type SuccessCheck } from "./trace.ts";
 import { UserError } from "./util.ts";
 
 /**
@@ -66,6 +66,8 @@ export interface AutoOptions {
   state: string;
   name?: string;
   storageState?: string;
+  /** What labrats has to see before a rat's success counts. The rats are not told. */
+  success?: SuccessCheck;
   allowHosts?: string[];
   allowSubmit?: boolean;
   /** For tests: a preconfigured client (e.g. pointed at a mock server). */
@@ -208,7 +210,7 @@ async function playRat(
   let session: Session;
   let startText: string;
   try {
-    const started = await Session.start(driver, { run, persona, task: opts.task, seed, state: opts.state });
+    const started = await Session.start(driver, { run, persona, task: opts.task, seed, images: opts.images, state: opts.state });
     session = started.session;
     startText = started.text;
   } catch (err) {
@@ -275,7 +277,7 @@ async function playRat(
             const input = call.input as { outcome?: string; reason?: string };
             const o = input.outcome === "success" || input.outcome === "gave_up" || input.outcome === "stuck" ? input.outcome : "stuck";
             await finish(o, typeof input.reason === "string" ? input.reason : "");
-            log(`${persona.emoji} ${label}: ${o}`);
+            log(`${persona.emoji} ${label}: ${session.meta.outcome}${session.meta.claimed ? ` (said ${session.meta.claimed}, but the success check never held)` : ""}`);
             results.push({ type: "tool_result", tool_use_id: call.id, content: "Session ended." });
           } else if (call.name === "observe") {
             results.push({ type: "tool_result", tool_use_id: call.id, content: await perceived(session, await session.observe(), opts.images) });
@@ -323,6 +325,7 @@ export async function runAuto(opts: AutoOptions): Promise<AutoResult> {
     task: opts.task,
     name: opts.name,
     storageState: opts.storageState,
+    success: opts.success,
     allowHosts: opts.allowHosts,
     allowSubmit: opts.allowSubmit,
     state: opts.state,

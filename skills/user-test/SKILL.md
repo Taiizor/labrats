@@ -54,14 +54,28 @@ lines in `.labrats/runs/<name>-look/sessions/*/trace.jsonl`: requests labrats st
 need. Adjust the task, or ask the user about a test account or `--allow-submit`. Then:
 
 ```sh
-npx labrats run start --url http://localhost:3000 --task "Buy the blue teapot"
+npx labrats run start --url http://localhost:3000 --task "Buy the blue teapot" --success-text "Thank you for your order"
 ```
+
+Give the run a success check whenever you can: `--success-url "/orders/*"` (`*` is anything) or
+`--success-text`, something only the finished task shows. Find it in your first look or in the code. labrats
+then checks by itself who made it, and reports a rat that only thought so. Never tell the rats what it is. In
+Git Bash, start the address with `*` ("*/orders/*").
 
 ## 5. Send in the rats
 
 Run one rat per subagent, all in parallel, if you can start subagents (in Claude Code: the Agent tool, one
-call per rat in a single message). Otherwise play them yourself, one after another, following the same
-prompt. Give each subagent exactly this prompt, filled in (with the labrats command that works here):
+call per rat in a single message).
+
+**In Claude Code, use the `labrats-rat` agent** (`labrats skills install` adds it): it has the rat's tools and
+no others, so it cannot peek at the source or the app. Its whole prompt: `Persona: <PERSONA>. Run: <RUN>.`
+It gets the run's task by itself; add `Task: <TASK>.` only for a task other than the run's. On a local or test
+app where finishing harms no one, add `This is a test app.` Say nothing about the app, its code or the
+success check. Just installed? Claude Code may need a restart to see the agent.
+
+If there is no such agent, or it answers that it has no `start` tool, start general subagents, or play the
+rats yourself one after another. Nothing but the prompt then keeps them from peeking: say so in your report.
+Give each exactly this prompt, filled in (with the labrats command that works here):
 
 ```
 You are a participant in a usability test. Do NOT read, search or open this project's source code, do
@@ -87,7 +101,7 @@ URLs: you only know what the persona perceives.
 8. Reply with: outcome, the main obstacle, and one sentence in the persona's voice.
 ```
 
-On a local or test app where finishing harms no one (such as `labrats demo`), replace step 6 with: "6. This
+On a test app (such as `labrats demo`), replace step 6 in it with: "6. This
 is a test app: if the persona goes ahead, fill in forms as they would, with made-up details (an email at
 example.com, the test card 4111 1111 1111 1111). A CAPTCHA or bot check is not yours to solve: note it and
 end with stuck."

@@ -6,7 +6,34 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A success check: `--success-url "/orders/*"` and `--success-text "Thank you"` on `run start`, `session start`
+  and `auto` (`success-url` and `success-text` in the Action). labrats looks for it by itself, and a rat's
+  "success" without it counts as stuck, with a `false-success` finding. The report says what "made it" rests on,
+  and marks a rat that gave up although the task was done. Until now it was always the rat's own word, also
+  for `--fail-under`.
+- `labrats mcp` serves the rat's body as MCP tools, and `skills install` adds a Claude Code agent,
+  `labrats-rat`, that has these tools and no others. A subagent playing a rat could read the source code before;
+  only its prompt told it not to.
+- `scroll <ref> down` scrolls one area of the page. Pointing at something (`hover`) tells its tooltip.
+
+### Changed
+
+- Typos and missed clicks hang on the seed and on what is typed or aimed at, no longer on everything the rat
+  did before. After a fix, the same rat makes the same slips where it does the same things, so a before/after
+  comparison differs by the fix rather than by the dice. The same seed gives other slips than in 0.2.0.
+
 ### Fixed
+
+- Sighted rats were told things nobody can see: names from `aria-label`, text for screen readers only, text
+  under a popup, white on white or (for the colour-blind rat) red on green, and states such as "invalid" that
+  the page only shows as a colour. Their text now holds what is on the screen, measured in the page
+  with the persona's own eyes; a control without words on it is given by its place in the screenshot. The
+  sample reports in `docs/demo` were made before this.
+- The other way round, sighted rats were not told about anything inside a `display: contents` wrapper (GitHub's
+  "Sign in", for one), nor what a drop-down shows.
+- The screen-reader rat heard text that is `aria-hidden`.
 
 - On Windows, the files that hold secrets were open to other accounts on the computer: the daemon's token
   (`.labrats/daemon.json`) and the cookies `auth save` stores (`.labrats/auth/*.json`). Windows ignores the

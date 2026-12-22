@@ -2,9 +2,9 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { renderSnapshot, type SNode } from "../src/constraints.ts";
+import { applySight, eyesOf, type FakeControl, mergeFakeControls, renderSnapshot, type Sight, type SNode } from "../src/constraints.ts";
 import { serveDemo } from "../src/demo.ts";
-import { DOM_SNAPSHOT_SCRIPT } from "../src/driver/page-scripts.ts";
+import { DOM_SNAPSHOT_SCRIPT, FAKE_CONTROLS_SCRIPT, sightScript } from "../src/driver/page-scripts.ts";
 import { launchBrowser, PlaywrightDriver } from "../src/driver/playwright.ts";
 import { getPersona } from "../src/persona.ts";
 import { buildReport } from "../src/report/build.ts";
@@ -39,7 +39,7 @@ describe("demo shop, end to end", () => {
     t = await session.act("click", [refOf(t, /clickable "Add to cart"/)], "Add it.");
     t = await session.act("click", [refOf(t, /button "1"/)], "Basket.");
     t = await session.act("click", [refOf(t, /Proceed to Legacy/)], "Checkout.");
-    t = await session.act("type", [refOf(t, /textbox "Full name"/), "Elif", "Kaya"], "Name.");
+    t = await session.act("type", [refOf(t, /placeholder "Full name"/), "Elif", "Kaya"], "Name.");
     t = await session.act("type", [refOf(t, /placeholder "Email"/), "elif@example.com"], "Email.");
     t = await session.act("type", [refOf(t, /placeholder "\+90/), "+90", "532", "123", "4567"], "Phone.");
     t = await session.act("type", [refOf(t, /placeholder "Card number"/), "4111111111111111"], "Card.");
@@ -168,13 +168,33 @@ describe("demo shop, end to end", () => {
     expect(results.some((r) => r.includes("missed"))).toBe(true);
   }, 120_000);
 
+  test("the same seed makes the same slips, whatever the rat did on the way", async () => {
+    const page = `data:text/html,${encodeURIComponent("<label>Street <input id=a></label> <label>Name <input id=b></label>")}`;
+    const run = createRun({ url, task: "Fill it in", name: "e2e-slips", state });
+    const text = "Sofonisba Rossi, 12 Garden Street, Cremona, second floor on the left";
+    const typed = async (detour: boolean) => {
+      const { session, text: t } = await Session.start(driver, { run, persona: getPersona("shaky-hands"), path: page, seed: "one", state });
+      const at = (s: string) => refOf(s, /textbox "Name"/);
+      let now = t;
+      if (detour) now = await session.act("type", [refOf(t, /textbox "Street"/), "somewhere", "else", "first"], "This one first.");
+      const said = await session.act("type", [at(now), text], "My name.");
+      const again = await session.act("type", [at(said), text], "Once more.", { replace: true });
+      await session.end("success", "test");
+      return [said, again].map((s) => s.match(/The field now shows "(.*?)"\./)?.[1]);
+    };
+    const direct = await typed(false);
+    expect(direct[0]).not.toBe(text); // this seed does slip
+    expect(direct[1]).not.toBe(direct[0]); // typing it again is a new try
+    expect(await typed(true)).toEqual(direct);
+  }, 60_000);
+
   test("--replace fixes a field in one action, and a second concurrent act is refused", async () => {
     const run = createRun({ url, task: "Check out", name: "e2e-replace", state });
     const started = await Session.start(driver, { run, persona: getPersona("power-user"), path: "/#/checkout", state });
     const { session } = started;
     // The promo modal opens over the form; close it without leaving the page.
     const text = await session.act("click", [refOf(started.text, /button "Unlock my discount"/)], "Close the popup.");
-    const ref = refOf(text, /textbox "Full name"/);
+    const ref = refOf(text, /placeholder "Full name"/);
     await session.act("type", [ref, "Elfi"], "Oops.");
     const fixed = await session.act("type", [ref, "Elif", "Kaya"], "Fixing it.", { replace: true });
     expect(fixed).toContain('value "Elif Kaya"');
@@ -244,6 +264,62 @@ describe("report extras", () => {
     expect(c.resolved.length).toBeGreaterThan(0);
     expect(c.resolved.every((i) => i.rats.every((r) => r.id === "keyboard-only"))).toBe(true);
   }, 90_000);
+});
+
+describe("a success check", () => {
+  const page = `data:text/html,${encodeURIComponent("<h1>Shop</h1><button onclick=\"document.querySelector('p').textContent='Order 17 is confirmed'\">Buy</button> <button onclick=\"document.querySelector('p').textContent='Saved for later'\">Save</button><p></p>")}`;
+  const start = async (name: string, text = "is CONFIRMED") => {
+    const run = createRun({ url, task: "Buy it", name, success: { text }, state });
+    // The task as an agent passes it on: with a full stop. The run's check must hold for it all the same.
+    return { run, ...(await Session.start(driver, { run, persona: getPersona("power-user"), task: "Buy it.", path: page, state })) };
+  };
+
+  test("a rat's success counts once labrats saw the task done, also when the rat went on since", async () => {
+    const { run, session, text } = await start("e2e-check-ok");
+    const t = await session.act("click", [refOf(text, /button "Buy"/)], "Buy.");
+    await session.act("click", [refOf(t, /button "Save"/)], "And save it.");
+    expect(await session.end("success", "Bought it.")).toContain("outcome: success");
+    expect(session.meta).toMatchObject({ outcome: "success", verified: true });
+    const res = await buildReport(run.id, state, { gif: false });
+    expect(readFileSync(res.markdown, "utf8")).toContain('"Made it" is checked by labrats: the text "is CONFIRMED"');
+  }, 60_000);
+
+  test("a rat that only thinks it made it did not, and that is an issue of its own", async () => {
+    const { run, session, text } = await start("e2e-check-mistaken");
+    await session.act("click", [refOf(text, /button "Save"/)], "Saved: that must be it.");
+    const said = await session.end("success", "Done!");
+    expect(said).toContain("outcome: stuck");
+    expect(said).toContain("the task was not done");
+    expect(session.meta).toMatchObject({ outcome: "stuck", claimed: "success", verified: false });
+    const res = await buildReport(run.id, state, { gif: false });
+    const json = JSON.parse(readFileSync(res.json, "utf8"));
+    expect(json.totals).toMatchObject({ success: 0, stuck: 1 });
+    expect(json.rats[0]).toMatchObject({ claimed: "success", verified: false });
+    expect(json.issues.map((i: { kind: string }) => i.kind)).toContain("false-success");
+    expect(json.issues.map((i: { kind: string }) => i.kind)).not.toContain("gave-up-here");
+    expect(readFileSync(res.markdown, "utf8")).toContain("(thought it had made it)");
+  }, 60_000);
+
+  test("a rat that gives up although the task is done did not notice", async () => {
+    const { run, session, text } = await start("e2e-check-unnoticed");
+    expect(text).not.toContain("CONFIRMED"); // the rat is not told what labrats waits for
+    await session.act("click", [refOf(text, /button "Buy"/)], "Buy.");
+    await session.end("gave_up", "Nothing happened.");
+    expect(session.meta).toMatchObject({ outcome: "gave_up", verified: true });
+    const res = await buildReport(run.id, state, { gif: false });
+    expect(readFileSync(res.markdown, "utf8")).toContain("(the task was done, but it did not notice)");
+  }, 60_000);
+
+  test("a check that holds before the rat did anything is refused; another task has its own check", async () => {
+    await expect(start("e2e-check-early", "Shop")).rejects.toThrow("already holds on the first page");
+    const { run, session } = await start("e2e-check-task");
+    await session.end("abandoned", "test");
+    const other = await Session.start(driver, { run, persona: getPersona("power-user"), task: "Look around", path: page, state });
+    await other.session.end("success", "Looked."); // the run's check is about buying
+    expect(other.session.meta.outcome).toBe("success");
+    const res = await buildReport(run.id, state, { gif: false });
+    expect(readFileSync(res.markdown, "utf8")).toContain("by its own word: the check is for another task");
+  }, 60_000);
 });
 
 describe("where rats struggled", () => {
@@ -354,6 +430,106 @@ describe("requests labrats blocks itself", () => {
   }, 60_000);
 });
 
+describe("what a sighted rat is told is what is on the screen", () => {
+  const html = `<!doctype html><title>Sight</title><style>.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}body{margin:10px;font:16px sans-serif}p,h2{margin:6px 0}</style>
+    <nav aria-label="Name of the menu"><a href="#skip" class="sr">Skip to content</a>
+    <button id="cart" aria-label="Open shopping cart" title="Your cart" style="width:40px;height:40px"><svg width="20" height="20"><circle cx="10" cy="10" r="8"/></svg></button></nav>
+    <h2>Basket <span class="sr">(3 items)</span></h2>
+    <p><label>Phone <input value="123" aria-invalid="true" style="border:2px solid #c00"></label> <input aria-label="Coupon code"> <input placeholder="Email"></p>
+    <p style="color:#fff;background:#fff">Shipping costs 8 euros extra</p>
+    <p style="color:#b8b8b8">Pale grey notice</p>
+    <p style="background:#6b8e23;color:#a8743a">Red on green</p>
+    <p><span class="sr">Price 24 euros</span><span aria-hidden="true">EUR 24</span></p>
+    <div style="position:relative;height:44px"><p style="position:absolute;top:0">Text under the popup</p><button style="position:absolute;top:20px">Covered button</button>
+      <div style="position:absolute;inset:0;background:#333;color:#fff">Popup</div></div>
+    <div style="position:relative;height:30px"><p style="position:absolute;top:0">Dimmed but there</p><div style="position:absolute;inset:0;background:rgba(0,0,0,.4)"></div></div>
+    <div style="position:relative;height:30px"><img alt="Navy banner" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='30'><rect width='300' height='30' fill='navy'/></svg>" style="position:absolute;inset:0"><b style="position:relative;color:#fff">White on a picture</b></div>
+    <div id="terms" style="height:50px;overflow:auto"><p>Rule 1</p><p style="margin-top:60px">Rule 2</p><button>Accept the rules</button></div>
+    <label><input type="checkbox" class="sr">Send me news</label> <select aria-label="Size"><option>Small</option><option selected>Large</option></select>
+    <button aria-expanded="false" aria-pressed="true">More</button> <div style="opacity:0"><button>Ghost button</button></div>
+    <my-button>Slotted words</my-button> <div style="display:contents"><a href="#in">Sign in</a></div> <button><span aria-hidden="true">&times;</span></button>
+    <div style="display:none">Sign in</div><p>Milk and <span style="position:relative"><span class="sr">and</span></span> sugar</p>
+    <script>customElements.define("my-button", class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: "open" }).innerHTML = '<button aria-label="Shadow name"><span><slot></slot></span></button>'; } });</script>
+    <iframe style="border:0;width:300px;height:40px" srcdoc="<body style='margin:0'><button aria-label='Pay in secret'>Pay</button></body>"></iframe>`;
+  const page = `data:text/html,${encodeURIComponent(html)}`;
+  const look = async (persona: string, name: string, images = true) => {
+    const run = createRun({ url, task: "Look around", name, state });
+    const { session, text } = await Session.start(driver, { run, persona: getPersona(persona), path: page, images, state });
+    // Without the lines above the listing: the page's address holds its whole source here.
+    return { session, text: perceived(text) };
+  };
+  const perceived = (t: string) => t.slice(t.indexOf("--- what"));
+
+  test("names in the code, covered, clipped and invisible text are left out; findings still use the names", async () => {
+    const { session, text } = await look("power-user", "e2e-sight");
+    for (const unseen of ["Name of the menu", "Skip to content", "Open shopping cart", "(3 items)", "invalid", "Coupon code", "Shipping costs", "Price 24", "under the popup", "Covered button", "Navy banner", "Rule 2", "Accept the rules", "Size", "collapsed", "pressed", "Ghost button", "Pay in secret", "Shadow name"]) {
+      expect(text).not.toContain(unseen);
+    }
+    for (const seen of ['heading "Basket"', 'textbox "Phone" value "123"', 'textbox placeholder "Email"', "Pale grey notice", "Red on green", "EUR 24", '"Popup"', "Dimmed but there", "White on a picture", "Rule 1", 'checkbox "Send me news"', 'combobox value "Large"', 'button "More"', 'button "Pay"', 'button "Slotted words"', 'link "Sign in"', "Milk and", 'button "×"']) {
+      expect(text).toContain(seen);
+    }
+    // Nothing to read on it: told by its place in the screenshot. Pointing at it brings its tooltip up.
+    const icon = text.match(/button \(no text, icon only, at (\d+),(\d+)\) \[(e\d+)\]/);
+    expect(Number(icon?.[1])).toBeCloseTo(30, -1);
+    expect(await session.act("hover", [icon![3]!], "What is this?")).toContain('A tooltip says "Your cart".');
+    // An area that scrolls on its own says so, and can be scrolled by itself.
+    const more = text.match(/2 more item\(s\) further down in an area that scrolls on its own \(scroll (c\d+) down\)/);
+    expect(more).not.toBeNull();
+    expect(await session.act("scroll", [more![1]!, "down", "200"], "The rest of the rules.")).toContain('button "Accept the rules"');
+    await session.end("success", "Seen it all.");
+    // The cart button has a good name in the code: not being shown it is no reason to report it. The "×" has none.
+    const unlabeled = readTrace(session.meta.runId, session.id, state).filter((e) => e.type === "finding" && e.kind === "unlabeled-control") as { target?: { name?: string } }[];
+    expect(unlabeled.map((f) => f.target?.name)).toEqual(["×"]);
+  }, 60_000);
+
+  test("the snapshot made from the DOM (browser-mcp driver) gets the same treatment", async () => {
+    const browser = await launchBrowser();
+    try {
+      const p = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+      await p.goto(page);
+      const nodes = (await p.evaluate(DOM_SNAPSHOT_SCRIPT)) as SNode[];
+      mergeFakeControls(nodes, (await p.evaluate(FAKE_CONTROLS_SCRIPT)) as FakeControl[]);
+      const sight = (await p.evaluate(sightScript(eyesOf(getPersona("power-user"))))) as Sight;
+      applySight(nodes, sight);
+      const { text } = renderSnapshot(nodes, { mode: "screen", viewport: { width: 1280, height: 800 }, sight });
+      for (const unseen of ["Open shopping cart", "(3 items)", "Shipping costs", "under the popup", "Covered button", "Rule 2"]) expect(text).not.toContain(unseen);
+      for (const seen of ['heading "Basket"', 'textbox "Phone" value "123"', "EUR 24", "White on a picture", 'button "More"', "no text, icon only, at 30,30"]) expect(text).toContain(seen);
+    } finally {
+      await browser.close();
+    }
+  }, 60_000);
+
+  test("the text goes through the same eyes as the screenshots", async () => {
+    const colorblind = await look("colorblind", "e2e-sight-cb");
+    await colorblind.session.end("success", "test");
+    expect(colorblind.text).not.toContain("Red on green"); // the same colour to a deuteranope
+    expect(colorblind.text).toContain("Pale grey notice");
+    const weak = await look("low-vision", "e2e-sight-lv");
+    await weak.session.end("success", "test");
+    expect(weak.text).not.toContain("Pale grey notice");
+    expect(weak.text).toContain("text you can't read (too faint)");
+  }, 60_000);
+
+  test("a keyboard rat is told what focus is on by what it can see there", async () => {
+    const { session } = await look("keyboard-only", "e2e-sight-kbd");
+    let t = await session.act("press", ["Tab"], "tab"); // the skip link
+    t = await session.act("press", ["Tab"], "tab");
+    expect(t).toMatch(/keyboard focus: button \(no words on it that you can read, at \d+,\d+\)/);
+    expect(perceived(t)).not.toContain("Open shopping cart");
+    await session.end("stuck", "test");
+  }, 60_000);
+
+  test("without screenshots an icon is described, since nothing else can show it; a screen reader still hears the names", async () => {
+    const blind = await look("power-user", "e2e-sight-noimg", false);
+    await blind.session.end("success", "test");
+    expect(blind.text).toContain('the picture on it suggests "Open shopping cart"');
+    const sr = await look("screen-reader", "e2e-sight-sr");
+    await sr.session.end("success", "test");
+    for (const heard of ['button "Open shopping cart"', "(3 items)", "Shipping costs 8 euros extra", "(invalid)", 'button "Covered button"', "(pressed)", "Price 24 euros", "button (unlabelled)"]) expect(sr.text).toContain(heard);
+    for (const silent of ["EUR 24", "×"]) expect(sr.text).not.toContain(silent); // aria-hidden
+  }, 60_000);
+});
+
 describe("focus the page throws away", () => {
   test("is told apart from focus leaving the page, and reported (WCAG failure F55)", async () => {
     const page = `data:text/html,${encodeURIComponent(
@@ -378,7 +554,9 @@ describe("voice control and typed addresses", () => {
     )}`;
     const run = createRun({ url, task: "Add the teapot", name: "e2e-voice", state });
     const { session, text } = await Session.start(driver, { run, persona: getPersona("voice-control"), path: page, state });
-    const add = await session.act("click", [refOf(text, /button "Put the blue teapot/)], "Click add to cart.");
+    // Sighted: it reads the words on the button, and cannot know the name in the code is another one.
+    expect(text).not.toContain("Put the blue teapot");
+    const add = await session.act("click", [refOf(text, /button "Add to cart"/)], "Click add to cart.");
     expect(add).toContain('You said "click Add to cart", but nothing on the page answers to those words.');
     expect(add).toContain("mouse grid");
     const checkout = await session.act("click", [refOf(add, /button "Checkout"/)], "Click checkout.");

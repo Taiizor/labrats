@@ -166,6 +166,19 @@ describe("labrats auto", () => {
     expect(readFileSync(report.markdown, "utf8")).toContain("1 made it");
   }, 120_000);
 
+  test("with a success check the rat's word is not enough, and the rat never hears of the check", async () => {
+    const client = new Anthropic({ apiKey: "test-key", baseURL: `http://127.0.0.1:${api.port}`, maxRetries: 0 });
+    const from = requests.length;
+    const lines: string[] = [];
+    const result = await runAuto({
+      url, task: "Buy the blue teapot", personas: ["power-user"], model: "claude-opus-5-5", effort: "medium", parallel: 1, images: false,
+      name: "auto-check", success: { text: "Your order is confirmed" }, state, client, log: (l) => lines.push(l),
+    });
+    expect(result.rats[0]).toMatchObject({ outcome: "stuck", reason: "It is in my basket." });
+    expect(lines.at(-1)).toContain("said success");
+    expect(JSON.stringify(requests.slice(from).map((r) => r.body))).not.toContain("order is confirmed");
+  }, 60_000);
+
   test("--repeat plays each persona again, with a seed of its own", async () => {
     const client = new Anthropic({ apiKey: "test-key", baseURL: `http://127.0.0.1:${api.port}`, maxRetries: 0 });
     const task = "Add the blue teapot to your basket";

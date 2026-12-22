@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { SKILLS_DIR } from "../src/paths.ts";
-import { installSkills, skillsTargets } from "../src/skills.ts";
+import { parse as parseYaml } from "yaml";
+import { MCP_TOOLS } from "../src/mcp.ts";
+import { AGENTS_DIR, SKILLS_DIR } from "../src/paths.ts";
+import { agentFile, installSkills, runnerCommand, skillsTargets } from "../src/skills.ts";
 
 const names = readdirSync(SKILLS_DIR).sort();
 
@@ -35,6 +37,42 @@ describe("skills", () => {
     expect(installSkills(dir, false)).toEqual([dir]);
     for (const n of names) {
       expect(readFileSync(join(dir, n, "SKILL.md"), "utf8")).toBe(readFileSync(join(SKILLS_DIR, n, "SKILL.md"), "utf8"));
+    }
+  });
+
+  test("Claude Code also gets the labrats-rat agent, which has the rat's tools and nothing else", () => {
+    const before = process.cwd();
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), "labrats-agent-")));
+    try {
+      process.chdir(dir);
+      const file = join(dir, ".claude/agents/labrats-rat.md");
+      expect(installSkills("claude", false)).toEqual([join(dir, ".claude/skills"), file]);
+      const front = parseYaml(readFileSync(file, "utf8").match(/^---\r?\n([\s\S]*?)\r?\n---/)![1]!);
+      expect(front.tools).toBe("mcp__labrats__*");
+      expect(front.omitClaudeMd).toBe(true);
+      expect(front.mcpServers[0].labrats.args.at(-1)).toBe("mcp");
+      installSkills("codex", false); // other agents have no use for it
+      expect(existsSync(join(dir, ".agents/agents"))).toBe(false);
+    } finally {
+      process.chdir(before);
+    }
+  });
+
+  test("the agent starts its tools with the runner labrats was installed with", () => {
+    const by = (agent: string | undefined, versions = {}) => runnerCommand({ npm_config_user_agent: agent }, "/x/dist/cli.js", versions).join(" ");
+    expect(by("npm/11.6.0 node/v24.1.0 linux x64")).toBe("npx -y labrats");
+    expect(by("pnpm/12.1.0 npm/? node/v24.1.0")).toBe("pnpm dlx labrats");
+    expect(by("yarn/4.9.1 npm/? node/v24.1.0")).toBe("yarn dlx labrats");
+    expect(by("bun/1.5.0 npm/? node/v26.12.1 win32 x64")).toBe("bunx labrats");
+    expect(by(undefined, { bun: "1.5.0" })).toBe("bunx labrats");
+    expect(by(undefined, { deno: "2.9.0" })).toBe("deno run -A npm:labrats");
+    const source = readFileSync(join(AGENTS_DIR, "labrats-rat.md"), "utf8");
+    const server = parseYaml(agentFile(source, ["bunx", "labrats"]).match(/^---\r?\n([\s\S]*?)\r?\n---/)![1]!).mcpServers[0].labrats;
+    expect(server).toEqual({ type: "stdio", command: "bunx", args: ["labrats", "mcp"] });
+    // What the agent is told to call exists.
+    for (const t of ["start", "act", "note", "end"]) {
+      expect(source).toContain(`\`${t}\``);
+      expect(MCP_TOOLS.some((m) => m.name === t)).toBe(true);
     }
   });
 });
